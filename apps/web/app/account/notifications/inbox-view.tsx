@@ -66,7 +66,7 @@ export function InboxView() {
               key={item.id}
               item={item}
               onRead={() => one.mutate(item.id)}
-              busy={one.isPending}
+              busy={one.isPending && one.variables === item.id}
             />
           ))}
         </ul>
@@ -147,15 +147,17 @@ export function EmailPreferences() {
   const client = useQueryClient();
   const key = ['notification-preferences'];
   const preferences = useQuery({ queryKey: key, queryFn: getPreferences, retry: false });
-  // What the traveler just ticked, shown at once; dropped again if the API refuses it.
+  // What the traveler just ticked, shown at once; dropped once the server has answered, so the
+  // saved API value stays the source of truth instead of a stale local choice masking it.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const save = useMutation({
     mutationFn: ({ type, email }: EmailPreference) => setPreference(type, email),
-    onError: (_error, { type }) =>
+    onSettled: async (_data, _error, { type }) => {
+      await client.invalidateQueries({ queryKey: key });
       setChosen((current) =>
         Object.fromEntries(Object.entries(current).filter(([name]) => name !== type)),
-      ),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+      );
+    },
   });
 
   if (!preferences.data) return null;

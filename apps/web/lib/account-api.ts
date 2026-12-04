@@ -36,6 +36,8 @@ export interface Notification {
   /** A path inside this site, e.g. the booking the notification is about. */
   link: string | null;
   read: boolean;
+  /** When it was marked read, or null while unread; mirrors the API's NotificationView. */
+  readAt: string | null;
   createdAt: string;
 }
 
