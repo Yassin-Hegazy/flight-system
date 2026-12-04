@@ -93,7 +93,7 @@ Notifications calls into no domain module (the pack: "Calls into: nothing"); a d
 
 All seven stories are built: US-NT-01 to US-NT-07, with the gateway Adapter (milestone 1 NFR 5).
 
-Everything works end to end in a running app, reminders and email included (`test/notifications-wiring.int-spec.ts` runs them with the real modules behind the ports). NFR-USAB-01 (a keyboard-accessible inbox, checked with axe) needs the web inbox, which is not built yet.
+Everything works end to end in a running app, reminders and email included (`test/notifications-wiring.int-spec.ts` runs them with the real modules behind the ports). NFR-USAB-01 (a keyboard-accessible inbox, checked with axe) is covered by the web inbox (`apps/web/app/account/notifications/inbox-view.tsx`) and `apps/web/e2e/notifications.spec.ts`. `apps/web/e2e/notifications.live.spec.ts` proves the booking-to-inbox loop against the real API and database when `LIVE_E2E=1`.
 
 ## Module rules
 
