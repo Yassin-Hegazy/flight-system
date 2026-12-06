@@ -75,6 +75,15 @@ export class FlightCatalogService implements CatalogApi {
     return this.describe(flights, routeAirports);
   }
 
+  /** Every flight leaving one airport during one local day there, for connection searches. */
+  async findFlightsFrom(origin: AirportCode, localDate: string): Promise<FlightInfo[]> {
+    const [airport] = await this.repository.findAirports([origin.value]);
+    if (!airport) return [];
+    const day = localDayToUtcRange(localDate, airport.timezone);
+    const flights = await this.repository.findFlightsDepartingFrom(origin, day);
+    return this.describe(flights, [airport]);
+  }
+
   async searchAirports(query: string): Promise<AirportSuggestion[]> {
     const normalized = query.trim();
     if (normalized.length < MIN_AIRPORT_QUERY) return [];

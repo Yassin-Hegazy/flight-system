@@ -65,7 +65,7 @@ describe('US-FS-05 pages through the pipeline', () => {
     );
   };
 
-  it.each(['PRICE', 'DURATION', 'DEPARTURE_TIME', 'ARRIVAL_TIME'])(
+  it.each(['PRICE', 'DURATION', 'DEPARTURE_TIME', 'ARRIVAL_TIME', 'STOPS'])(
     'US-FS-05-T02 under %s, concatenated pages equal the full sorted list: no duplicates, no gaps',
     async (sort) => {
       const { search } = searchWith({ flights: manyFlights() });

@@ -53,6 +53,20 @@ export class PgCatalogRepository implements CatalogRepository {
     return rows.map(toFlight);
   }
 
+  async findFlightsDepartingFrom(
+    origin: AirportCode,
+    range: { start: Date; end: Date },
+  ): Promise<Flight[]> {
+    const rows = await this.db
+      .createQueryBuilder(FlightEntity, 'flight')
+      .where('flight.originCode = :origin', { origin: origin.value })
+      .andWhere('flight.scheduledDepartureUtc >= :start', { start: range.start })
+      .andWhere('flight.scheduledDepartureUtc < :end', { end: range.end })
+      .orderBy('flight.scheduledDepartureUtc', 'ASC')
+      .getMany();
+    return rows.map(toFlight);
+  }
+
   async pageFlights(
     filter: FlightListFilter,
     skip: number,

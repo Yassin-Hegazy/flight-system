@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { OneWayCriteria, RoundTripCriteria, SearchApi, SortKey } from './search-api';
+import type {
+  FlexibleDateCriteria,
+  OneWayCriteria,
+  RoundTripCriteria,
+  SearchApi,
+  SortKey,
+} from './search-api';
+import { SearchFlexibleDates } from './search-flexible-dates';
 import { SearchOneWay } from './search-one-way';
 import { SearchRoundTrip } from './search-round-trip';
 import { SortRegistry } from './sorting/sort-registry';
@@ -13,6 +20,7 @@ export class SearchFacade implements SearchApi {
   constructor(
     private readonly oneWay: SearchOneWay,
     private readonly roundTrip: SearchRoundTrip,
+    private readonly flexible: SearchFlexibleDates,
     private readonly sorts: SortRegistry,
   ) {}
 
@@ -22,6 +30,10 @@ export class SearchFacade implements SearchApi {
 
   searchRoundTrip(criteria: RoundTripCriteria) {
     return this.roundTrip.execute(criteria);
+  }
+
+  searchFlexibleDates(criteria: FlexibleDateCriteria) {
+    return this.flexible.execute(criteria);
   }
 
   sortKeys(): SortKey[] {

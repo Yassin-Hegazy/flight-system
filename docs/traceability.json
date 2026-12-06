@@ -327,6 +327,20 @@
       "verifiedBy": "test"
     },
     {
+      "id": "US-FS-07",
+      "module": "search",
+      "title": "Search flexible dates",
+      "milestone": "stretch",
+      "verifiedBy": "test"
+    },
+    {
+      "id": "US-FS-08",
+      "module": "search",
+      "title": "Search connecting flights",
+      "milestone": "stretch",
+      "verifiedBy": "test"
+    },
+    {
       "id": "NFR-COMP-01",
       "module": "search",
       "title": "Chrome and Firefox; 375 px to 1440 px wide",

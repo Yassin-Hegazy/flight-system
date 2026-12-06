@@ -43,6 +43,8 @@ export interface CreateBookingCommand {
   displayedTotal?: number;
   /** A round trip's return flight (US-FS-06 AC-3): the reverse route, after the outbound lands. */
   returnFlightId?: string;
+  /** US-FS-08: the second leg of a one-stop itinerary, leaving the first leg's destination. */
+  connectionFlightId?: string;
 }
 
 function newReference(): string {
@@ -75,6 +77,15 @@ const unavailable = () =>
 
 const badReturn = (message: string) =>
   AppError.badRequest('VALIDATION_ERROR', 'Some fields are invalid.', { returnFlightId: message });
+
+const badConnection = (message: string) =>
+  AppError.badRequest('VALIDATION_ERROR', 'Some fields are invalid.', {
+    connectionFlightId: message,
+  });
+
+/** US-FS-08: a connection needs time to change planes, and cannot be a whole day's wait. */
+const MIN_CONNECTION_MINUTES = 45;
+const MAX_CONNECTION_MINUTES = 24 * 60;
 
 const unitPrice = (quote: PriceQuote, type: PassengerKind) =>
   quote.lines.find((line) => line.passengerType === type)?.unitPrice;
@@ -199,22 +210,23 @@ export class CreateBooking {
     return loadView(tx, booking);
   }
 
-  /** Outbound, then the return flight if any: null for a flight that does not exist. */
+  /** Outbound, then the return or connection flight if any: null for a flight that does not exist. */
   private async flights(
     command: CreateBookingCommand,
     load: (id: string) => Promise<FlightInfo | null>,
-  ): Promise<{ outbound: FlightInfo | null; back?: FlightInfo | null }> {
-    if (!command.returnFlightId) return { outbound: await load(command.flightId) };
+  ): Promise<{ outbound: FlightInfo | null; back?: FlightInfo | null; connection?: FlightInfo | null }> {
+    const secondId = command.connectionFlightId ?? command.returnFlightId;
+    if (!secondId) return { outbound: await load(command.flightId) };
     // Two flight rows are locked here, so take them in ascending ID order as well.
-    const [first, second] = [command.flightId, command.returnFlightId].sort();
+    const [first, second] = [command.flightId, secondId].sort();
     const loaded = new Map([
       [first, await load(first)],
       [second, await load(second)],
     ]);
-    return {
-      outbound: loaded.get(command.flightId) ?? null,
-      back: loaded.get(command.returnFlightId) ?? null,
-    };
+    const secondFlight = loaded.get(secondId) ?? null;
+    return command.connectionFlightId
+      ? { outbound: loaded.get(command.flightId) ?? null, connection: secondFlight }
+      : { outbound: loaded.get(command.flightId) ?? null, back: secondFlight };
   }
 
   /** Holds every leg in ascending flight-ID order; a full leg rolls back the whole booking. */
@@ -236,13 +248,25 @@ export class CreateBooking {
    * transaction (so a rejection holds nothing) and again inside it against the locked flights.
    */
   private prepare(
-    { outbound, back }: { outbound: FlightInfo | null; back?: FlightInfo | null },
+    {
+      outbound,
+      back,
+      connection,
+    }: {
+      outbound: FlightInfo | null;
+      back?: FlightInfo | null;
+      connection?: FlightInfo | null;
+    },
     command: CreateBookingCommand,
   ): Prepared {
     const now = this.clock.now();
+    if (command.returnFlightId && command.connectionFlightId) {
+      throw badConnection('A booking cannot be both a round trip and a connecting itinerary.');
+    }
     if (!outbound || !this.catalog.isBookable(outbound, now)) throw unavailable();
     const flights = [outbound];
     if (back !== undefined) flights.push(this.checkedReturn(outbound, back, now));
+    if (connection !== undefined) flights.push(this.checkedConnection(outbound, connection, now));
     const passengers: Passenger[] = command.passengers
       ? this.validated(command.passengers, outbound, now)
       : [{ ...splitName(command.ownerName), birthDate: null, type: 'ADULT' }];
@@ -275,6 +299,28 @@ export class CreateBooking {
       throw badReturn('The return flight must leave after the outbound flight arrives.');
     }
     return back;
+  }
+
+  /** US-FS-08: the second leg leaves the first leg's destination after a sensible layover. */
+  private checkedConnection(
+    outbound: FlightInfo,
+    connection: FlightInfo | null,
+    now: Date,
+  ): FlightInfo {
+    if (!connection || !this.catalog.isBookable(connection, now)) throw unavailable();
+    if (connection.origin.code !== outbound.destination.code) {
+      throw badConnection('The connecting flight must leave from the first flight’s destination.');
+    }
+    const layoverMinutes =
+      (connection.scheduledDepartureUtc.getTime() - outbound.scheduledArrivalUtc.getTime()) /
+      60_000;
+    if (layoverMinutes < MIN_CONNECTION_MINUTES) {
+      throw badConnection('The connection must leave at least 45 minutes after the first flight.');
+    }
+    if (layoverMinutes > MAX_CONNECTION_MINUTES) {
+      throw badConnection('The connection cannot wait more than 24 hours.');
+    }
+    return connection;
   }
 
   private quote(flight: FlightInfo, cabin: Cabin, passengers: Passenger[]): PriceQuote {
@@ -341,6 +387,7 @@ function requestHash(command: CreateBookingCommand): string {
     command.displayedTotal ?? null,
   ];
   if (command.returnFlightId) fields.push(command.returnFlightId);
+  if (command.connectionFlightId) fields.push(command.connectionFlightId);
   return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 

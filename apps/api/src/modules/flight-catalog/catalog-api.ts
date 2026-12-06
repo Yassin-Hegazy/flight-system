@@ -4,7 +4,7 @@ import type { NewFlight, FlightRuleError, StatusRuleError } from './flight';
 import type { FlightStatus } from './flight-status';
 import type { Money } from '../../shared/money';
 import type { PassengerMix, PriceQuote, PricingError } from './pricing';
-import type { Cabin, Route } from './value-objects';
+import type { AirportCode, Cabin, Route } from './value-objects';
 
 /** What other modules learn about a flight. Times are UTC instants plus airport-local strings. */
 export interface FlightInfo {
@@ -90,6 +90,8 @@ export interface CatalogApi {
   getFlightForUpdate(tx: Tx, id: string): Promise<FlightInfo | null>;
   getFlight(id: string, tx?: Tx): Promise<FlightInfo | null>;
   findFlights(route: Route, localDate: string): Promise<FlightInfo[]>;
+  /** Every flight leaving this airport during one local day there; used to find connections. */
+  findFlightsFrom(origin: AirportCode, localDate: string): Promise<FlightInfo[]>;
   searchAirports(query: string): Promise<AirportSuggestion[]>;
   /** Every flight, by scheduled departure, a page at a time (administration). */
   listFlights(filter: FlightListFilter, page: PageRequest): Promise<Page<FlightInfo>>;
