@@ -37,6 +37,11 @@ export default defineConfig([
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },
+  {
+    // k6 performance tests run in k6's own JavaScript runtime, which provides __ENV.
+    files: ['perf/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly' } },
+  },
 
   // API (NestJS, Node).
   {
