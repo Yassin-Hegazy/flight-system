@@ -558,6 +558,109 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  'GET /search/flexible': {
+    '200': {
+      days: [
+        {
+          date: '2026-12-12',
+          best: {
+            flightId: '21f8d265-3b1b-4a76-935e-11fc54e706fc',
+            flightNumber: 'MS2142',
+            airline: {
+              code: 'MS',
+              name: 'EgyptAir',
+            },
+            origin: {
+              code: 'CAI',
+              name: 'Cairo International Airport',
+              city: 'Cairo',
+              timezone: 'Africa/Cairo',
+            },
+            destination: {
+              code: 'LHR',
+              name: 'Heathrow Airport',
+              city: 'London',
+              timezone: 'Europe/London',
+            },
+            departureLocal: '2026-12-12T08:50+02:00',
+            arrivalLocal: '2026-12-12T11:45+00:00',
+            departureUtc: '2026-12-12T06:50:00.000Z',
+            arrivalUtc: '2026-12-12T11:45:00.000Z',
+            status: 'SCHEDULED',
+            durationMinutes: 295,
+            stops: 0,
+            cabin: 'ECONOMY',
+            adultFare: {
+              amountMinor: 1385000,
+              currency: 'EGP',
+            },
+            total: {
+              amountMinor: 1385000,
+              currency: 'EGP',
+            },
+            breakdown: [
+              {
+                passengerType: 'ADULT',
+                count: 1,
+                unitPrice: {
+                  amountMinor: 1385000,
+                  currency: 'EGP',
+                },
+                amount: {
+                  amountMinor: 1385000,
+                  currency: 'EGP',
+                },
+              },
+            ],
+            legs: [
+              {
+                flightId: '21f8d265-3b1b-4a76-935e-11fc54e706fc',
+                flightNumber: 'MS2142',
+                airline: {
+                  code: 'MS',
+                  name: 'EgyptAir',
+                },
+                origin: {
+                  code: 'CAI',
+                  name: 'Cairo International Airport',
+                  city: 'Cairo',
+                  timezone: 'Africa/Cairo',
+                },
+                destination: {
+                  code: 'LHR',
+                  name: 'Heathrow Airport',
+                  city: 'London',
+                  timezone: 'Europe/London',
+                },
+                departureLocal: '2026-12-12T08:50+02:00',
+                arrivalLocal: '2026-12-12T11:45+00:00',
+                departureUtc: '2026-12-12T06:50:00.000Z',
+                arrivalUtc: '2026-12-12T11:45:00.000Z',
+                status: 'SCHEDULED',
+                durationMinutes: 295,
+              },
+            ],
+          },
+          total: 2,
+        },
+        {
+          date: '2026-12-13',
+          best: null,
+          total: 0,
+        },
+      ],
+      sort: 'PRICE',
+      filters: {},
+    },
+    '400': {
+      code: 'SAME_AIRPORT',
+      message: 'Origin and destination must be different airports.',
+      requestId: '1e4b4e97-d6b1-40ca-bcff-1f055474dd82',
+      fieldErrors: {
+        destination: 'Origin and destination must be different airports.',
+      },
+    },
+  },
   'GET /search/round-trip': {
     '200': {
       outbound: {
