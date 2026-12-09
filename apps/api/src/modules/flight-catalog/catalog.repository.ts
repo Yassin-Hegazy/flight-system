@@ -2,7 +2,7 @@ import type { Tx } from '../../shared/db';
 import type { Result } from '../../shared/result';
 import type { Flight } from './flight';
 import type { Money } from '../../shared/money';
-import type { Cabin, Route } from './value-objects';
+import type { AirportCode, Cabin, Route } from './value-objects';
 import type { FlightListFilter } from './catalog-api';
 
 export interface AirportRecord {
@@ -34,6 +34,8 @@ export interface CatalogRepository {
   /** Loads a flight and locks its row until the transaction ends. */
   findFlightForUpdate(tx: Tx, id: string): Promise<Flight | null>;
   findFlightsDeparting(route: Route, range: { start: Date; end: Date }): Promise<Flight[]>;
+  /** Every flight leaving one airport in the range, whatever its destination. */
+  findFlightsDepartingFrom(origin: AirportCode, range: { start: Date; end: Date }): Promise<Flight[]>;
   /** One page of flights by scheduled departure, and how many match in all. Codes are upper case. */
   pageFlights(
     filter: FlightListFilter,

@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -17,7 +18,12 @@ import {
 import { POSTGRES_INTEGER_MAX } from '../../shared/db';
 import { isLocalDate } from '../../shared/time';
 import { AirportCode, type Cabin, CABINS } from '../flight-catalog/index';
-import type { Filters, OneWayCriteria, RoundTripCriteria } from './search-api';
+import type {
+  Filters,
+  FlexibleDateCriteria,
+  OneWayCriteria,
+  RoundTripCriteria,
+} from './search-api';
 
 /**
  * The search schema (NFR-SEC-03): every field arrives from a query string the user can edit, so
@@ -58,7 +64,7 @@ const toList = ({ value }: { value: unknown }): unknown => {
     .filter((part) => part.length > 0);
 };
 
-/** The fields a one-way and a round-trip search share. */
+/** The fields a one-way, round-trip and flexible-date search share. */
 class SearchQueryBase {
   @ApiProperty({ example: 'CAI', description: 'Origin airport (IATA)' })
   @IsString()
@@ -69,10 +75,6 @@ class SearchQueryBase {
   @IsString()
   @Matches(IATA, { message: IATA_MESSAGE })
   destination!: string;
-
-  @ApiProperty({ example: '2026-12-10', description: 'Departure date at the origin airport' })
-  @IsLocalDate()
-  date!: string;
 
   @ApiPropertyOptional({ type: 'integer', example: 1, default: 1, minimum: 0, maximum: 9 })
   @IsOptional()
@@ -139,6 +141,18 @@ class SearchQueryBase {
   @Matches(AIRLINE, { each: true, message: 'each value in $property must be a 2-character code' })
   airlines?: string[];
 
+  @ApiPropertyOptional({
+    type: Boolean,
+    default: false,
+    description: 'Include one-stop connecting itineraries (US-FS-08)',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : (value as unknown),
+  )
+  @IsBoolean()
+  connections?: boolean;
+
   @ApiPropertyOptional({ type: 'integer', default: 20, description: 'Above 50 is capped to 50' })
   @IsOptional()
   @Type(() => Number)
@@ -149,10 +163,14 @@ class SearchQueryBase {
 
 const SORT_DOC = {
   example: 'PRICE',
-  description: 'PRICE, DURATION, DEPARTURE_TIME or ARRIVAL_TIME',
+  description: 'PRICE, DURATION, DEPARTURE_TIME, ARRIVAL_TIME or STOPS',
 };
 
 export class OneWaySearchQuery extends SearchQueryBase {
+  @ApiProperty({ example: '2026-12-10', description: 'Departure date at the origin airport' })
+  @IsLocalDate()
+  date!: string;
+
   @ApiPropertyOptional({ ...SORT_DOC, default: 'PRICE' })
   @IsOptional()
   @IsString()
@@ -168,6 +186,10 @@ export class OneWaySearchQuery extends SearchQueryBase {
 }
 
 export class RoundTripSearchQuery extends SearchQueryBase {
+  @ApiProperty({ example: '2026-12-10', description: 'Outbound departure date at the origin airport' })
+  @IsLocalDate()
+  date!: string;
+
   @ApiProperty({ example: '2026-12-17', description: 'Return date at the destination airport' })
   @IsLocalDate()
   returnDate!: string;
@@ -199,6 +221,26 @@ export class RoundTripSearchQuery extends SearchQueryBase {
   inboundPage?: number;
 }
 
+/** US-FS-07: a range of departure dates instead of one. */
+export class FlexibleDatesSearchQuery extends SearchQueryBase {
+  @ApiProperty({ example: '2026-12-10', description: 'First departure date at the origin airport' })
+  @IsLocalDate()
+  dateFrom!: string;
+
+  @ApiProperty({
+    example: '2026-12-16',
+    description: 'Last departure date at the origin airport, inclusive (at most 7 days)',
+  })
+  @IsLocalDate()
+  dateTo!: string;
+
+  @ApiPropertyOptional({ ...SORT_DOC, default: 'PRICE' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 32)
+  sort?: string;
+}
+
 /** The filters present in the query; an absent window bound means the start or end of the day. */
 export function filtersOf(query: SearchQueryBase): Filters {
   const filters: Filters = {};
@@ -214,7 +256,6 @@ function sharedCriteria(query: SearchQueryBase) {
   return {
     origin: AirportCode.of(query.origin),
     destination: AirportCode.of(query.destination),
-    date: query.date,
     passengers: {
       adults: query.adults ?? 1,
       children: query.children ?? 0,
@@ -222,22 +263,40 @@ function sharedCriteria(query: SearchQueryBase) {
     },
     cabin: query.cabin ?? 'ECONOMY',
     filters: filtersOf(query),
-    pageSize: query.pageSize,
+    connections: query.connections ?? false,
   };
 }
 
 /** Builds the typed criteria; the schema has already proven every field well-formed. */
 export function toOneWayCriteria(query: OneWaySearchQuery): OneWayCriteria {
-  return { ...sharedCriteria(query), sort: query.sort, page: query.page };
+  return {
+    ...sharedCriteria(query),
+    date: query.date,
+    sort: query.sort,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
 }
 
 export function toRoundTripCriteria(query: RoundTripSearchQuery): RoundTripCriteria {
   return {
     ...sharedCriteria(query),
+    date: query.date,
     returnDate: query.returnDate,
     outboundSort: query.outboundSort,
     inboundSort: query.inboundSort,
     outboundPage: query.outboundPage,
     inboundPage: query.inboundPage,
+    pageSize: query.pageSize,
+  };
+}
+
+/** US-FS-07: the range replaces the single date; paging is per day, so there is no page here. */
+export function toFlexibleDatesCriteria(query: FlexibleDatesSearchQuery): FlexibleDateCriteria {
+  return {
+    ...sharedCriteria(query),
+    dateFrom: query.dateFrom,
+    dateTo: query.dateTo,
+    sort: query.sort,
   };
 }

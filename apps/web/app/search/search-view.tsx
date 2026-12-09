@@ -13,7 +13,7 @@ import {
   type SearchResult,
 } from '@/lib/search-api';
 import { FILTER_PARAMS, FiltersPanel } from './filters-panel';
-import { ResultsSection } from './results';
+import { FlexibleResultsSection, ResultsSection } from './results';
 import { SearchForm } from './search-form';
 
 const PAGE_PARAMS = ['page', 'outboundPage', 'inboundPage'];
@@ -22,6 +22,8 @@ const FORM_FIELDS = new Set([
   'origin',
   'destination',
   'date',
+  'dateFrom',
+  'dateTo',
   'returnDate',
   'adults',
   'children',
@@ -31,6 +33,7 @@ const FORM_FIELDS = new Set([
   'departFrom',
   'departTo',
   'airlines',
+  'connections',
 ]);
 
 type Update = (updates: Record<string, string | null>) => void;
@@ -47,7 +50,7 @@ export function SearchView() {
   const search = useQuery({
     queryKey: ['search', query],
     queryFn: () => runSearch(new URLSearchParams(query)),
-    enabled: ['origin', 'destination', 'date'].every((name) => params.get(name)),
+    enabled: canSearch(params),
     retry: false,
   });
 
@@ -65,14 +68,7 @@ export function SearchView() {
   const requestError = search.error instanceof SearchRequestError ? search.error.body : null;
   const errors = requestError?.fieldErrors ?? {};
   const found = search.data ? resultsOf(search.data) : [];
-  // Every airline in any cached answer, so a ticked one stays offered when it filters to nothing.
-  const client = useQueryClient();
-  const airlines = Object.fromEntries(
-    client
-      .getQueriesData<SearchOutcome>({ queryKey: ['search'] })
-      .flatMap(([, outcome]) => (outcome ? resultsOf(outcome) : []))
-      .map((result) => [result.airline.code, result.airline.name]),
-  );
+  const airlines = airlinesOf(useQueryClient());
 
   return (
     <div className="flex flex-col gap-8">
@@ -85,12 +81,8 @@ export function SearchView() {
       />
       <ErrorBanner failed={search.isError} requestError={requestError} />
       <Heading params={params} results={found} />
-      {search.isFetching && !search.data && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Searching…
-        </p>
-      )}
-      {search.data && (
+      <PendingNote pending={search.isFetching} hasData={Boolean(search.data)} />
+      {search.data ? (
         <div className="grid items-start gap-6 lg:grid-cols-[252px_minmax(0,1fr)]">
           <FiltersPanel
             key={`filters-${query}`}
@@ -107,15 +99,48 @@ export function SearchView() {
             party={partyOf(params)}
           />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
+/** The form has enough to ask the API: a route and a date (or a flexible range). */
+function canSearch(params: URLSearchParams): boolean {
+  return (
+    Boolean(params.get('origin') && params.get('destination')) &&
+    Boolean(params.get('date') || params.get('dateFrom'))
+  );
+}
+
+/** Every airline in any cached answer, so a ticked one stays offered when it filters to nothing. */
+function airlinesOf(client: ReturnType<typeof useQueryClient>): Record<string, string> {
+  return Object.fromEntries(
+    client
+      .getQueriesData<SearchOutcome>({ queryKey: ['search'] })
+      .flatMap(([, outcome]) => (outcome ? resultsOf(outcome) : []))
+      .map((result) => [result.airline.code, result.airline.name]),
+  );
+}
+
+/** "Searching…" while the first answer for this query is on its way. */
+function PendingNote({ pending, hasData }: { pending: boolean; hasData: boolean }) {
+  if (!pending || hasData) return null;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      Searching…
+    </p>
+  );
+}
+
 function resultsOf(outcome: SearchOutcome): SearchResult[] {
-  return outcome.kind === 'one-way'
-    ? outcome.page.items
-    : [...outcome.outbound.items, ...outcome.inbound.items];
+  switch (outcome.kind) {
+    case 'one-way':
+      return outcome.page.items;
+    case 'round-trip':
+      return [...outcome.outbound.items, ...outcome.inbound.items];
+    case 'flexible':
+      return outcome.page.days.flatMap((day) => (day.best ? [day.best] : []));
+  }
 }
 
 /** The route's city names from the results, or its codes while there are none. */
@@ -132,12 +157,33 @@ function partySize(params: URLSearchParams): number {
   );
 }
 
+/** The dates line for the heading, or null when the form is still empty. */
+function headingDates(params: URLSearchParams): string | null {
+  const dateFrom = params.get('dateFrom');
+  const date = params.get('date');
+  if (dateFrom) {
+    const dateTo = params.get('dateTo');
+    return dateTo && dateTo !== dateFrom
+      ? `${dayOf(dateFrom)} – ${dayOf(dateTo)}`
+      : dayOf(dateFrom);
+  }
+  const returnDate = params.get('returnDate');
+  if (!date) return null;
+  return returnDate ? `${dayOf(date)} – ${dayOf(returnDate)}` : dayOf(date);
+}
+
+/** "Flexible dates", "Round trip" or "One way", from the URL. */
+function tripKind(params: URLSearchParams): string {
+  if (params.get('dateFrom')) return 'Flexible dates';
+  return params.get('returnDate') ? 'Round trip' : 'One way';
+}
+
 /** "Cairo → London" once a route is searched, with the dates and the party under it. */
 function Heading({ params, results }: { params: URLSearchParams; results: SearchResult[] }) {
   const origin = params.get('origin');
   const destination = params.get('destination');
-  const date = params.get('date');
-  if (!origin || !destination || !date) {
+  const dates = headingDates(params);
+  if (!origin || !destination || !dates) {
     return (
       <div className="flex flex-col gap-4">
         <p className="text-xs leading-none font-bold text-navy-soft">01 / THE TAKEOFF</p>
@@ -148,9 +194,7 @@ function Heading({ params, results }: { params: URLSearchParams; results: Search
     );
   }
   const [from, to] = cities(results, origin, destination);
-  const returnDate = params.get('returnDate');
   const people = partySize(params);
-  const dates = returnDate ? `${dayOf(date)} – ${dayOf(returnDate)}` : dayOf(date);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[11px] leading-none font-bold text-navy-soft uppercase">
@@ -160,8 +204,7 @@ function Heading({ params, results }: { params: URLSearchParams; results: Search
         {from} → {to}
       </h1>
       <p className="text-base text-navy-soft">
-        {dates} · {people} {people === 1 ? 'passenger' : 'passengers'} ·{' '}
-        {returnDate ? 'Round trip' : 'One way'}
+        {dates} · {people} {people === 1 ? 'passenger' : 'passengers'} · {tripKind(params)}
       </p>
     </div>
   );
@@ -227,6 +270,16 @@ function Results({ outcome, update, party }: ResultsProps) {
         page={outcome.page}
         sortParam="sort"
         pageParam="page"
+        onChange={update}
+        onClearFilters={clearFilters}
+        party={party}
+      />
+    );
+  }
+  if (outcome.kind === 'flexible') {
+    return (
+      <FlexibleResultsSection
+        page={outcome.page}
         onChange={update}
         onClearFilters={clearFilters}
         party={party}

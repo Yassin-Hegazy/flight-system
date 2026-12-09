@@ -8,7 +8,7 @@ import type {
   FareRecord,
 } from './catalog.repository';
 import { Flight } from './flight';
-import type { Cabin, Route } from './value-objects';
+import type { AirportCode, Cabin, Route } from './value-objects';
 import type { FlightListFilter } from './catalog-api';
 
 /**
@@ -52,6 +52,21 @@ export class InMemoryCatalogRepository implements CatalogRepository {
         (flight) =>
           flight.route.origin.equals(route.origin) &&
           flight.route.destination.equals(route.destination) &&
+          flight.scheduledDepartureUtc >= range.start &&
+          flight.scheduledDepartureUtc < range.end,
+      )
+      .sort((a, b) => a.scheduledDepartureUtc.getTime() - b.scheduledDepartureUtc.getTime());
+    return Promise.resolve(found.map((flight) => this.copy(flight) as Flight));
+  }
+
+  findFlightsDepartingFrom(
+    origin: AirportCode,
+    range: { start: Date; end: Date },
+  ): Promise<Flight[]> {
+    const found = [...this.flights.values()]
+      .filter(
+        (flight) =>
+          flight.route.origin.equals(origin) &&
           flight.scheduledDepartureUtc >= range.start &&
           flight.scheduledDepartureUtc < range.end,
       )

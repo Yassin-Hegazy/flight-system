@@ -50,10 +50,11 @@ function readTrip(params: URLSearchParams) {
     ...Array<PassengerType>(party.infants).fill('INFANT'),
   ];
   const cabin: Cabin = params.get('cabin') === 'BUSINESS' ? 'BUSINESS' : 'ECONOMY';
-  const flightIds = [params.get('flightId'), params.get('returnFlightId')].filter(
+  const connectionFlightId = params.get('connectionFlightId');
+  const flightIds = [params.get('flightId'), connectionFlightId ?? params.get('returnFlightId')].filter(
     (id): id is string => Boolean(id),
   );
-  return { party, types, cabin, flightIds };
+  return { party, types, cabin, flightIds, connectionFlightId };
 }
 
 /**
@@ -64,7 +65,7 @@ export function BookingForm() {
   const router = useRouter();
   const params = useSearchParams();
   const query = params.toString();
-  const { party, types, cabin, flightIds } = readTrip(params);
+  const { party, types, cabin, flightIds, connectionFlightId } = readTrip(params);
   const me = useMe();
 
   useEffect(() => {
@@ -97,12 +98,12 @@ export function BookingForm() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
       <PassengersForm
-        trip={{ types, cabin, flightIds }}
+        trip={{ types, cabin, flightIds, connectionFlightId }}
         priced={priced}
         saved={saved.data ?? []}
         signInPath={`/sign-in?next=${encodeURIComponent(`/book?${query}`)}`}
       />
-      <TripSummary priced={priced} cabin={cabin} />
+      <TripSummary priced={priced} cabin={cabin} connection={Boolean(connectionFlightId)} />
     </div>
   );
 }
@@ -112,7 +113,12 @@ const totalOf = (priced: Quote[]) =>
   priced.reduce((sum, quote) => sum + quote.total.amountMinor, 0);
 
 interface PassengersFormProps {
-  trip: { types: PassengerType[]; cabin: Cabin; flightIds: string[] };
+  trip: {
+    types: PassengerType[];
+    cabin: Cabin;
+    flightIds: string[];
+    connectionFlightId: string | null;
+  };
   priced: Quote[];
   saved: SavedTraveler[];
   signInPath: string;
@@ -120,7 +126,7 @@ interface PassengersFormProps {
 
 function PassengersForm({ trip, priced, saved, signInPath }: PassengersFormProps) {
   const router = useRouter();
-  const { types, cabin, flightIds } = trip;
+  const { types, cabin, flightIds, connectionFlightId } = trip;
   const currency = priced[0].total.currency;
   const shownTotal = totalOf(priced);
 
@@ -157,10 +163,14 @@ function PassengersForm({ trip, priced, saved, signInPath }: PassengersFormProps
   const placed = Object.keys(errors).some((name) => name.startsWith('passengers.'));
 
   const submit = (displayedTotal: number) => {
-    const [flightId, returnFlightId] = flightIds;
+    const [flightId, secondFlightId] = flightIds;
     booking.mutate({
       flightId,
-      ...(returnFlightId ? { returnFlightId } : {}),
+      ...(connectionFlightId
+        ? { connectionFlightId: secondFlightId }
+        : secondFlightId
+          ? { returnFlightId: secondFlightId }
+          : {}),
       cabin,
       displayedTotal,
       passengers: people.map((person, index) => ({
@@ -301,7 +311,15 @@ function PassengersForm({ trip, priced, saved, signInPath }: PassengersFormProps
   );
 }
 
-function TripSummary({ priced, cabin }: { priced: Quote[]; cabin: Cabin }) {
+function TripSummary({
+  priced,
+  cabin,
+  connection,
+}: {
+  priced: Quote[];
+  cabin: Cabin;
+  connection: boolean;
+}) {
   const shownTotal = totalOf(priced);
   const currency = priced[0].total.currency;
   return (
@@ -313,8 +331,14 @@ function TripSummary({ priced, cabin }: { priced: Quote[]; cabin: Cabin }) {
       {priced.map((quote, index) => (
         <div key={quote.flightId} className="flex flex-col gap-2 border-b border-navy-soft pb-5">
           <p className="text-xs font-bold text-mist uppercase">
-            {priced.length > 1 ? (index === 0 ? 'Outbound' : 'Return') : 'Flight'} ·{' '}
-            {quote.flightNumber} · {quote.airline.name}
+            {priced.length > 1
+              ? index === 0
+                ? 'Outbound'
+                : connection
+                  ? 'Connecting flight'
+                  : 'Return'
+              : 'Flight'}{' '}
+            · {quote.flightNumber} · {quote.airline.name}
           </p>
           <p className="text-2xl leading-tight font-extrabold">
             {quote.origin.code} <span aria-hidden="true">→</span>

@@ -10,6 +10,8 @@ const FORM_PARAMS = [
   'origin',
   'destination',
   'date',
+  'dateFrom',
+  'dateTo',
   'returnDate',
   'adults',
   'children',
@@ -22,6 +24,7 @@ const RESET_PARAMS = [
   'departFrom',
   'departTo',
   'airlines',
+  'connections',
   'page',
   'outboundPage',
   'inboundPage',
@@ -52,7 +55,11 @@ function nextParams(form: HTMLFormElement, current: URLSearchParams): URLSearchP
 /** "ROUND TRIP / 2 ADULTS / ECONOMY", from what the URL asks for. */
 function summary(params: URLSearchParams): string {
   const adults = Number(params.get('adults') ?? '1');
-  const trip = params.get('returnDate') ? 'Round trip' : 'One way';
+  const trip = params.get('dateFrom')
+    ? 'Flexible dates'
+    : params.get('returnDate')
+      ? 'Round trip'
+      : 'One way';
   const cabin = params.get('cabin') === 'BUSINESS' ? 'Business' : 'Economy';
   return `${trip}  /  ${adults} ${adults === 1 ? 'adult' : 'adults'}  /  ${cabin}`;
 }
@@ -71,6 +78,7 @@ const CONTROL =
  */
 export function SearchForm({ params, errors, pending, onSearch }: SearchFormProps) {
   const value = (name: string, fallback = '') => params.get(name) ?? fallback;
+  const [flexible, setFlexible] = useState(params.has('dateFrom'));
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,9 +92,19 @@ export function SearchForm({ params, errors, pending, onSearch }: SearchFormProp
       aria-label="Search flights"
       className="flex flex-col gap-4 rounded-card bg-navy p-5 sm:px-[26px] sm:pt-4 sm:pb-6"
     >
-      <p className="text-[11px] leading-none font-bold whitespace-pre-wrap text-mist uppercase">
-        {summary(params)}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] leading-none font-bold whitespace-pre-wrap text-mist uppercase">
+          {summary(params)}
+        </p>
+        <button
+          type="button"
+          aria-pressed={flexible}
+          onClick={() => setFlexible((value) => !value)}
+          className="cursor-pointer text-[11px] leading-none font-bold text-teal uppercase underline-offset-4 hover:underline focus-visible:outline-teal"
+        >
+          {flexible ? 'Use exact dates' : 'Flexible dates ±'}
+        </button>
+      </div>
       <div className="flex flex-col gap-[13px] lg:flex-row">
         <div className="flex flex-col rounded-field bg-teal lg:flex-1 lg:flex-row">
           <RailCell id="origin" label="From" error={errors.origin}>
@@ -109,28 +127,57 @@ export function SearchForm({ params, errors, pending, onSearch }: SearchFormProp
               />
             )}
           </RailCell>
-          <RailCell id="date" label="Departure date" error={errors.date}>
-            {(control) => (
-              <input
-                {...control}
-                name="date"
-                type="date"
-                defaultValue={value('date')}
-                className={CONTROL}
-              />
-            )}
-          </RailCell>
-          <RailCell id="returnDate" label="Return (optional)" error={errors.returnDate}>
-            {(control) => (
-              <input
-                {...control}
-                name="returnDate"
-                type="date"
-                defaultValue={value('returnDate')}
-                className={CONTROL}
-              />
-            )}
-          </RailCell>
+          {flexible ? (
+            <>
+              <RailCell id="dateFrom" label="From date" error={errors.dateFrom}>
+                {(control) => (
+                  <input
+                    {...control}
+                    name="dateFrom"
+                    type="date"
+                    defaultValue={value('dateFrom', value('date'))}
+                    className={CONTROL}
+                  />
+                )}
+              </RailCell>
+              <RailCell id="dateTo" label="To date (max 7 days)" error={errors.dateTo}>
+                {(control) => (
+                  <input
+                    {...control}
+                    name="dateTo"
+                    type="date"
+                    defaultValue={value('dateTo', value('dateFrom', value('date')))}
+                    className={CONTROL}
+                  />
+                )}
+              </RailCell>
+            </>
+          ) : (
+            <>
+              <RailCell id="date" label="Departure date" error={errors.date}>
+                {(control) => (
+                  <input
+                    {...control}
+                    name="date"
+                    type="date"
+                    defaultValue={value('date', value('dateFrom'))}
+                    className={CONTROL}
+                  />
+                )}
+              </RailCell>
+              <RailCell id="returnDate" label="Return (optional)" error={errors.returnDate}>
+                {(control) => (
+                  <input
+                    {...control}
+                    name="returnDate"
+                    type="date"
+                    defaultValue={value('returnDate')}
+                    className={CONTROL}
+                  />
+                )}
+              </RailCell>
+            </>
+          )}
           <Travelers params={params} errors={errors} />
         </div>
         <button

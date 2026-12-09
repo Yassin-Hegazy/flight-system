@@ -122,6 +122,7 @@ const ROUTES: RouteSpec[] = [
   { method: 'get', path: '/flights/:id', access: 'public' },
   { method: 'get', path: '/search/flights', access: 'public' },
   { method: 'get', path: '/search/round-trip', access: 'public' },
+  { method: 'get', path: '/search/flexible', access: 'public' },
   {
     method: 'post',
     path: '/bookings',

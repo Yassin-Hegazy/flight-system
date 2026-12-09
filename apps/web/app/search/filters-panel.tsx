@@ -5,7 +5,7 @@ import { formText } from '@/lib/api';
 import { fromMinorUnits, toMinorUnits } from '@/lib/format';
 import { Field, INPUT_CLASS } from './field';
 
-export const FILTER_PARAMS = ['maxTotal', 'departFrom', 'departTo', 'airlines'];
+export const FILTER_PARAMS = ['maxTotal', 'departFrom', 'departTo', 'airlines', 'connections'];
 const PAGE_PARAMS = ['page', 'outboundPage', 'inboundPage'];
 
 interface FiltersPanelProps {
@@ -22,8 +22,8 @@ const SECTION = 'flex flex-col gap-3 border-t border-line pt-4';
 const HEADING = 'text-[11px] leading-none font-bold text-navy-soft uppercase';
 
 /**
- * "Refine your search": the price limit, the departure window and the airlines, sent to the API
- * as its filters. Every aeron flight is direct, so stops are stated rather than filtered.
+ * "Refine your search": the price limit, the departure window, the airlines and whether to include
+ * one-stop connections (US-FS-08), sent to the API as its filters.
  */
 export function FiltersPanel({
   params,
@@ -53,6 +53,7 @@ export function FiltersPanel({
       departFrom: formText(data, 'departFrom') || null,
       departTo: formText(data, 'departTo') || null,
       airlines: codes.length ? codes.join(',') : null,
+      connections: data.get('connections') === 'true' ? 'true' : null,
       ...Object.fromEntries(PAGE_PARAMS.map((name) => [name, null])),
     });
   };
@@ -70,10 +71,17 @@ export function FiltersPanel({
 
       <div className={SECTION}>
         <p className={HEADING}>Stops</p>
-        <p className="text-sm font-semibold">
-          Nonstop only{' '}
-          <span className="font-normal text-navy-soft">· every aeron flight is direct</span>
-        </p>
+        <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+          <input
+            type="checkbox"
+            name="connections"
+            value="true"
+            defaultChecked={params.get('connections') === 'true'}
+            className="size-[17px] cursor-pointer accent-pink"
+          />
+          Include one-stop connections
+        </label>
+        <p className="text-sm text-navy-soft">Nonstop flights are always shown.</p>
       </div>
 
       <div className={SECTION}>

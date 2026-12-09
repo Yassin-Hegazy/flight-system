@@ -21,6 +21,8 @@ export interface PassengerInput {
 export interface BookingInput {
   flightId: string;
   returnFlightId?: string;
+  /** US-FS-08: the second leg of a one-stop itinerary. */
+  connectionFlightId?: string;
   cabin: Cabin;
   /** The total the traveler saw, in minor units; the API refuses to book at another price. */
   displayedTotal: number;

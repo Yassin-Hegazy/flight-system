@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { dayOf, describeLine, formatDuration, formatMoney, timeOf } from '@/lib/format';
-import { type ResultPage, type SearchResult, SORT_OPTIONS } from '@/lib/search-api';
+import { type FlexibleDatePage, type ResultPage, type SearchResult, SORT_OPTIONS } from '@/lib/search-api';
 import { INPUT_CLASS } from './field';
 
 const BUTTON_CLASS =
@@ -140,10 +140,66 @@ interface ResultCardProps {
   selection?: ResultsSectionProps['selection'];
 }
 
+/** "Direct", "1 stop" or "2 stops". */
+function stopsLabel(stops: number): string {
+  if (stops === 0) return 'Direct';
+  return `${stops} stop${stops > 1 ? 's' : ''}`;
+}
+
+/** A connection books both real flight IDs; a direct flight books its own. */
+function bookingHrefOf(result: SearchResult, party: string): string {
+  const [firstLeg, secondLeg] = result.legs;
+  return secondLeg
+    ? `/book?flightId=${firstLeg.flightId}&connectionFlightId=${secondLeg.flightId}&${party}`
+    : `/book?flightId=${result.flightId}&${party}`;
+}
+
+/** The delay line, or nothing when the flight is on schedule. */
+function DelayNote({ estimated, scheduled }: { estimated?: string; scheduled: string }) {
+  if (!estimated) return null;
+  return (
+    <span className="font-bold text-navy">
+      {' '}
+      · Delayed: now departs <time dateTime={estimated}>{timeOf(estimated)}</time> (scheduled{' '}
+      {timeOf(scheduled)})
+    </span>
+  );
+}
+
+/** US-FS-08: each leg, with the layover before it. */
+function ConnectionLegs({ legs }: { legs: SearchResult['legs'] }) {
+  return (
+    <ol className="col-span-3 flex flex-col gap-1 border-t border-line pt-2" aria-label="Connection">
+      {legs.map((leg, index) => (
+        <li
+          key={leg.flightId}
+          className="flex flex-wrap items-center gap-x-2 text-xs text-navy-soft"
+        >
+          {index > 0 && (
+            <span className="font-bold text-navy">
+              Layover in {leg.origin.code} for{' '}
+              {formatDuration(layoverMinutes(legs[index - 1].arrivalUtc, leg.departureUtc))}
+              {' · '}
+            </span>
+          )}
+          <span className="font-bold text-navy">{leg.flightNumber}</span>
+          <span>
+            {leg.origin.code} {timeOf(leg.departureLocal)} → {leg.destination.code}{' '}
+            {timeOf(leg.arrivalLocal)}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ResultCard({ result, party, selection }: ResultCardProps) {
   const chosen = selection?.selectedId === result.flightId;
-  const stops =
-    result.stops === 0 ? 'Direct' : `${result.stops} stop${result.stops > 1 ? 's' : ''}`;
+  const stops = stopsLabel(result.stops);
+  const firstLeg = result.legs[0];
+  // A connection's `flightId` is "first~second", so links use the real flight IDs from the legs.
+  const detailsHref = `/flights/${firstLeg.flightId}?${party}`;
+  const bookingHref = bookingHrefOf(result, party);
   return (
     <article
       aria-label={`${result.flightNumber}, ${result.airline.name}`}
@@ -188,17 +244,9 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
         </p>
         <p className="col-span-3 text-xs font-medium text-navy-soft">
           {dayOf(result.departureLocal)}
-          {result.estimatedDepartureLocal && (
-            <span className="font-bold text-navy">
-              {' '}
-              · Delayed: now departs{' '}
-              <time dateTime={result.estimatedDepartureLocal}>
-                {timeOf(result.estimatedDepartureLocal)}
-              </time>{' '}
-              (scheduled {timeOf(result.departureLocal)})
-            </span>
-          )}
+          <DelayNote estimated={result.estimatedDepartureLocal} scheduled={result.departureLocal} />
         </p>
+        {result.stops > 0 && <ConnectionLegs legs={result.legs} />}
       </div>
 
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between xl:col-span-1 xl:flex-col xl:items-end">
@@ -219,7 +267,7 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/flights/${result.flightId}?${party}`}
+            href={detailsHref}
             aria-label={`View flight ${result.flightNumber}`}
             className={`${ACTION} border border-line bg-white hover:border-navy`}
           >
@@ -237,7 +285,7 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
             </button>
           ) : (
             <Link
-              href={`/book?flightId=${result.flightId}&${party}`}
+              href={bookingHref}
               aria-label={`Book ${result.flightNumber}`}
               className={`${ACTION} bg-navy text-white hover:bg-navy-soft`}
             >
@@ -247,5 +295,84 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** Minutes between two ISO instants, for the layover shown between connection legs. */
+function layoverMinutes(arrivalUtc: string, departureUtc: string): number {
+  return Math.max(0, Math.round((Date.parse(departureUtc) - Date.parse(arrivalUtc)) / 60_000));
+}
+
+interface FlexibleResultsProps {
+  page: FlexibleDatePage;
+  onChange: (updates: Record<string, string | null>) => void;
+  onClearFilters: () => void;
+  /** adults, children, infants and cabin as a query string, carried to the flight and booking pages. */
+  party: string;
+}
+
+/**
+ * US-FS-07: one row per day, each showing the best flight under the chosen sort. A day with no
+ * flights says so; the traveler compares dates before opening one.
+ */
+export function FlexibleResultsSection(props: FlexibleResultsProps) {
+  const { page, onChange, onClearFilters, party } = props;
+  const withFlights = page.days.filter((day) => day.best).length;
+  const filtered = Object.keys(page.filters).length > 0;
+
+  return (
+    <section aria-labelledby="flexible-heading" className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="flexible-heading" className="text-2xl font-extrabold">
+            Best fares by date
+          </h2>
+          <p role="status" className="text-[13px] font-semibold text-navy-soft">
+            {withFlights === page.days.length
+              ? `${withFlights} ${withFlights === 1 ? 'day' : 'days'} with flights`
+              : `${withFlights} of ${page.days.length} days with flights`}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1 sm:w-56">
+          <label htmlFor="flexible-sort" className="text-sm font-medium">
+            Sort by
+          </label>
+          <select
+            id="flexible-sort"
+            value={page.sort}
+            onChange={(event) => onChange({ sort: event.target.value })}
+            className={INPUT_CLASS}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {withFlights === 0 && <EmptyState filtered={filtered} onClearFilters={onClearFilters} />}
+
+      <ol className="flex flex-col gap-5" aria-label="Best flights by date">
+        {page.days.map((day) => (
+          <li key={day.date} className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg font-extrabold">{dayOf(day.date)}</h3>
+              <p className="text-xs font-semibold text-navy-soft">
+                {day.total === 1 ? '1 flight' : `${day.total} flights`}
+              </p>
+            </div>
+            {day.best ? (
+              <ResultCard result={day.best} party={party} />
+            ) : (
+              <p className="rounded-[18px] border border-dashed border-line bg-ice p-4 text-sm text-navy-soft">
+                No flights on this day.
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

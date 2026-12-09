@@ -33,6 +33,8 @@ const QUOTE = {
   destination: LONDON,
   departureLocal: FLIGHT.scheduledDepartureLocal,
   arrivalLocal: FLIGHT.scheduledArrivalLocal,
+  departureUtc: '2026-12-10T07:00:00.000Z',
+  arrivalUtc: '2026-12-10T12:00:00.000Z',
   status: 'SCHEDULED',
   durationMinutes: 300,
   stops: 0,
@@ -42,6 +44,22 @@ const QUOTE = {
   breakdown: [
     { passengerType: 'ADULT', count: 1, unitPrice: money(1_500_000), amount: money(1_500_000) },
     { passengerType: 'CHILD', count: 1, unitPrice: money(1_125_000), amount: money(1_125_000) },
+  ],
+  // US-FS-08: every result carries its legs; a nonstop flight is a single leg.
+  legs: [
+    {
+      flightId: 'f-1',
+      flightNumber: 'MS777',
+      airline: FLIGHT.airline,
+      origin: CAIRO,
+      destination: LONDON,
+      departureLocal: FLIGHT.scheduledDepartureLocal,
+      arrivalLocal: FLIGHT.scheduledArrivalLocal,
+      departureUtc: '2026-12-10T07:00:00.000Z',
+      arrivalUtc: '2026-12-10T12:00:00.000Z',
+      status: 'SCHEDULED',
+      durationMinutes: 300,
+    },
   ],
 };
 
@@ -348,7 +366,14 @@ test('US-BK-01-T24 a round trip is booked as the chosen outbound and return toge
     route.fulfill({
       json: {
         outbound: list([QUOTE]),
-        inbound: list([{ ...QUOTE, flightId: 'f-2', flightNumber: 'MS778' }]),
+        inbound: list([
+          {
+            ...QUOTE,
+            flightId: 'f-2',
+            flightNumber: 'MS778',
+            legs: [{ ...QUOTE.legs[0], flightId: 'f-2', flightNumber: 'MS778' }],
+          },
+        ]),
       },
     }),
   );
