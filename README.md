@@ -5,11 +5,14 @@ seat inventory, booking, simulated payment, e-tickets, notifications and an admi
 office. It is built as a modular monolith:
 
 - `apps/api`: one NestJS backend that contains all nine domain modules.
-- `apps/web`: one Next.js frontend. The frontend is not part of Milestone 2.
+- `apps/web`: one Next.js frontend. It reaches the API through its own `/api/*` route, which
+  forwards to `API_URL`.
 - One PostgreSQL 18 database.
 
 ## Contents
 
+- [Milestone 3 at a glance](#milestone-3-at-a-glance)
+- [Testing package](#testing-package)
 - [Milestone 2 at a glance](#milestone-2-at-a-glance)
 - [Run the demo](#run-the-demo)
 - [Backend functionality](#backend-functionality)
@@ -20,6 +23,46 @@ office. It is built as a modular monolith:
 - [Individual questions: who built what](#individual-questions-who-built-what)
 - [Setup from a fresh clone](#setup-from-a-fresh-clone), [Scripts](#scripts),
   [Repository layout](#repository-layout), [Modules](#modules), [Module rules](#module-rules)
+
+## Milestone 3 at a glance
+
+| Criterion                          | Evidence                                                                                                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Completed system, error handling   | Nine backend modules and every traveler and administrator screen. Every error reaches the client in one shape (`code`, `message`, `fieldErrors`, `requestId`; NFR-ERR-01), and the web shows each one beside its field or as an alert.                   |
+| Front-end and back-end integration | The web calls the real API through `/api/*`. Two live Playwright specs run against the real API and database: the traveler journey (sign in → search → book → pay → e-ticket) and notifications (booking, admin delay and cancellation reach the inbox). |
+| Design patterns (at least two)     | Six patterns from the lecture, each with its roles named in the code: Factory Method, Adapter, Decorator, Command, Strategy and Observer ([below](#design-patterns)).                                                                                    |
+| Testing package                    | Unit, integration, E2E and performance tests, TDD history, and black-box techniques. Every test is traceable to a user story or NFR ([Testing package](#testing-package)).                                                                               |
+| Bonus                              | US-FS-07 flexible dates (best flight per day across a week) and US-FS-08 one-stop connecting flights, searched and booked end to end.                                                                                                                    |
+
+## Testing package
+
+| Level or technique             | Tool                                    | Where                                                                                            | Run                           |
+| ------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Unit                           | Vitest (Jest's API), mocks with `vi.fn` | `apps/api/src/**/*.spec.ts`, next to the code                                                    | `pnpm test` (+ coverage)      |
+| Integration                    | Vitest + Supertest, real PostgreSQL     | `apps/api/test/*.int-spec.ts`, each against a fresh Testcontainers database                      | `pnpm test:integration`       |
+| End-to-end (live)              | Playwright against the real stack       | `apps/web/e2e/*.live.spec.ts`: nothing stubbed, needs a seeded database                          | `LIVE_E2E=1` (see the specs)  |
+| UI (per screen)                | Playwright, Chromium, Firefox, 375 px   | the other `apps/web/e2e/*.spec.ts`, with the API stubbed at the network layer                    | `pnpm test:e2e`               |
+| Performance                    | k6: load, stress, spike, soak           | [`perf/`](perf/README.md), with thresholds and measured results                                  | `pnpm perf:load` etc.         |
+| Accessibility                  | axe-core in Playwright                  | the `NFR-USAB-01` tests in `apps/web/e2e`                                                        | part of `pnpm test:e2e`       |
+| Black-box techniques           | EP, BVA, decision tables                | `search/filtering/filters.spec.ts`, `booking/booking-state.spec.ts`, `inventory/FBS-21-tests.md` | part of `pnpm test`           |
+| Architecture and static checks | dependency-cruiser, ESLint, TypeScript  | `.dependency-cruiser.cjs`, `eslint.config.mjs`                                                   | `pnpm depcruise`, `pnpm lint` |
+
+**Traceability.** A test covers a story or NFR by starting its title with the ID and a test
+number, e.g. `US-BK-05-T20 cancelling asks first, …`. [`docs/traceability.json`](docs/traceability.json)
+registers every story and NFR, and `pnpm traceability` lists any that have no test. CI fails if
+one is missing.
+
+**TDD.** Features were built red → green → refactor. The failing test is committed first, marked
+`(failing)` in its message, and the implementation follows in the next commit, e.g.
+`test(notifications): … (failing)` then `fix(notifications): …` on `main`. `git log --oneline |
+grep failing` lists them all.
+
+**Jest and Vitest.** The labs use Jest. The API uses Vitest, which runs on the same API: `describe`,
+`it`, `expect`, `beforeAll`/`afterAll`, and `vi.fn()`/`vi.mock()` with `mockResolvedValue` and
+`mockRejectedValue`, just as `jest.fn()`/`jest.mock()`.
+
+**CI.** Every pull request runs typecheck, lint, the architecture rules, traceability, unit,
+integration and E2E tests, then the build ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## Milestone 2 at a glance
 
@@ -48,6 +91,22 @@ pnpm dev         # API on http://localhost:3001, web on http://localhost:3000
 | Health     | <http://localhost:3001/health>                                           |
 | Admin      | `admin@example.com` / `Admin-Local-2026!` (local development only)       |
 | Traveler   | `traveler@example.com` / `Traveler-Local-2026!` (local development only) |
+
+Bootstrap also seeds ten demo accounts (`apps/api/src/database/seed-accounts.ts`). They are
+skipped in production unless `SEED_DEMO_ACCOUNTS=true`, because the passwords are public.
+
+| Role     | Name          | Email                     | Password             |
+| -------- | ------------- | ------------------------- | -------------------- |
+| Traveler | Nour Hassan   | `nour@example.com`        | `Nour-Travels-2026`  |
+| Traveler | Omar Khaled   | `omar@example.com`        | `Omar-Travels-2026`  |
+| Traveler | Salma Youssef | `salma@example.com`       | `Salma-Travels-2026` |
+| Traveler | Karim Mostafa | `karim@example.com`       | `Karim-Travels-2026` |
+| Traveler | Laila Mahmoud | `laila@example.com`       | `Laila-Travels-2026` |
+| Admin    | Mona Adel     | `mona.admin@example.com`  | `Mona-Admin-2026!`   |
+| Admin    | Hany Fawzy    | `hany.admin@example.com`  | `Hany-Admin-2026!`   |
+| Admin    | Rana Samir    | `rana.admin@example.com`  | `Rana-Admin-2026!`   |
+| Admin    | Tarek Nabil   | `tarek.admin@example.com` | `Tarek-Admin-2026!`  |
+| Admin    | Dina Fathy    | `dina.admin@example.com`  | `Dina-Admin-2026!`   |
 
 The first bootstrap seeds about 52,000 flights between 1,168 real airports and takes a few
 minutes ([Demo data](#demo-data)). Bootstrap once before presenting, or set `SEED_WORLD=false` for
@@ -382,6 +441,7 @@ Run every script from the repository root.
 | `pnpm test`                  | Runs the API unit tests (`*.spec.ts` under `apps/api/src`) with coverage.                                                                                             |
 | `pnpm test:integration`      | Runs the API integration tests (`apps/api/test/**/*.int-spec.ts`) against a PostgreSQL container started by Testcontainers. Docker must be running.                   |
 | `pnpm test:e2e`              | Runs the Playwright tests in Chromium and Firefox. Starts both apps if they are not already running; the database must be running.                                    |
+| `pnpm perf:load`             | Runs a k6 performance test against the running API; also `perf:stress`, `perf:spike` and `perf:soak`. Needs k6 installed. See [`perf/`](perf/README.md).              |
 | `pnpm db:migration:generate` | Generates a migration from the difference between the entities and the database. Pass the path, e.g. `pnpm db:migration:generate src/database/migrations/AddFlights`. |
 | `pnpm db:migration:create`   | Creates an empty migration. Pass the path, e.g. `pnpm db:migration:create src/database/migrations/SeedAirports`.                                                      |
 | `pnpm db:migrate`            | Applies all pending migrations.                                                                                                                                       |

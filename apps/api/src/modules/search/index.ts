@@ -4,6 +4,9 @@ export { SearchModule } from './search.module';
 export { SEARCH_API } from './search-api';
 export type {
   Filters,
+  FlexibleDateCriteria,
+  FlexibleDateDay,
+  FlexibleDatePage,
   LocalTime,
   OneWayCriteria,
   ResultPage,
@@ -12,5 +15,6 @@ export type {
   SearchApi,
   SearchError,
   SearchResult,
+  SearchSegment,
   SortKey,
 } from './search-api';

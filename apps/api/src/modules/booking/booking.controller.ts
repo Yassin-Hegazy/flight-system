@@ -109,6 +109,15 @@ class CreateBookingBody {
   @IsOptional()
   @IsUUID()
   returnFlightId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'US-FS-08: for a one-stop itinerary, the second flight, leaving the first flight’s destination.',
+  })
+  @IsOptional()
+  @IsUUID()
+  connectionFlightId?: string;
 }
 
 function validKey(raw: string | undefined): string | undefined {
@@ -162,6 +171,7 @@ export class BookingController {
           passengers: body.passengers,
           displayedTotal: body.displayedTotal,
           returnFlightId: body.returnFlightId,
+          connectionFlightId: body.connectionFlightId,
         },
         validKey(key),
       );

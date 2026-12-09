@@ -5,6 +5,7 @@ import { InventoryModule } from '../inventory/index';
 import { SEARCH_API } from './search-api';
 import { SearchController } from './search.controller';
 import { SearchFacade } from './search.facade';
+import { SearchFlexibleDates } from './search-flexible-dates';
 import { SearchOneWay } from './search-one-way';
 import { SearchRoundTrip } from './search-round-trip';
 import { ArrivalTimeSortStrategy } from './sorting/arrival-time-sort.strategy';
@@ -12,6 +13,7 @@ import { DepartureTimeSortStrategy } from './sorting/departure-time-sort.strateg
 import { DurationSortStrategy } from './sorting/duration-sort.strategy';
 import { PriceSortStrategy } from './sorting/price-sort.strategy';
 import { SortRegistry } from './sorting/sort-registry';
+import { StopsSortStrategy } from './sorting/stops-sort.strategy';
 import { SORT_STRATEGIES, type SortStrategy } from './sorting/sort-strategy';
 
 /**
@@ -30,6 +32,7 @@ import { SORT_STRATEGIES, type SortStrategy } from './sorting/sort-strategy';
         new DurationSortStrategy(),
         new DepartureTimeSortStrategy(),
         new ArrivalTimeSortStrategy(),
+        new StopsSortStrategy(),
       ] satisfies SortStrategy[],
     },
     {
@@ -40,6 +43,7 @@ import { SORT_STRATEGIES, type SortStrategy } from './sorting/sort-strategy';
     { provide: CLOCK, useValue: systemClock },
     SearchOneWay,
     SearchRoundTrip,
+    SearchFlexibleDates,
     SearchFacade,
     { provide: SEARCH_API, useExisting: SearchFacade },
   ],

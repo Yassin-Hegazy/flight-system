@@ -45,6 +45,21 @@ describe('US-FS-02 every result carries the comparison fields', () => {
       adultFare: money(10000, 'EGP'),
       total: money(17500, 'EGP'),
       breakdown: quote.lines,
+      legs: [
+        {
+          flightId: 'f1',
+          flightNumber: 'MS777',
+          airline: { code: 'MS', name: 'EgyptAir' },
+          origin: CAIRO,
+          destination: HEATHROW,
+          departureLocal: '2026-12-10T09:00+02:00',
+          arrivalLocal: '2026-12-10T12:30+00:00',
+          departureUtc: new Date('2026-12-10T07:00:00Z'),
+          arrivalUtc: new Date('2026-12-10T12:30:00Z'),
+          status: FlightStatus.Scheduled,
+          durationMinutes: 330,
+        },
+      ],
     });
   });
 

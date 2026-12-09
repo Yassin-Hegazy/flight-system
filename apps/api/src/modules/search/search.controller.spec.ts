@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../shared/errors';
 import { err, ok } from '../../shared/result';
-import type { ResultPage, SearchApi } from './search-api';
+import type { FlexibleDatePage, ResultPage, SearchApi } from './search-api';
 import { SearchController } from './search.controller';
-import type { OneWaySearchQuery, RoundTripSearchQuery } from './search.dto';
+import type {
+  FlexibleDatesSearchQuery,
+  OneWaySearchQuery,
+  RoundTripSearchQuery,
+} from './search.dto';
 
-const KEYS = ['PRICE', 'DURATION', 'DEPARTURE_TIME', 'ARRIVAL_TIME'];
+const KEYS = ['PRICE', 'DURATION', 'DEPARTURE_TIME', 'ARRIVAL_TIME', 'STOPS'];
 
 const emptyPage: ResultPage = {
   items: [],
@@ -17,13 +21,24 @@ const emptyPage: ResultPage = {
   filters: {},
 };
 
+const emptyFlexible: FlexibleDatePage = { days: [], sort: 'PRICE', filters: {} };
+
 function controllerWith(overrides: Partial<SearchApi> = {}) {
   const searchOneWay = vi.fn<SearchApi['searchOneWay']>(() => Promise.resolve(ok(emptyPage)));
   const searchRoundTrip = vi.fn<SearchApi['searchRoundTrip']>(() =>
     Promise.resolve(ok({ outbound: emptyPage, inbound: emptyPage })),
   );
-  const api: SearchApi = { searchOneWay, searchRoundTrip, sortKeys: () => KEYS, ...overrides };
-  return { searchOneWay, searchRoundTrip, controller: new SearchController(api) };
+  const searchFlexibleDates = vi.fn<SearchApi['searchFlexibleDates']>(() =>
+    Promise.resolve(ok(emptyFlexible)),
+  );
+  const api: SearchApi = {
+    searchOneWay,
+    searchRoundTrip,
+    searchFlexibleDates,
+    sortKeys: () => KEYS,
+    ...overrides,
+  };
+  return { searchOneWay, searchRoundTrip, searchFlexibleDates, controller: new SearchController(api) };
 }
 
 function query(fields: Partial<OneWaySearchQuery> = {}): OneWaySearchQuery {
@@ -42,7 +57,7 @@ async function rejection(promise: Promise<unknown>): Promise<AppError> {
 }
 
 describe('US-FS-02 the HTTP edge reports an unsupported sort', () => {
-  it('US-FS-02-T13 sort=CHEAPEST is a 400 whose message lists the four supported keys', async () => {
+  it('US-FS-02-T13 sort=CHEAPEST is a 400 whose message lists the five supported keys', async () => {
     const { controller } = controllerWith({
       searchOneWay: () => Promise.resolve(err('UNSUPPORTED_SORT')),
     });
@@ -50,7 +65,7 @@ describe('US-FS-02 the HTTP edge reports an unsupported sort', () => {
     const error = await rejection(controller.searchOneWay(query({ sort: 'CHEAPEST' })));
 
     expect([error.status, error.code]).toEqual([400, 'UNSUPPORTED_SORT']);
-    expect(error.message).toContain('PRICE, DURATION, DEPARTURE_TIME, ARRIVAL_TIME');
+    expect(error.message).toContain('PRICE, DURATION, DEPARTURE_TIME, ARRIVAL_TIME, STOPS');
     expect(error.fieldErrors).toEqual({ sort: error.message });
   });
 });
@@ -137,5 +152,44 @@ describe('US-FS-06 the round-trip route', () => {
       'RETURN_BEFORE_OUTBOUND',
       ['returnDate'],
     ]);
+  });
+});
+
+describe('US-FS-07 the flexible-date route', () => {
+  const flexible = (fields: Partial<FlexibleDatesSearchQuery> = {}): FlexibleDatesSearchQuery => ({
+    origin: 'CAI',
+    destination: 'LHR',
+    dateFrom: '2026-12-10',
+    dateTo: '2026-12-16',
+    ...fields,
+  });
+
+  it('US-FS-07-T06 the range becomes typed criteria and the days come back', async () => {
+    const { searchFlexibleDates, controller } = controllerWith();
+
+    await controller.searchFlexibleDates(flexible({ sort: 'DURATION' }));
+
+    expect(searchFlexibleDates.mock.calls[0][0]).toMatchObject({
+      dateFrom: '2026-12-10',
+      dateTo: '2026-12-16',
+      sort: 'DURATION',
+      passengers: { adults: 1, children: 0, infants: 0 },
+      cabin: 'ECONOMY',
+    });
+  });
+
+  it.each([
+    ['INVALID_DATE_RANGE', 'dateTo'],
+    ['DATE_RANGE_TOO_LONG', 'dateTo'],
+    ['DATE_IN_PAST', 'dateFrom'],
+  ] as const)('US-FS-07-T07 %s is a 400 on the %s field', async (code, field) => {
+    const { controller } = controllerWith({
+      searchFlexibleDates: () => Promise.resolve(err(code)),
+    });
+
+    const error = await rejection(controller.searchFlexibleDates(flexible()));
+
+    expect([error.status, error.code]).toEqual([400, code]);
+    expect(Object.keys(error.fieldErrors ?? {})).toEqual([field]);
   });
 });

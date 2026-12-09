@@ -20,7 +20,23 @@ export interface Airport {
   timezone: string;
 }
 
+export interface SearchSegment {
+  flightId: string;
+  flightNumber: string;
+  airline: { code: string; name: string };
+  origin: Airport;
+  destination: Airport;
+  departureLocal: string;
+  arrivalLocal: string;
+  departureUtc: string;
+  arrivalUtc: string;
+  estimatedDepartureLocal?: string;
+  status: string;
+  durationMinutes: number;
+}
+
 export interface SearchResult {
+  /** The flight ID for a direct flight, or `first~second` for a connection. */
   flightId: string;
   flightNumber: string;
   airline: { code: string; name: string };
@@ -38,6 +54,8 @@ export interface SearchResult {
   adultFare: Money;
   total: Money;
   breakdown: PriceLine[];
+  /** The flights flown, in order: one for direct, two for a connection (US-FS-08). */
+  legs: SearchSegment[];
 }
 
 export interface Filters {
@@ -56,9 +74,23 @@ export interface ResultPage {
   filters: Filters;
 }
 
+/** US-FS-07: the best flight on one day of a flexible range. */
+export interface FlexibleDateDay {
+  date: string;
+  best: SearchResult | null;
+  total: number;
+}
+
+export interface FlexibleDatePage {
+  days: FlexibleDateDay[];
+  sort: string;
+  filters: Filters;
+}
+
 export type SearchOutcome =
   | { kind: 'one-way'; page: ResultPage }
-  | { kind: 'round-trip'; outbound: ResultPage; inbound: ResultPage };
+  | { kind: 'round-trip'; outbound: ResultPage; inbound: ResultPage }
+  | { kind: 'flexible'; page: FlexibleDatePage };
 
 export interface AirportSuggestion {
   code: string;
@@ -87,6 +119,7 @@ export const SORT_OPTIONS = [
   { value: 'DURATION', label: 'Shortest duration' },
   { value: 'DEPARTURE_TIME', label: 'Earliest departure' },
   { value: 'ARRIVAL_TIME', label: 'Earliest arrival' },
+  { value: 'STOPS', label: 'Fewest stops' },
 ] as const;
 
 function isErrorBody(value: unknown): value is ApiErrorBody {
@@ -102,10 +135,17 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 /**
- * Runs the search the URL describes, unchanged: a returnDate makes it a round trip. The URL
- * parameters are the API's query parameters, so the page is shareable and the back button works.
+ * Runs the search the URL describes, unchanged: a dateFrom/dateTo pair makes it flexible (US-FS-07),
+ * a returnDate makes it a round trip. The URL parameters are the API's query parameters, so the
+ * page is shareable and the back button works.
  */
 export async function runSearch(params: URLSearchParams): Promise<SearchOutcome> {
+  if (params.get('dateFrom') || params.get('dateTo')) {
+    const page = await getJson<FlexibleDatePage>(
+      `/api/search/flexible?${params.toString()}`,
+    );
+    return { kind: 'flexible', page };
+  }
   if (params.get('returnDate')) {
     const both = await getJson<{ outbound: ResultPage; inbound: ResultPage }>(
       `/api/search/round-trip?${params.toString()}`,

@@ -17,6 +17,22 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
       timezone: 'Africa/Cairo',
     },
   },
+  'GET /admin/airports': {
+    '200': {
+      items: [
+        {
+          code: 'CAI',
+          name: 'Cairo International Airport',
+          city: 'Cairo',
+          country: 'Egypt',
+          timezone: 'Africa/Cairo',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    },
+  },
   'GET /admin/audit': {
     '200': [
       {
@@ -53,6 +69,87 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
         createdAt: '2026-11-14T10:37:03.938Z',
       },
     ],
+  },
+  'GET /admin/flights': {
+    '200': {
+      items: [
+        {
+          id: '9799e235-ec20-4bb5-83bf-eaf911e7b365',
+          flightNumber: 'MS777',
+          airline: {
+            code: 'MS',
+            name: 'EgyptAir',
+          },
+          origin: {
+            code: 'CAI',
+            name: 'Cairo International Airport',
+            city: 'Cairo',
+            timezone: 'Africa/Cairo',
+          },
+          destination: {
+            code: 'LHR',
+            name: 'Heathrow Airport',
+            city: 'London',
+            timezone: 'Europe/London',
+          },
+          scheduledDepartureUtc: '2026-11-19T06:00:00.000Z',
+          scheduledArrivalUtc: '2026-11-19T11:00:00.000Z',
+          scheduledDepartureLocal: '2026-11-19T08:00+02:00',
+          scheduledArrivalLocal: '2026-11-19T11:00+00:00',
+          durationMinutes: 300,
+          status: 'SCHEDULED',
+          fares: {
+            ECONOMY: {
+              amountMinor: 1500000,
+              currency: 'EGP',
+            },
+            BUSINESS: {
+              amountMinor: 6000000,
+              currency: 'EGP',
+            },
+          },
+        },
+        {
+          id: 'adb5cd9c-0d66-4361-8d11-0b4e2385b75c',
+          flightNumber: 'MS2142',
+          airline: {
+            code: 'MS',
+            name: 'EgyptAir',
+          },
+          origin: {
+            code: 'CAI',
+            name: 'Cairo International Airport',
+            city: 'Cairo',
+            timezone: 'Africa/Cairo',
+          },
+          destination: {
+            code: 'LHR',
+            name: 'Heathrow Airport',
+            city: 'London',
+            timezone: 'Europe/London',
+          },
+          scheduledDepartureUtc: '2026-11-19T06:50:00.000Z',
+          scheduledArrivalUtc: '2026-11-19T11:45:00.000Z',
+          scheduledDepartureLocal: '2026-11-19T08:50+02:00',
+          scheduledArrivalLocal: '2026-11-19T11:45+00:00',
+          durationMinutes: 295,
+          status: 'SCHEDULED',
+          fares: {
+            ECONOMY: {
+              amountMinor: 1385000,
+              currency: 'EGP',
+            },
+            BUSINESS: {
+              amountMinor: 5540000,
+              currency: 'EGP',
+            },
+          },
+        },
+      ],
+      total: 28,
+      page: 1,
+      pageSize: 20,
+    },
   },
   'GET /admin/flights/{id}/load': {
     '200': [
@@ -461,6 +558,109 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  'GET /search/flexible': {
+    '200': {
+      days: [
+        {
+          date: '2026-12-12',
+          best: {
+            flightId: '21f8d265-3b1b-4a76-935e-11fc54e706fc',
+            flightNumber: 'MS2142',
+            airline: {
+              code: 'MS',
+              name: 'EgyptAir',
+            },
+            origin: {
+              code: 'CAI',
+              name: 'Cairo International Airport',
+              city: 'Cairo',
+              timezone: 'Africa/Cairo',
+            },
+            destination: {
+              code: 'LHR',
+              name: 'Heathrow Airport',
+              city: 'London',
+              timezone: 'Europe/London',
+            },
+            departureLocal: '2026-12-12T08:50+02:00',
+            arrivalLocal: '2026-12-12T11:45+00:00',
+            departureUtc: '2026-12-12T06:50:00.000Z',
+            arrivalUtc: '2026-12-12T11:45:00.000Z',
+            status: 'SCHEDULED',
+            durationMinutes: 295,
+            stops: 0,
+            cabin: 'ECONOMY',
+            adultFare: {
+              amountMinor: 1385000,
+              currency: 'EGP',
+            },
+            total: {
+              amountMinor: 1385000,
+              currency: 'EGP',
+            },
+            breakdown: [
+              {
+                passengerType: 'ADULT',
+                count: 1,
+                unitPrice: {
+                  amountMinor: 1385000,
+                  currency: 'EGP',
+                },
+                amount: {
+                  amountMinor: 1385000,
+                  currency: 'EGP',
+                },
+              },
+            ],
+            legs: [
+              {
+                flightId: '21f8d265-3b1b-4a76-935e-11fc54e706fc',
+                flightNumber: 'MS2142',
+                airline: {
+                  code: 'MS',
+                  name: 'EgyptAir',
+                },
+                origin: {
+                  code: 'CAI',
+                  name: 'Cairo International Airport',
+                  city: 'Cairo',
+                  timezone: 'Africa/Cairo',
+                },
+                destination: {
+                  code: 'LHR',
+                  name: 'Heathrow Airport',
+                  city: 'London',
+                  timezone: 'Europe/London',
+                },
+                departureLocal: '2026-12-12T08:50+02:00',
+                arrivalLocal: '2026-12-12T11:45+00:00',
+                departureUtc: '2026-12-12T06:50:00.000Z',
+                arrivalUtc: '2026-12-12T11:45:00.000Z',
+                status: 'SCHEDULED',
+                durationMinutes: 295,
+              },
+            ],
+          },
+          total: 2,
+        },
+        {
+          date: '2026-12-13',
+          best: null,
+          total: 0,
+        },
+      ],
+      sort: 'PRICE',
+      filters: {},
+    },
+    '400': {
+      code: 'SAME_AIRPORT',
+      message: 'Origin and destination must be different airports.',
+      requestId: '1e4b4e97-d6b1-40ca-bcff-1f055474dd82',
+      fieldErrors: {
+        destination: 'Origin and destination must be different airports.',
+      },
+    },
+  },
   'GET /search/round-trip': {
     '200': {
       outbound: {
@@ -638,6 +838,7 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
       email: 'traveler.1794652622665@example.com',
       name: 'Nour Hassan',
       role: 'TRAVELER',
+      phone: '+20 100 000 0000',
     },
   },
   'GET /users/me/saved-travelers': {

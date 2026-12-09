@@ -200,12 +200,21 @@ describe('Search against PostgreSQL', () => {
           { passengerType: 'ADULT', count: 2, amount: { amountMinor: 2_000_000, currency: 'EGP' } },
           { passengerType: 'CHILD', count: 1, amount: { amountMinor: 750_000, currency: 'EGP' } },
         ],
+        legs: [
+          {
+            flightId: id,
+            flightNumber: 'MS841',
+            origin: { code: 'CAI' },
+            destination: { code: 'LHR' },
+            durationMinutes: 300,
+          },
+        ],
       });
     });
   });
 
   describe('US-FS-02 unsupported sort', () => {
-    it('US-FS-02-T14 sort=CHEAPEST is a 400 listing the four supported keys', async () => {
+    it('US-FS-02-T14 sort=CHEAPEST is a 400 listing the five supported keys', async () => {
       const response = await search({
         origin: 'CAI',
         destination: 'LHR',
@@ -215,7 +224,9 @@ describe('Search against PostgreSQL', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.code).toBe('UNSUPPORTED_SORT');
-      expect(response.body.message).toContain('PRICE, DURATION, DEPARTURE_TIME, ARRIVAL_TIME');
+      expect(response.body.message).toContain(
+        'PRICE, DURATION, DEPARTURE_TIME, ARRIVAL_TIME, STOPS',
+      );
     });
   });
 
@@ -296,6 +307,154 @@ describe('Search against PostgreSQL', () => {
       expect(ids(response.body.inbound)).toEqual([back]);
       expect(response.body.inbound.sort).toBe('ARRIVAL_TIME');
       expect([backwards.status, backwards.body.code]).toEqual([400, 'RETURN_BEFORE_OUTBOUND']);
+    });
+  });
+
+  describe('US-FS-08 one-stop connections through a hub', () => {
+    it('US-FS-08-T08 connections=true adds a two-leg itinerary; the default stays direct-only', async () => {
+      const first = await schedule({
+        number: 'MS901',
+        from: 'CAI',
+        to: 'IST',
+        departs: '2027-12-22T06:00:00Z',
+        economyFare: 400_000,
+      });
+      const second = await schedule({
+        number: 'BA901',
+        from: 'IST',
+        to: 'LHR',
+        departs: '2027-12-22T13:00:00Z',
+        economyFare: 500_000,
+      });
+      const direct = await schedule({
+        number: 'MS902',
+        from: 'CAI',
+        to: 'LHR',
+        departs: '2027-12-22T08:00:00Z',
+        economyFare: 1_500_000,
+      });
+      const base = { origin: 'CAI', destination: 'LHR', date: '2027-12-22' };
+
+      const directOnly = await search(base);
+      const withConnections = await search({ ...base, connections: 'true' });
+
+      expect(ids(directOnly.body)).toEqual([direct]);
+      expect(ids(withConnections.body)).toEqual([`${first}~${second}`, direct]);
+      const connection = (
+        withConnections.body as { items: { legs: { flightId: string }[] }[] }
+      ).items[0];
+      expect(connection).toMatchObject({
+        stops: 1,
+        total: { amountMinor: 900_000, currency: 'EGP' },
+        durationMinutes: 720,
+        origin: { code: 'CAI' },
+        destination: { code: 'LHR' },
+      });
+      expect(connection.legs.map((leg) => leg.flightId)).toEqual([first, second]);
+    });
+
+    it('US-FS-08-T09 sorting by STOPS puts the nonstop flight first', async () => {
+      const first = await schedule({
+        number: 'MS911',
+        from: 'CAI',
+        to: 'IST',
+        departs: '2027-12-23T06:00:00Z',
+        economyFare: 300_000,
+      });
+      const second = await schedule({
+        number: 'BA911',
+        from: 'IST',
+        to: 'LHR',
+        departs: '2027-12-23T13:00:00Z',
+        economyFare: 300_000,
+      });
+      const direct = await schedule({
+        number: 'MS912',
+        from: 'CAI',
+        to: 'LHR',
+        departs: '2027-12-23T08:00:00Z',
+        economyFare: 2_000_000,
+      });
+
+      const response = await search({
+        origin: 'CAI',
+        destination: 'LHR',
+        date: '2027-12-23',
+        connections: 'true',
+        sort: 'STOPS',
+      });
+
+      expect(response.status).toBe(200);
+      expect(ids(response.body)).toEqual([direct, `${first}~${second}`]);
+      expect(
+        (response.body as { items: { stops: number }[] }).items.map((item) => item.stops),
+      ).toEqual([0, 1]);
+    });
+  });
+
+  describe('US-FS-07 flexible dates', () => {
+    const flexible = (query: Record<string, string | number>) =>
+      request(app.getHttpServer()).get('/search/flexible').query(query);
+
+    it('US-FS-07-T08 returns the best flight on each day, with empty days left null', async () => {
+      const day24 = await schedule({
+        number: 'MS921',
+        from: 'CAI',
+        to: 'LHR',
+        departs: '2027-12-24T08:00:00Z',
+      });
+      const day26 = await schedule({
+        number: 'MS922',
+        from: 'CAI',
+        to: 'LHR',
+        departs: '2027-12-26T08:00:00Z',
+      });
+
+      const response = await flexible({
+        origin: 'CAI',
+        destination: 'LHR',
+        dateFrom: '2027-12-24',
+        dateTo: '2027-12-26',
+      });
+      const body = response.body as {
+        days: { date: string; total: number; best: { flightId: string } | null }[];
+      };
+
+      expect(response.status).toBe(200);
+      expect(body.days.map((day) => day.date)).toEqual([
+        '2027-12-24',
+        '2027-12-25',
+        '2027-12-26',
+      ]);
+      expect(body.days.map((day) => day.total)).toEqual([1, 0, 1]);
+      expect(body.days.map((day) => (day.best ? day.best.flightId : null))).toEqual([
+        day24,
+        null,
+        day26,
+      ]);
+    });
+
+    it('US-FS-07-T09 a reversed or over-long range is a 400 with its code', async () => {
+      const reversed = await flexible({
+        origin: 'CAI',
+        destination: 'LHR',
+        dateFrom: '2027-12-26',
+        dateTo: '2027-12-24',
+      });
+      const tooLong = await flexible({
+        origin: 'CAI',
+        destination: 'LHR',
+        dateFrom: '2027-12-24',
+        dateTo: '2027-12-31',
+      });
+
+      expect([reversed.status, reversed.body.code]).toEqual([400, 'INVALID_DATE_RANGE']);
+      expect(
+        Object.keys(
+          (reversed.body as { fieldErrors?: Record<string, string> }).fieldErrors ?? {},
+        ),
+      ).toEqual(['dateTo']);
+      expect([tooLong.status, tooLong.body.code]).toEqual([400, 'DATE_RANGE_TOO_LONG']);
     });
   });
 });

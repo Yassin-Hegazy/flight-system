@@ -89,6 +89,8 @@ const ROUTES: RouteSpec[] = [
   },
   { method: 'delete', path: '/admin/airports/:code', access: 'admin' },
   { method: 'get', path: '/admin/audit', access: 'admin' },
+  { method: 'get', path: '/admin/flights', access: 'admin' },
+  { method: 'get', path: '/admin/airports', access: 'admin' },
   {
     method: 'post',
     path: '/admin/flights/recurring',
@@ -120,6 +122,7 @@ const ROUTES: RouteSpec[] = [
   { method: 'get', path: '/flights/:id', access: 'public' },
   { method: 'get', path: '/search/flights', access: 'public' },
   { method: 'get', path: '/search/round-trip', access: 'public' },
+  { method: 'get', path: '/search/flexible', access: 'public' },
   {
     method: 'post',
     path: '/bookings',

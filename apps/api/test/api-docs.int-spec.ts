@@ -14,6 +14,7 @@ const PUBLIC = [
   'GET /flights/{id}',
   'GET /search/flights',
   'GET /search/round-trip',
+  'GET /search/flexible',
   'POST /users/register',
   'POST /users/sign-in',
   'POST /users/sign-out',

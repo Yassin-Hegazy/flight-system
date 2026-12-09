@@ -18,13 +18,14 @@ import {
 } from '../flight-catalog/index';
 import type { Availability, AvailabilityError, AvailabilityRequest } from '../inventory/index';
 import type { InventoryApi } from '../inventory/index';
-import type { OneWayCriteria, SearchResult } from './search-api';
+import type { FlexibleDateCriteria, OneWayCriteria, SearchResult, SearchSegment } from './search-api';
 import { SearchOneWay } from './search-one-way';
 import { ArrivalTimeSortStrategy } from './sorting/arrival-time-sort.strategy';
 import { DepartureTimeSortStrategy } from './sorting/departure-time-sort.strategy';
 import { DurationSortStrategy } from './sorting/duration-sort.strategy';
 import { PriceSortStrategy } from './sorting/price-sort.strategy';
 import { SortRegistry } from './sorting/sort-registry';
+import { StopsSortStrategy } from './sorting/stops-sort.strategy';
 
 export const CAIRO: AirportInfo = {
   code: 'CAI',
@@ -38,6 +39,14 @@ export const HEATHROW: AirportInfo = {
   name: 'Heathrow',
   city: 'London',
   timezone: 'Europe/London',
+};
+
+/** US-FS-08: a plausible hub between Cairo and London. */
+export const ISTANBUL: AirportInfo = {
+  code: 'IST',
+  name: 'Istanbul Airport',
+  city: 'Istanbul',
+  timezone: 'Europe/Istanbul',
 };
 
 /**
@@ -67,14 +76,31 @@ export function result(spec: ResultSpec = {}): SearchResult {
   const arrivalUtc = new Date(departureUtc.getTime() + durationMinutes * 60_000);
   const total = money(spec.total ?? 10000, 'EGP');
   const airlineCode = spec.airline ?? flightNumber.slice(0, 2);
+  const departureLocal = spec.departureLocal ?? '2026-12-10T11:00+02:00';
+  const arrivalLocal = '2026-12-10T14:00+00:00';
+  const legs: SearchSegment[] = [
+    {
+      flightId: `id-${flightNumber}-${departureUtc.toISOString()}`,
+      flightNumber,
+      airline: { code: airlineCode, name: airlineCode },
+      origin: CAIRO,
+      destination: HEATHROW,
+      departureLocal,
+      arrivalLocal,
+      departureUtc,
+      arrivalUtc,
+      status: FlightStatus.Scheduled,
+      durationMinutes,
+    },
+  ];
   return {
-    flightId: `id-${flightNumber}-${departureUtc.toISOString()}`,
+    flightId: legs[0].flightId,
     flightNumber,
     airline: { code: airlineCode, name: airlineCode },
     origin: CAIRO,
     destination: HEATHROW,
-    departureLocal: spec.departureLocal ?? '2026-12-10T11:00+02:00',
-    arrivalLocal: '2026-12-10T14:00+00:00',
+    departureLocal,
+    arrivalLocal,
     departureUtc,
     arrivalUtc,
     status: FlightStatus.Scheduled,
@@ -84,6 +110,7 @@ export function result(spec: ResultSpec = {}): SearchResult {
     adultFare: total,
     total,
     breakdown: [{ passengerType: 'ADULT', count: 1, unitPrice: total, amount: total }],
+    legs,
   };
 }
 
@@ -191,6 +218,16 @@ export class CatalogStub implements CatalogApi {
     );
   }
 
+  findFlightsFrom(origin: AirportCode, localDate: string): Promise<FlightInfo[]> {
+    return Promise.resolve(
+      this.flights.filter(
+        (info) =>
+          info.origin.code === origin.value &&
+          localDateOf(info.scheduledDepartureUtc, info.origin.timezone) === localDate,
+      ),
+    );
+  }
+
   isBookable(info: FlightInfo, now: Date): boolean {
     if (info.status !== FlightStatus.Scheduled && info.status !== FlightStatus.Delayed) {
       return false;
@@ -230,6 +267,8 @@ export class CatalogStub implements CatalogApi {
   }
 
   searchAirports = unused('searchAirports') as () => Promise<AirportSuggestion[]>;
+  listFlights = unused('listFlights');
+  listAirports = unused('listAirports');
   getFlight = unused('getFlight');
   getFlightForUpdate = unused('getFlightForUpdate');
   createFlight = unused('createFlight');
@@ -293,17 +332,35 @@ export function criteria(overrides: Partial<OneWayCriteria> = {}): OneWayCriteri
   };
 }
 
-/** The four sort orders the module registers, in the same order. */
+/** US-FS-07: Cairo to London from 10 to 12 December, one adult, Economy. */
+export function flexibleCriteria(
+  overrides: Partial<FlexibleDateCriteria> = {},
+): FlexibleDateCriteria {
+  return {
+    origin: AirportCode.of('CAI'),
+    destination: AirportCode.of('LHR'),
+    dateFrom: '2026-12-10',
+    dateTo: '2026-12-12',
+    passengers: { adults: 1 },
+    cabin: 'ECONOMY',
+    ...overrides,
+  };
+}
+
+/** The five sort orders the module registers, in the same order. */
 export const registry = () =>
   new SortRegistry([
     new PriceSortStrategy(),
     new DurationSortStrategy(),
     new DepartureTimeSortStrategy(),
     new ArrivalTimeSortStrategy(),
+    new StopsSortStrategy(),
   ]);
 
 export interface Setup {
   flights?: FlightInfo[];
+  /** Airports the Catalog knows; defaults to Cairo and Heathrow. */
+  airports?: AirportInfo[];
   seats?: Record<string, number>;
   /** Seats for a flight missing from `seats`; null means it has no inventory. */
   defaultSeats?: number | null;
@@ -311,8 +368,14 @@ export interface Setup {
 }
 
 /** A SearchOneWay over stubs, with the stubs returned so a test can spy on them. */
-export function searchWith({ flights = [], seats = {}, defaultSeats = 50, now = NOW }: Setup = {}) {
-  const catalog = new CatalogStub(flights);
+export function searchWith({
+  flights = [],
+  airports = [CAIRO, HEATHROW],
+  seats = {},
+  defaultSeats = 50,
+  now = NOW,
+}: Setup = {}) {
+  const catalog = new CatalogStub(flights, airports);
   const inventory = new InventoryStub(seats, defaultSeats ?? undefined);
   const search = new SearchOneWay(catalog, inventory, registry(), fixedClock(now));
   return { search, catalog, inventory };

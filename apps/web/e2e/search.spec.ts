@@ -15,16 +15,24 @@ import { expect, type Page, type Route, test } from '@playwright/test';
 const money = (amountMinor: number) => ({ amountMinor, currency: 'EGP' });
 const CAIRO = { code: 'CAI', name: 'Cairo International', city: 'Cairo', timezone: 'Africa/Cairo' };
 const HEATHROW = { code: 'LHR', name: 'Heathrow', city: 'London', timezone: 'Europe/London' };
+const ISTANBUL = {
+  code: 'IST',
+  name: 'Istanbul Airport',
+  city: 'Istanbul',
+  timezone: 'Europe/Istanbul',
+};
 
 function flight(number: string, airline: string, departs: string, arrives: string, fare: number) {
+  const departureLocal = `2026-12-10T${departs}+02:00`;
+  const arrivalLocal = `2026-12-10T${arrives}+00:00`;
   return {
     flightId: `id-${number}`,
     flightNumber: number,
     airline: { code: number.slice(0, 2), name: airline },
     origin: CAIRO,
     destination: HEATHROW,
-    departureLocal: `2026-12-10T${departs}+02:00`,
-    arrivalLocal: `2026-12-10T${arrives}+00:00`,
+    departureLocal,
+    arrivalLocal,
     departureUtc: '2026-12-10T07:00:00.000Z',
     arrivalUtc: '2026-12-10T12:00:00.000Z',
     status: 'SCHEDULED',
@@ -36,6 +44,21 @@ function flight(number: string, airline: string, departs: string, arrives: strin
     breakdown: [
       { passengerType: 'ADULT', count: 2, unitPrice: money(fare), amount: money(fare * 2) },
     ],
+    legs: [
+      {
+        flightId: `id-${number}`,
+        flightNumber: number,
+        airline: { code: number.slice(0, 2), name: airline },
+        origin: CAIRO,
+        destination: HEATHROW,
+        departureLocal,
+        arrivalLocal,
+        departureUtc: '2026-12-10T07:00:00.000Z',
+        arrivalUtc: '2026-12-10T12:00:00.000Z',
+        status: 'SCHEDULED',
+        durationMinutes: 300,
+      },
+    ],
   };
 }
 
@@ -43,15 +66,66 @@ const MS777 = flight('MS777', 'EgyptAir', '09:00', '12:00', 1_500_000);
 const BA155 = flight('BA155', 'British Airways', '13:00', '16:30', 1_200_000);
 const MS779 = flight('MS779', 'EgyptAir', '06:00', '09:40', 1_800_000);
 
+/** US-FS-08: a one-stop itinerary through Istanbul, shown beside the nonstop flights. */
+const CONNECTION = {
+  flightId: 'id-MS701~id-BA675',
+  flightNumber: 'MS701 + BA675',
+  airline: { code: 'MS', name: 'EgyptAir' },
+  origin: CAIRO,
+  destination: HEATHROW,
+  departureLocal: '2026-12-10T08:00+02:00',
+  arrivalLocal: '2026-12-10T14:00+00:00',
+  departureUtc: '2026-12-10T06:00:00.000Z',
+  arrivalUtc: '2026-12-10T14:00:00.000Z',
+  status: 'SCHEDULED',
+  durationMinutes: 480,
+  stops: 1,
+  cabin: 'ECONOMY',
+  adultFare: money(450_000),
+  total: money(900_000),
+  breakdown: [
+    { passengerType: 'ADULT', count: 2, unitPrice: money(450_000), amount: money(900_000) },
+  ],
+  legs: [
+    {
+      flightId: 'id-MS701',
+      flightNumber: 'MS701',
+      airline: { code: 'MS', name: 'EgyptAir' },
+      origin: CAIRO,
+      destination: ISTANBUL,
+      departureLocal: '2026-12-10T08:00+02:00',
+      arrivalLocal: '2026-12-10T11:00+03:00',
+      departureUtc: '2026-12-10T06:00:00.000Z',
+      arrivalUtc: '2026-12-10T08:00:00.000Z',
+      status: 'SCHEDULED',
+      durationMinutes: 180,
+    },
+    {
+      flightId: 'id-BA675',
+      flightNumber: 'BA675',
+      airline: { code: 'BA', name: 'British Airways' },
+      origin: ISTANBUL,
+      destination: HEATHROW,
+      departureLocal: '2026-12-10T13:00+03:00',
+      arrivalLocal: '2026-12-10T14:00+00:00',
+      departureUtc: '2026-12-10T10:00:00.000Z',
+      arrivalUtc: '2026-12-10T14:00:00.000Z',
+      status: 'SCHEDULED',
+      durationMinutes: 240,
+    },
+  ],
+};
+
 /** What the API answers for each sort key: the order is the API's, not the page's. */
 const ORDER: Record<string, ReturnType<typeof flight>[]> = {
   PRICE: [BA155, MS777, MS779],
   DEPARTURE_TIME: [MS779, MS777, BA155],
   DURATION: [MS777, BA155, MS779],
   ARRIVAL_TIME: [MS779, MS777, BA155],
+  STOPS: [MS777, BA155, MS779],
 };
 
-const FILTER_KEYS = ['maxTotal', 'departFrom', 'departTo', 'airlines'];
+const FILTER_KEYS = ['maxTotal', 'departFrom', 'departTo', 'airlines', 'connections'];
 
 function answerSearch(route: Route) {
   const query = new URL(route.request().url()).searchParams;
@@ -68,15 +142,40 @@ function answerSearch(route: Route) {
     });
   }
   const sort = query.get('sort') ?? 'PRICE';
-  const filters = FILTER_KEYS.some((key) => query.has(key)) ? { maxTotal: 1 } : {};
-  const items = Object.keys(filters).length ? [] : ORDER[sort];
+  const filtered = FILTER_KEYS.filter((key) => key !== 'connections').some((key) => query.has(key));
+  const base = filtered ? [] : (ORDER[sort] ?? ORDER.PRICE);
+  const items = query.get('connections') === 'true' ? [CONNECTION, ...base] : base;
   return route.fulfill({
-    json: { items, page: 1, pageSize: 20, total: items.length, hasNext: false, sort, filters },
+    json: {
+      items,
+      page: 1,
+      pageSize: 20,
+      total: items.length,
+      hasNext: false,
+      sort,
+      filters: filtered ? { maxTotal: 1 } : {},
+    },
+  });
+}
+
+/** US-FS-07: two days, one with a best flight and one with none. */
+function answerFlexible(route: Route) {
+  const query = new URL(route.request().url()).searchParams;
+  return route.fulfill({
+    json: {
+      days: [
+        { date: '2026-12-10', best: MS777, total: 1 },
+        { date: '2026-12-11', best: null, total: 0 },
+      ],
+      sort: query.get('sort') ?? 'PRICE',
+      filters: {},
+    },
   });
 }
 
 async function stubApi(page: Page) {
   await page.route('**/api/search/flights?**', answerSearch);
+  await page.route('**/api/search/flexible?**', answerFlexible);
   await page.route('**/api/flights/airports/suggestions?**', (route) =>
     route.fulfill({
       json: [
@@ -91,6 +190,7 @@ async function fillAndSearch(page: Page, from: string, to: string) {
   await page.getByLabel('From', { exact: true }).fill(from);
   await page.getByLabel('To', { exact: true }).fill(to);
   await page.getByLabel('Departure date').fill('2026-12-10');
+  await page.getByRole('button', { name: /^Travelers/ }).click();
   await page.getByLabel('Adults').fill('2');
   await page.getByRole('button', { name: 'Search flights' }).click();
 }
@@ -175,18 +275,101 @@ test('NFR-COMP-01-T02 the page never scrolls sideways, at any tested width', asy
 
 test('US-FS-03-T11 filters that match nothing say so and offer to clear them', async ({ page }) => {
   await page.goto('/search');
-  await page.getByLabel('Maximum total price (EGP)').fill('10');
   await fillAndSearch(page, 'CAI', 'LHR');
+  await expect(page.getByTestId('search-result')).toHaveCount(3);
+  await page.getByLabel('Maximum total price (EGP)').fill('10');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
 
   await expect(page.getByText('No flights match these filters')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
 
   await expect(page.getByTestId('search-result')).toHaveCount(3);
   await expect(page).not.toHaveURL(/maxTotal=/);
+});
+
+test('US-FS-03-T20 the sidebar sends the price limit, departure window and airlines to the API', async ({
+  page,
+}) => {
+  const asked: URLSearchParams[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/search/flights?'))
+      asked.push(new URL(request.url()).searchParams);
+  });
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  const filters = page.getByRole('form', { name: 'Refine your search' });
+  await expect(filters.getByRole('checkbox', { name: 'EgyptAir (MS)' })).toBeVisible();
+  await expect(filters.getByRole('checkbox', { name: 'British Airways (BA)' })).toBeVisible();
+
+  await filters.getByLabel('Maximum total price (EGP)').fill('30000');
+  await filters.getByLabel('Departing from').fill('08:00');
+  await filters.getByLabel('Departing until').fill('14:00');
+  await filters.getByRole('checkbox', { name: 'EgyptAir (MS)' }).check();
+  await filters.getByRole('button', { name: 'Apply filters' }).click();
+
+  await expect(page).toHaveURL(/maxTotal=3000000/);
+  await expect.poll(() => asked.at(-1)?.get('airlines')).toBe('MS');
+  expect(asked.at(-1)?.get('departFrom')).toBe('08:00');
+  expect(asked.at(-1)?.get('departTo')).toBe('14:00');
+  // The chosen airline stays offered even when the filtered answer has no flights.
+  await expect(filters.getByRole('checkbox', { name: /\(MS\)/ })).toBeChecked();
+});
+
+test('US-FS-01-T22 the results are headed by the route, the date and the party', async ({
+  page,
+}) => {
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cairo → London');
+  await expect(page.getByText('Thu 10 Dec · 2 passengers · One way')).toBeVisible();
+  const first = page.getByTestId('search-result').first();
+  await expect(first).toContainText('Direct · 5 h');
+  await expect(first.getByRole('link', { name: 'Book BA155' })).toBeVisible();
 });
 
 test('NFR-COMP-01-T03 the home page links to the search page', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Search flights' }).click();
   await expect(page.getByRole('heading', { name: 'Search flights' })).toBeVisible();
+});
+
+test('US-FS-07-T10 flexible dates show the best flight on each day, and empty days say so', async ({
+  page,
+}) => {
+  await page.goto('/search');
+  await page.getByRole('button', { name: 'Flexible dates ±' }).click();
+  await page.getByLabel('From', { exact: true }).fill('CAI');
+  await page.getByLabel('To', { exact: true }).fill('LHR');
+  await page.getByLabel('From date').fill('2026-12-10');
+  await page.getByLabel('To date (max 7 days)').fill('2026-12-11');
+  await page.getByRole('button', { name: 'Search flights' }).click();
+
+  await expect(page).toHaveURL(/dateFrom=2026-12-10/);
+  await expect(page.getByRole('heading', { name: 'Best fares by date' })).toBeVisible();
+  await expect(page.getByText('Thu 10 Dec – Fri 11 Dec · 1 passenger · Flexible dates')).toBeVisible();
+  await expect(page.getByTestId('search-result')).toHaveCount(1);
+  await expect(page.getByText('No flights on this day.')).toBeVisible();
+});
+
+test('US-FS-08-T15 the sidebar can include one-stop connections, shown with their legs and layover', async ({
+  page,
+}) => {
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  await expect(page.getByTestId('search-result')).toHaveCount(3);
+
+  const filters = page.getByRole('form', { name: 'Refine your search' });
+  await filters.getByRole('checkbox', { name: 'Include one-stop connections' }).check();
+  await filters.getByRole('button', { name: 'Apply filters' }).click();
+
+  await expect(page).toHaveURL(/connections=true/);
+  await expect(page.getByTestId('search-result')).toHaveCount(4);
+  const connection = page.getByTestId('search-result').first();
+  await expect(connection).toContainText('1 stop · 8 h');
+  await expect(connection).toContainText('Layover in IST for 2 h');
+  await expect(connection.getByRole('link', { name: 'Book MS701 + BA675' })).toHaveAttribute(
+    'href',
+    /connectionFlightId=id-BA675/,
+  );
 });
