@@ -194,7 +194,9 @@ export type SearchError =
 export interface SearchApi {
   searchOneWay(criteria: OneWayCriteria): Promise<Result<ResultPage, SearchError>>;
   searchRoundTrip(criteria: RoundTripCriteria): Promise<Result<RoundTripPage, SearchError>>;
-  searchFlexibleDates(criteria: FlexibleDateCriteria): Promise<Result<FlexibleDatePage, SearchError>>;
+  searchFlexibleDates(
+    criteria: FlexibleDateCriteria,
+  ): Promise<Result<FlexibleDatePage, SearchError>>;
   /** The supported sort keys, for error messages and the UI. */
   sortKeys(): SortKey[];
 }

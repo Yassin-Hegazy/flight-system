@@ -347,7 +347,9 @@ test('US-FS-07-T10 flexible dates show the best flight on each day, and empty da
 
   await expect(page).toHaveURL(/dateFrom=2026-12-10/);
   await expect(page.getByRole('heading', { name: 'Best fares by date' })).toBeVisible();
-  await expect(page.getByText('Thu 10 Dec – Fri 11 Dec · 1 passenger · Flexible dates')).toBeVisible();
+  await expect(
+    page.getByText('Thu 10 Dec – Fri 11 Dec · 1 passenger · Flexible dates'),
+  ).toBeVisible();
   await expect(page.getByTestId('search-result')).toHaveCount(1);
   await expect(page.getByText('No flights on this day.')).toBeVisible();
 });

@@ -26,13 +26,28 @@ function flexibleSearch(flights: FlightInfo[] = []) {
 }
 
 const cheapMorning = () =>
-  flight({ id: 'day10-cheap', number: 'MS100', departs: '2026-12-10T05:00:00Z', fares: { ECONOMY: 8000 } });
+  flight({
+    id: 'day10-cheap',
+    number: 'MS100',
+    departs: '2026-12-10T05:00:00Z',
+    fares: { ECONOMY: 8000 },
+  });
 
 const dearEvening = () =>
-  flight({ id: 'day10-dear', number: 'MS200', departs: '2026-12-10T15:00:00Z', fares: { ECONOMY: 12000 } });
+  flight({
+    id: 'day10-dear',
+    number: 'MS200',
+    departs: '2026-12-10T15:00:00Z',
+    fares: { ECONOMY: 12000 },
+  });
 
 const day12 = () =>
-  flight({ id: 'day12', number: 'MS300', departs: '2026-12-12T05:00:00Z', fares: { ECONOMY: 15000 } });
+  flight({
+    id: 'day12',
+    number: 'MS300',
+    departs: '2026-12-12T05:00:00Z',
+    fares: { ECONOMY: 15000 },
+  });
 
 describe('US-FS-07 flexible dates', () => {
   it('US-FS-07-T01 returns one entry per day, in calendar order, with the best flight and count', async () => {

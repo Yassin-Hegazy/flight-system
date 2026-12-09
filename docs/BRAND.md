@@ -4,18 +4,18 @@ This document defines the visual identity of the aeron web application and the r
 
 ## 1. Colour
 
-| Token | Value | Role |
-| --- | --- | --- |
-| Navy | `#072d50` | The brand ink: text, headings, the header, sidebars, the footer, emphasis cards, secondary buttons. |
-| Pink | `#fe5c8d` | Action. The primary button of a view, focus rings, the logo dot and one brand moment on the landing page (the "Fly happier." highlight). |
-| Teal | `#dbf2fc` | The page background. |
-| White | `#ffffff` | Cards. |
-| Ice | `#f4fbff` | Surfaces inside a card. |
-| Line | `#b5d8e9` | Borders and dividers. |
-| Navy soft | `#0c4676` | Secondary text. |
-| Mist | `#8fc9e0` | Secondary text on navy. |
-| Blush | `#ffe0ea` | The soft background of an irreversible action (cancel a flight). |
-| Danger | `#b8124a` | Errors and the confirm button of an irreversible action. |
+| Token     | Value     | Role                                                                                                                                     |
+| --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Navy      | `#072d50` | The brand ink: text, headings, the header, sidebars, the footer, emphasis cards, secondary buttons.                                      |
+| Pink      | `#fe5c8d` | Action. The primary button of a view, focus rings, the logo dot and one brand moment on the landing page (the "Fly happier." highlight). |
+| Teal      | `#dbf2fc` | The page background.                                                                                                                     |
+| White     | `#ffffff` | Cards.                                                                                                                                   |
+| Ice       | `#f4fbff` | Surfaces inside a card.                                                                                                                  |
+| Line      | `#b5d8e9` | Borders and dividers.                                                                                                                    |
+| Navy soft | `#0c4676` | Secondary text.                                                                                                                          |
+| Mist      | `#8fc9e0` | Secondary text on navy.                                                                                                                  |
+| Blush     | `#ffe0ea` | The soft background of an irreversible action (cancel a flight).                                                                         |
+| Danger    | `#b8124a` | Errors and the confirm button of an irreversible action.                                                                                 |
 
 Rules:
 
@@ -30,24 +30,24 @@ Rules:
 
 The typeface is Inter.
 
-| Use | Size and weight | Case |
-| --- | --- | --- |
-| Landing headline | `clamp(2.25rem, 9.6vw, 70px)`, extra bold | Upper case: the only upper-case headline |
-| Page title (h1) | `clamp(2.25rem, 5vw, 56px)`, extra bold | Sentence case |
-| Section title (h2) | 24–28px, extra bold | Sentence case |
-| Overline | 11px, bold, tracked | Upper case |
-| Body | 15–17px, medium | Sentence case |
-| Field label | 13px, semi bold | Sentence case |
-| Navigation and buttons | 13–15px, bold | Sentence case |
+| Use                    | Size and weight                           | Case                                     |
+| ---------------------- | ----------------------------------------- | ---------------------------------------- |
+| Landing headline       | `clamp(2.25rem, 9.6vw, 70px)`, extra bold | Upper case: the only upper-case headline |
+| Page title (h1)        | `clamp(2.25rem, 5vw, 56px)`, extra bold   | Sentence case                            |
+| Section title (h2)     | 24–28px, extra bold                       | Sentence case                            |
+| Overline               | 11px, bold, tracked                       | Upper case                               |
+| Body                   | 15–17px, medium                           | Sentence case                            |
+| Field label            | 13px, semi bold                           | Sentence case                            |
+| Navigation and buttons | 13–15px, bold                             | Sentence case                            |
 
 ## 3. Shape
 
-| Element | Corners |
-| --- | --- |
-| Buttons, chips, navigation items, badges | Pill (`rounded-full`) |
-| Cards | 22px (`rounded-card`) |
-| Surfaces inside a card | 14px (`rounded-inset`) |
-| Form fields and the search rail | 12px (`rounded-field`) |
+| Element                                  | Corners                |
+| ---------------------------------------- | ---------------------- |
+| Buttons, chips, navigation items, badges | Pill (`rounded-full`)  |
+| Cards                                    | 22px (`rounded-card`)  |
+| Surfaces inside a card                   | 14px (`rounded-inset`) |
+| Form fields and the search rail          | 12px (`rounded-field`) |
 
 A control joined to the search rail takes the rail's corners, so the rail reads as one object.
 

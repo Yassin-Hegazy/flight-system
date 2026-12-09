@@ -214,7 +214,11 @@ export class CreateBooking {
   private async flights(
     command: CreateBookingCommand,
     load: (id: string) => Promise<FlightInfo | null>,
-  ): Promise<{ outbound: FlightInfo | null; back?: FlightInfo | null; connection?: FlightInfo | null }> {
+  ): Promise<{
+    outbound: FlightInfo | null;
+    back?: FlightInfo | null;
+    connection?: FlightInfo | null;
+  }> {
     const secondId = command.connectionFlightId ?? command.returnFlightId;
     if (!secondId) return { outbound: await load(command.flightId) };
     // Two flight rows are locked here, so take them in ascending ID order as well.

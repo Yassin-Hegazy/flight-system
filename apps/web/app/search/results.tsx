@@ -2,7 +2,12 @@
 
 import Link from 'next/link';
 import { dayOf, describeLine, formatDuration, formatMoney, timeOf } from '@/lib/format';
-import { type FlexibleDatePage, type ResultPage, type SearchResult, SORT_OPTIONS } from '@/lib/search-api';
+import {
+  type FlexibleDatePage,
+  type ResultPage,
+  type SearchResult,
+  SORT_OPTIONS,
+} from '@/lib/search-api';
 import { INPUT_CLASS } from './field';
 
 const BUTTON_CLASS =
@@ -169,7 +174,10 @@ function DelayNote({ estimated, scheduled }: { estimated?: string; scheduled: st
 /** US-FS-08: each leg, with the layover before it. */
 function ConnectionLegs({ legs }: { legs: SearchResult['legs'] }) {
   return (
-    <ol className="col-span-3 flex flex-col gap-1 border-t border-line pt-2" aria-label="Connection">
+    <ol
+      className="col-span-3 flex flex-col gap-1 border-t border-line pt-2"
+      aria-label="Connection"
+    >
       {legs.map((leg, index) => (
         <li
           key={leg.flightId}

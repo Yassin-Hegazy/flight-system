@@ -20,7 +20,8 @@ interface PricedLeg {
  */
 export function toSearchResult(flight: FlightInfo, quote: PriceQuote): SearchResult {
   const result = toItineraryResult([{ flight, quote }]);
-  if (!result) throw new Error(`Flight ${flight.id} was priced in a currency that cannot be summed`);
+  if (!result)
+    throw new Error(`Flight ${flight.id} was priced in a currency that cannot be summed`);
   return result;
 }
 

@@ -66,8 +66,11 @@ jobs:
       - name: Script tests
         run: pnpm test:scripts
 
-      - name: Story and NFR traceability (beta scope)
-        run: pnpm traceability --through=beta --strict
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Story and NFR traceability (final scope)
+        run: pnpm traceability --through=final --strict
 
       - name: Unit tests
         run: pnpm test
