@@ -141,9 +141,7 @@ async function getJson<T>(url: string): Promise<T> {
  */
 export async function runSearch(params: URLSearchParams): Promise<SearchOutcome> {
   if (params.get('dateFrom') || params.get('dateTo')) {
-    const page = await getJson<FlexibleDatePage>(
-      `/api/search/flexible?${params.toString()}`,
-    );
+    const page = await getJson<FlexibleDatePage>(`/api/search/flexible?${params.toString()}`);
     return { kind: 'flexible', page };
   }
   if (params.get('returnDate')) {

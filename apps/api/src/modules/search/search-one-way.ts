@@ -95,11 +95,7 @@ export class SearchOneWay {
   }
 
   /** Step 2 and 3 for direct flights: the route's flights on the day that are still on sale. */
-  private async directCandidates(
-    route: Route,
-    date: string,
-    now: Date,
-  ): Promise<FlightInfo[]> {
+  private async directCandidates(route: Route, date: string, now: Date): Promise<FlightInfo[]> {
     const candidates = await this.catalog.findFlights(route, date);
     return candidates.filter((flight) => this.catalog.isBookable(flight, now));
   }
@@ -108,11 +104,7 @@ export class SearchOneWay {
    * US-FS-08: first legs out of the origin, then the flights that leave each hub for the
    * destination. The next local day is included, so an overnight arrival can still connect.
    */
-  private async connectionCandidates(
-    route: Route,
-    date: string,
-    now: Date,
-  ): Promise<Connection[]> {
+  private async connectionCandidates(route: Route, date: string, now: Date): Promise<Connection[]> {
     const firstLegs = (await this.catalog.findFlightsFrom(route.origin, date))
       .filter((flight) => flight.destination.code !== route.destination.value)
       .filter((flight) => this.catalog.isBookable(flight, now));
@@ -140,9 +132,7 @@ export class SearchOneWay {
       const seconds = (secondsByHub.get(first.destination.code) ?? [])
         .filter((second) => this.catalog.isBookable(second, now))
         .filter((second) => connects(first, second))
-        .sort(
-          (a, b) => a.scheduledDepartureUtc.getTime() - b.scheduledDepartureUtc.getTime(),
-        )
+        .sort((a, b) => a.scheduledDepartureUtc.getTime() - b.scheduledDepartureUtc.getTime())
         .slice(0, MAX_SECOND_LEGS_PER_FIRST);
       for (const second of seconds) connections.push({ first, second });
     }
@@ -153,10 +143,7 @@ export class SearchOneWay {
    * Step 4: one Inventory call for every distinct flight. Infants take no seat; Inventory knows
    * that. A flight stays only when its inventory exists and can accommodate the party.
    */
-  private async seatsFor(
-    flights: FlightInfo[],
-    criteria: OneWayCriteria,
-  ): Promise<Set<string>> {
+  private async seatsFor(flights: FlightInfo[], criteria: OneWayCriteria): Promise<Set<string>> {
     const unique = [...new Map(flights.map((flight) => [flight.id, flight])).values()];
     const availability = await this.inventory.checkAvailability(
       unique.map((flight) => ({
@@ -189,10 +176,7 @@ export class SearchOneWay {
   }
 
   /** Step 5 for connections: both legs are priced, and an unpriceable leg drops the itinerary. */
-  private priceConnections(
-    connections: Connection[],
-    criteria: OneWayCriteria,
-  ): SearchResult[] {
+  private priceConnections(connections: Connection[], criteria: OneWayCriteria): SearchResult[] {
     return connections.flatMap(({ first, second }) => {
       const firstQuote = this.catalog.priceParty(first, criteria.cabin, criteria.passengers);
       const secondQuote = this.catalog.priceParty(second, criteria.cabin, criteria.passengers);

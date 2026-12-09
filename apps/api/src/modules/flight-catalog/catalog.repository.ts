@@ -35,7 +35,10 @@ export interface CatalogRepository {
   findFlightForUpdate(tx: Tx, id: string): Promise<Flight | null>;
   findFlightsDeparting(route: Route, range: { start: Date; end: Date }): Promise<Flight[]>;
   /** Every flight leaving one airport in the range, whatever its destination. */
-  findFlightsDepartingFrom(origin: AirportCode, range: { start: Date; end: Date }): Promise<Flight[]>;
+  findFlightsDepartingFrom(
+    origin: AirportCode,
+    range: { start: Date; end: Date },
+  ): Promise<Flight[]>;
   /** One page of flights by scheduled departure, and how many match in all. Codes are upper case. */
   pageFlights(
     filter: FlightListFilter,

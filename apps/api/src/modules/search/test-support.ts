@@ -18,7 +18,12 @@ import {
 } from '../flight-catalog/index';
 import type { Availability, AvailabilityError, AvailabilityRequest } from '../inventory/index';
 import type { InventoryApi } from '../inventory/index';
-import type { FlexibleDateCriteria, OneWayCriteria, SearchResult, SearchSegment } from './search-api';
+import type {
+  FlexibleDateCriteria,
+  OneWayCriteria,
+  SearchResult,
+  SearchSegment,
+} from './search-api';
 import { SearchOneWay } from './search-one-way';
 import { ArrivalTimeSortStrategy } from './sorting/arrival-time-sort.strategy';
 import { DepartureTimeSortStrategy } from './sorting/departure-time-sort.strategy';

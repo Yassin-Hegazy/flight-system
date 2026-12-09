@@ -340,9 +340,8 @@ describe('Search against PostgreSQL', () => {
 
       expect(ids(directOnly.body)).toEqual([direct]);
       expect(ids(withConnections.body)).toEqual([`${first}~${second}`, direct]);
-      const connection = (
-        withConnections.body as { items: { legs: { flightId: string }[] }[] }
-      ).items[0];
+      const connection = (withConnections.body as { items: { legs: { flightId: string }[] }[] })
+        .items[0];
       expect(connection).toMatchObject({
         stops: 1,
         total: { amountMinor: 900_000, currency: 'EGP' },
@@ -421,11 +420,7 @@ describe('Search against PostgreSQL', () => {
       };
 
       expect(response.status).toBe(200);
-      expect(body.days.map((day) => day.date)).toEqual([
-        '2027-12-24',
-        '2027-12-25',
-        '2027-12-26',
-      ]);
+      expect(body.days.map((day) => day.date)).toEqual(['2027-12-24', '2027-12-25', '2027-12-26']);
       expect(body.days.map((day) => day.total)).toEqual([1, 0, 1]);
       expect(body.days.map((day) => (day.best ? day.best.flightId : null))).toEqual([
         day24,
@@ -450,9 +445,7 @@ describe('Search against PostgreSQL', () => {
 
       expect([reversed.status, reversed.body.code]).toEqual([400, 'INVALID_DATE_RANGE']);
       expect(
-        Object.keys(
-          (reversed.body as { fieldErrors?: Record<string, string> }).fieldErrors ?? {},
-        ),
+        Object.keys((reversed.body as { fieldErrors?: Record<string, string> }).fieldErrors ?? {}),
       ).toEqual(['dateTo']);
       expect([tooLong.status, tooLong.body.code]).toEqual([400, 'DATE_RANGE_TOO_LONG']);
     });

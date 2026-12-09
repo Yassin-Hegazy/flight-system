@@ -53,7 +53,13 @@ describe('Connecting-flight booking', () => {
   }
 
   /** A flight `hours` from now, lasting five hours, with `seats` Economy seats. */
-  async function flight(origin: string, destination: string, hours: number, fare: number, seats = 20) {
+  async function flight(
+    origin: string,
+    destination: string,
+    hours: number,
+    fare: number,
+    seats = 20,
+  ) {
     counter += 1;
     const departure = Date.now() + hours * 3_600_000;
     return db.transaction('READ COMMITTED', async (tx) => {
@@ -79,11 +85,7 @@ describe('Connecting-flight booking', () => {
     return { first, second };
   };
 
-  const book = (
-    first: string,
-    second: string,
-    passengers = [adult('Mona'), adult('Karim')],
-  ) =>
+  const book = (first: string, second: string, passengers = [adult('Mona'), adult('Karim')]) =>
     post('/bookings').send({
       flightId: first,
       connectionFlightId: second,
@@ -184,8 +186,9 @@ describe('Connecting-flight booking', () => {
 
     expect((await load(first)).committedSeats).toBe(2);
     expect((await load(second)).committedSeats).toBe(2);
-    const tickets = (await server().get(`/bookings/${reference}/tickets`).set('cookie', owner).expect(200))
-      .body as { flight: { flightNumber: string } }[];
+    const tickets = (
+      await server().get(`/bookings/${reference}/tickets`).set('cookie', owner).expect(200)
+    ).body as { flight: { flightNumber: string } }[];
     expect(tickets).toHaveLength(4);
   });
 });

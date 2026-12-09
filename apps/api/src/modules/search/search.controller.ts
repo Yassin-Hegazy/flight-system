@@ -89,15 +89,16 @@ export class SearchController {
   @ApiOperation({ summary: 'Compare the best flights across a range of departure dates' })
   @ApiOkResponse({ description: 'One entry per day: the best flight and the number found.' })
   @ApiBadRequestResponse({ description: BAD_REQUEST, type: ErrorResponse })
-  async searchFlexibleDates(
-    @Query() query: FlexibleDatesSearchQuery,
-  ): Promise<FlexibleDatePage> {
+  async searchFlexibleDates(@Query() query: FlexibleDatesSearchQuery): Promise<FlexibleDatePage> {
     const result = await this.search.searchFlexibleDates(toFlexibleDatesCriteria(query));
     if (!result.ok) throw this.failed(result.error, { DATE_IN_PAST: 'dateFrom' });
     return result.value;
   }
 
-  private failed(code: SearchError, overrides: Partial<Record<SearchError, string>> = {}): AppError {
+  private failed(
+    code: SearchError,
+    overrides: Partial<Record<SearchError, string>> = {},
+  ): AppError {
     const message =
       code === 'UNSUPPORTED_SORT'
         ? `${MESSAGES[code]}${this.search.sortKeys().join(', ')}.`

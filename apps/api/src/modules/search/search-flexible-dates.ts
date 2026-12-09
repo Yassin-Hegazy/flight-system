@@ -7,12 +7,7 @@ import {
   checkFlexibleCriteria,
   datesBetween,
 } from './criteria-validator';
-import type {
-  FlexibleDateCriteria,
-  FlexibleDatePage,
-  ResultPage,
-  SearchError,
-} from './search-api';
+import type { FlexibleDateCriteria, FlexibleDatePage, ResultPage, SearchError } from './search-api';
 import { SearchOneWay } from './search-one-way';
 import { SortRegistry } from './sorting/sort-registry';
 
@@ -33,9 +28,7 @@ export class SearchFlexibleDates {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async execute(
-    criteria: FlexibleDateCriteria,
-  ): Promise<Result<FlexibleDatePage, SearchError>> {
+  async execute(criteria: FlexibleDateCriteria): Promise<Result<FlexibleDatePage, SearchError>> {
     const checked = checkFlexibleCriteria(criteria, this.sorts);
     if (!checked.ok) return checked;
 

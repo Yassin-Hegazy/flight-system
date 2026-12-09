@@ -614,6 +614,8 @@ test('US-AD-05-T24 the admin sidebar links every admin screen', async ({ page })
 test('NFR-USAB-01-T20 the admin screens have no accessibility violations and never scroll sideways', async ({
   page,
 }) => {
+  // Seven pages, each with an axe scan: too much for the default 30 s under a full parallel run.
+  test.setTimeout(90_000);
   await stubOps(page);
   for (const [path, ready] of [
     ['/admin', 'Next departures'],
