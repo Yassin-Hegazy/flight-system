@@ -398,6 +398,7 @@ Run every script from the repository root.
 | `pnpm test`                  | Runs the API unit tests (`*.spec.ts` under `apps/api/src`) with coverage.                                                                                             |
 | `pnpm test:integration`      | Runs the API integration tests (`apps/api/test/**/*.int-spec.ts`) against a PostgreSQL container started by Testcontainers. Docker must be running.                   |
 | `pnpm test:e2e`              | Runs the Playwright tests in Chromium and Firefox. Starts both apps if they are not already running; the database must be running.                                    |
+| `pnpm perf:load`             | Runs a k6 performance test against the running API; also `perf:stress`, `perf:spike` and `perf:soak`. Needs k6 installed. See [`perf/`](perf/README.md).              |
 | `pnpm db:migration:generate` | Generates a migration from the difference between the entities and the database. Pass the path, e.g. `pnpm db:migration:generate src/database/migrations/AddFlights`. |
 | `pnpm db:migration:create`   | Creates an empty migration. Pass the path, e.g. `pnpm db:migration:create src/database/migrations/SeedAirports`.                                                      |
 | `pnpm db:migrate`            | Applies all pending migrations.                                                                                                                                       |
