@@ -209,7 +209,9 @@ function Travelers({
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (event: PointerEvent) => {
+    // Closing on click, not pointerdown: on a phone the open panel sits above the Search button,
+    // so closing it on pointerdown moves the button before the tap ends and the tap misses.
+    const onOutside = (event: MouseEvent) => {
       if (!cell.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -217,10 +219,10 @@ function Travelers({
       setOpen(false);
       trigger.current?.focus();
     };
-    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('click', onOutside);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('click', onOutside);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
