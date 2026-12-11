@@ -85,10 +85,12 @@ export class SearchOneWay {
       ...this.price(
         direct.filter((flight) => seats.has(flight.id)),
         criteria,
+        seats,
       ),
       ...this.priceConnections(
         connections.filter(({ first, second }) => seats.has(first.id) && seats.has(second.id)),
         criteria,
+        seats,
       ),
     ];
     return ok(present(results, checked.value));
@@ -156,7 +158,7 @@ export class SearchOneWay {
   private async seatsFor(
     flights: FlightInfo[],
     criteria: OneWayCriteria,
-  ): Promise<Set<string>> {
+  ): Promise<Map<string, number>> {
     const unique = [...new Map(flights.map((flight) => [flight.id, flight])).values()];
     const availability = await this.inventory.checkAvailability(
       unique.map((flight) => ({
@@ -169,22 +171,29 @@ export class SearchOneWay {
     if (!availability.ok) {
       throw new Error(`Inventory refused a validated search: ${availability.error}`);
     }
-    // One answer per request, in input order.
-    return new Set(
-      unique
-        .filter((_, index) => {
-          const answer = availability.value[index];
-          return answer.inventoryFound && answer.canAccommodate;
-        })
-        .map((flight) => flight.id),
+    // One answer per request, in input order. Keep the seat count for the results (FR 2).
+    return new Map(
+      unique.flatMap((flight, index) => {
+        const answer = availability.value[index];
+        return answer.inventoryFound && answer.canAccommodate
+          ? [[flight.id, answer.availableSeats] as const]
+          : [];
+      }),
     );
   }
 
   /** Step 5: the Catalog's party price, the same one Booking charges. */
-  private price(flights: FlightInfo[], criteria: OneWayCriteria): SearchResult[] {
+  private price(
+    flights: FlightInfo[],
+    criteria: OneWayCriteria,
+    seats: Map<string, number>,
+  ): SearchResult[] {
     return flights.flatMap((flight) => {
       const quote = this.catalog.priceParty(flight, criteria.cabin, criteria.passengers);
-      return quote.ok ? [toSearchResult(flight, quote.value)] : [];
+      const availableSeats = seats.get(flight.id);
+      return quote.ok && availableSeats !== undefined
+        ? [toSearchResult(flight, quote.value, availableSeats)]
+        : [];
     });
   }
 
@@ -192,12 +201,29 @@ export class SearchOneWay {
   private priceConnections(
     connections: Connection[],
     criteria: OneWayCriteria,
+    seats: Map<string, number>,
   ): SearchResult[] {
     return connections.flatMap(({ first, second }) => {
       const firstQuote = this.catalog.priceParty(first, criteria.cabin, criteria.passengers);
       const secondQuote = this.catalog.priceParty(second, criteria.cabin, criteria.passengers);
-      if (!firstQuote.ok || !secondQuote.ok) return [];
-      const result = toConnectionResult(first, firstQuote.value, second, secondQuote.value);
+      const firstSeats = seats.get(first.id);
+      const secondSeats = seats.get(second.id);
+      if (
+        !firstQuote.ok ||
+        !secondQuote.ok ||
+        firstSeats === undefined ||
+        secondSeats === undefined
+      ) {
+        return [];
+      }
+      // The party must fit on every leg, so a connection is only as available as its tighter leg.
+      const result = toConnectionResult(
+        first,
+        firstQuote.value,
+        second,
+        secondQuote.value,
+        Math.min(firstSeats, secondSeats),
+      );
       return result ? [result] : [];
     });
   }

@@ -66,6 +66,7 @@ export interface ResultSpec {
   /** Local departure as stored by the Catalog, e.g. 2026-12-10T11:00+02:00. */
   departureLocal?: string;
   airline?: string;
+  availableSeats?: number;
 }
 
 /** A SearchResult with only the fields a test cares about spelled out. */
@@ -107,6 +108,7 @@ export function result(spec: ResultSpec = {}): SearchResult {
     durationMinutes,
     stops: 0,
     cabin: 'ECONOMY',
+    availableSeats: spec.availableSeats ?? 50,
     adultFare: total,
     total,
     breakdown: [{ passengerType: 'ADULT', count: 1, unitPrice: total, amount: total }],

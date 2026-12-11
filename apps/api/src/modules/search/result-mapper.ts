@@ -18,8 +18,12 @@ interface PricedLeg {
  * Maps a Catalog flight and its party quote to one comparison row (US-FS-02 AC-1). Copies, never
  * computes: the total and the breakdown are the Catalog's quote as given.
  */
-export function toSearchResult(flight: FlightInfo, quote: PriceQuote): SearchResult {
-  const result = toItineraryResult([{ flight, quote }]);
+export function toSearchResult(
+  flight: FlightInfo,
+  quote: PriceQuote,
+  availableSeats: number,
+): SearchResult {
+  const result = toItineraryResult([{ flight, quote }], availableSeats);
   if (!result) throw new Error(`Flight ${flight.id} was priced in a currency that cannot be summed`);
   return result;
 }
@@ -34,14 +38,18 @@ export function toConnectionResult(
   firstQuote: PriceQuote,
   second: FlightInfo,
   secondQuote: PriceQuote,
+  availableSeats: number,
 ): SearchResult | null {
-  return toItineraryResult([
-    { flight: first, quote: firstQuote },
-    { flight: second, quote: secondQuote },
-  ]);
+  return toItineraryResult(
+    [
+      { flight: first, quote: firstQuote },
+      { flight: second, quote: secondQuote },
+    ],
+    availableSeats,
+  );
 }
 
-function toItineraryResult(legs: PricedLeg[]): SearchResult | null {
+function toItineraryResult(legs: PricedLeg[], availableSeats: number): SearchResult | null {
   const first = legs[0].flight;
   const last = legs[legs.length - 1].flight;
   const cabin = legs[0].quote.cabin;
@@ -69,6 +77,7 @@ function toItineraryResult(legs: PricedLeg[]): SearchResult | null {
     durationMinutes: elapsedMinutes(first.scheduledDepartureUtc, last.scheduledArrivalUtc),
     stops: legs.length - 1,
     cabin,
+    availableSeats,
     adultFare,
     total,
     breakdown,

@@ -39,6 +39,7 @@ function flight(number: string, airline: string, departs: string, arrives: strin
     durationMinutes: 300,
     stops: 0,
     cabin: 'ECONOMY',
+    availableSeats: 100,
     adultFare: money(fare),
     total: money(fare * 2),
     breakdown: [
@@ -81,6 +82,7 @@ const CONNECTION = {
   durationMinutes: 480,
   stops: 1,
   cabin: 'ECONOMY',
+  availableSeats: 40,
   adultFare: money(450_000),
   total: money(900_000),
   breakdown: [
@@ -214,6 +216,7 @@ test('NFR-COMP-01-T01 the traveler searches, gets results, changes the sort and 
   await expect(page.getByRole('status').filter({ hasText: 'flights' })).toHaveText('3 flights');
   await expect.poll(() => resultOrder(page)).toEqual(['BA155', 'MS777', 'MS779']);
   await expect(page.getByTestId('result-total').first()).toHaveText('EGP 24,000.00');
+  await expect(page.getByTestId('result-seats').first()).toHaveText('100 seats available');
 
   await page.getByLabel('Sort by').selectOption('DEPARTURE_TIME');
 

@@ -129,6 +129,11 @@ export interface SearchResult {
   /** 0 for a direct flight, 1 for a one-stop connection. */
   stops: number;
   cabin: Cabin;
+  /**
+   * FR 2: seats still available for this itinerary in the requested cabin, after committed and
+   * unexpired held seats. A connection reports the tighter of its legs, so it can carry the party.
+   */
+  availableSeats: number;
   /** One adult's fare in the requested cabin, summed over every leg. */
   adultFare: Money;
   /** The whole party's price, summed over every leg. */

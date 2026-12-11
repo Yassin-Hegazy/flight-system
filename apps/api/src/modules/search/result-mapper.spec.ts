@@ -28,7 +28,7 @@ describe('US-FS-02 every result carries the comparison fields', () => {
       durationMinutes: 330,
     });
 
-    expect(toSearchResult(info, quote)).toEqual({
+    expect(toSearchResult(info, quote, 9)).toEqual({
       flightId: 'f1',
       flightNumber: 'MS777',
       airline: { code: 'MS', name: 'EgyptAir' },
@@ -42,6 +42,7 @@ describe('US-FS-02 every result carries the comparison fields', () => {
       durationMinutes: 330,
       stops: 0,
       cabin: 'ECONOMY',
+      availableSeats: 9,
       adultFare: money(10000, 'EGP'),
       total: money(17500, 'EGP'),
       breakdown: quote.lines,
@@ -70,7 +71,7 @@ describe('US-FS-02 every result carries the comparison fields', () => {
       estimated: '2026-12-10T08:30:00Z',
     });
 
-    const row = toSearchResult(info, quote);
+    const row = toSearchResult(info, quote, 9);
 
     expect(row.departureLocal).toBe('2026-12-10T09:00+02:00');
     expect(row.estimatedDepartureLocal).toBe('2026-12-10T10:30+02:00');

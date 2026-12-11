@@ -144,4 +144,17 @@ describe('US-FS-08 one-stop connections', () => {
 
     expect(ids(page)).toEqual(['cai-lhr']);
   });
+
+  it('FR-2 a connection reports the tighter leg, so the party fits every flight', async () => {
+    const { search } = searchWith({
+      flights: [firstLeg(), secondLeg(), direct()],
+      airports: [CAIRO, ISTANBUL, HEATHROW],
+      seats: { 'cai-ist': 12, 'ist-lhr': 4 },
+    });
+
+    const page = await expectOk(search.execute(criteria({ connections: true })));
+    const connection = page.items.find((item) => item.stops === 1);
+
+    expect(connection?.availableSeats).toBe(4);
+  });
 });

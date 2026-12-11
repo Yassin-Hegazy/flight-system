@@ -29,7 +29,9 @@ Catalog's UTC instants plus airport-local strings with their offset. Formatting 
 
 A `SearchResult` also carries `legs`: one segment for a direct flight, two for a one-stop
 itinerary (US-FS-08). `stops` is `legs.length - 1`, the totals are the sums of the legs' quotes,
-and `durationMinutes` is door to door, including the layover. A connection's `flightId` is
+and `durationMinutes` is door to door, including the layover. `availableSeats` is FR 2: the seats
+Inventory reported for the party in the requested cabin, so the UI can show them; a connection
+reports the tighter leg because the party must fit on every flight. A connection's `flightId` is
 `first~second`; use `legs[].flightId` for real flight IDs. A `FlexibleDatePage` is
 `{ days, sort, filters }`, where each day is `{ date, best, total }` and `best` is `null` when no
 flight matched.
