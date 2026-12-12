@@ -51,6 +51,8 @@ export interface SearchResult {
   durationMinutes: number;
   stops: number;
   cabin: 'ECONOMY' | 'BUSINESS';
+  /** FR 2: seats still available for the party in this cabin; a connection uses the tighter leg. */
+  availableSeats: number;
   adultFare: Money;
   total: Money;
   breakdown: PriceLine[];

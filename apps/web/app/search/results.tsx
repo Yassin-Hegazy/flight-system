@@ -146,6 +146,11 @@ function stopsLabel(stops: number): string {
   return `${stops} stop${stops > 1 ? 's' : ''}`;
 }
 
+/** FR 2: how many seats are left for the party in this cabin. */
+function seatsLabel(availableSeats: number): string {
+  return availableSeats === 1 ? '1 seat available' : `${availableSeats} seats available`;
+}
+
 /** A connection books both real flight IDs; a direct flight books its own. */
 function bookingHrefOf(result: SearchResult, party: string): string {
   const [firstLeg, secondLeg] = result.legs;
@@ -245,6 +250,11 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
         <p className="col-span-3 text-xs font-medium text-navy-soft">
           {dayOf(result.departureLocal)}
           <DelayNote estimated={result.estimatedDepartureLocal} scheduled={result.departureLocal} />
+          {' · '}
+          {/* FR 2: the seats left for the party, so a flight that cannot take everyone is obvious. */}
+          <span className="font-bold text-navy" data-testid="result-seats">
+            {seatsLabel(result.availableSeats)}
+          </span>
         </p>
         {result.stops > 0 && <ConnectionLegs legs={result.legs} />}
       </div>

@@ -39,6 +39,7 @@ const QUOTE = {
   durationMinutes: 300,
   stops: 0,
   cabin: 'ECONOMY',
+  availableSeats: 20,
   adultFare: money(1_500_000),
   total: money(2_625_000),
   breakdown: [
