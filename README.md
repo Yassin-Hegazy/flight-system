@@ -537,13 +537,14 @@ Every pull request and every push to `main` runs GitHub Actions workflows from
   [`module.yml`](.github/workflows/module.yml)): that module's unit and integration tests, shown
   as its own check on the pull request. Each runs only when its module, a module it depends on, or
   the shared code changes, so a change to Payments runs Payments but not Search.
-- **Delivery**: Render deploys the API from `main` once a commit's checks pass
-  (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)); Vercel builds the web app on
-  every push and a preview for every pull request.
+- **Delivery** (configured, not live): once deployed as described below, Render deploys the API
+  from `main` only after a commit's checks pass (`autoDeployTrigger: checksPass` in
+  [`render.yaml`](render.yaml)), and Vercel builds the web app on every push.
 
 ## Deploy
 
-The API and its database run on Render; the web app runs on Vercel, which is built for Next.js.
+The system is not deployed at present; this is how to deploy it. The API and its database run on
+Render; the web app runs on Vercel, which is built for Next.js.
 The API is not deployed on Vercel because it needs a process that stays up: its scheduled jobs
 (payment recovery, ticket repair, departure reminders) and its after-commit events would not run
 in short-lived serverless functions.
