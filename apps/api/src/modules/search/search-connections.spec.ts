@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { money } from '../../shared/money';
-import { expectOk, flight, HEATHROW, ISTANBUL, CAIRO, criteria, ids, searchWith } from './test-support';
+import {
+  expectOk,
+  flight,
+  HEATHROW,
+  ISTANBUL,
+  CAIRO,
+  criteria,
+  ids,
+  searchWith,
+} from './test-support';
 
 /**
  * US-FS-08: one-stop itineraries through a hub. The direct flight stays available, and the

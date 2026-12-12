@@ -84,9 +84,7 @@ export function inclusiveDays(from: string, to: string): number {
 
 /** Every YYYY-MM-DD in the inclusive range, in calendar order. */
 export function datesBetween(from: string, to: string): string[] {
-  return Array.from({ length: inclusiveDays(from, to) }, (_, offset) =>
-    addDays(from, offset),
-  );
+  return Array.from({ length: inclusiveDays(from, to) }, (_, offset) => addDays(from, offset));
 }
 
 /** Calendar-date arithmetic in UTC, so a DST change never skips or repeats a day. */

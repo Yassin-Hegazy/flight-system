@@ -1,0 +1,57 @@
+name: Payments
+
+# Payments's own pipeline: its unit and integration tests, run when it, a module it depends on
+# (Booking, Flight Catalog, Inventory, Users and Access) or the shared code changes. See module.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/modules/payments/**'
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/payments.int-spec.ts'
+      - 'apps/api/test/inventory-payment.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-payments.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/payments/**'
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/payments.int-spec.ts'
+      - 'apps/api/test/inventory-payment.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-payments.yml'
+
+concurrency:
+  group: module-payments-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  payments:
+    uses: ./.github/workflows/module.yml
+    with:
+      module: payments
+      integration: test/payments.int-spec.ts test/inventory-payment.int-spec.ts

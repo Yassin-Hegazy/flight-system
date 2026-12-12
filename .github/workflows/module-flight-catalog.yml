@@ -1,0 +1,47 @@
+name: Flight Catalog
+
+# Flight Catalog's own pipeline: its unit and integration tests, run when it, a module it depends on
+# (no other module) or the shared code changes. See module.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/flight-catalog.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-flight-catalog.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/flight-catalog.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-flight-catalog.yml'
+
+concurrency:
+  group: module-flight-catalog-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flight-catalog:
+    uses: ./.github/workflows/module.yml
+    with:
+      module: flight-catalog
+      integration: test/flight-catalog.int-spec.ts

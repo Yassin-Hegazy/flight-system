@@ -22,7 +22,8 @@ office. It is built as a modular monolith:
 - [Code quality and programming paradigms](#code-quality-and-programming-paradigms)
 - [Individual questions: who built what](#individual-questions-who-built-what)
 - [Setup from a fresh clone](#setup-from-a-fresh-clone), [Scripts](#scripts),
-  [Repository layout](#repository-layout), [Modules](#modules), [Module rules](#module-rules)
+  [Repository layout](#repository-layout), [Modules](#modules), [Module rules](#module-rules),
+  [Configuration](#configuration), [CI/CD](#cicd), [Deploy](#deploy)
 
 ## Milestone 3 at a glance
 
@@ -523,6 +524,52 @@ Each app reads its settings from a `.env` file, copied from the committed `.env.
 - `apps/web/.env`: `API_URL`, the address of the API. The web app forwards every request for `/api/*` to this address, so the browser only talks to one origin.
 
 To use a hosted Neon database instead of Docker, set `DATABASE_URL` to the connection string from the Neon console.
+
+## CI/CD
+
+Every pull request and every push to `main` runs GitHub Actions workflows from
+[`.github/workflows`](.github/workflows):
+
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): the whole system. Typecheck, lint, architecture
+  rules, formatting, traceability, unit, integration and Playwright tests, and the build. A pull
+  request cannot merge into `main` until it is green.
+- **One pipeline per module** (`module-<name>.yml`, all calling
+  [`module.yml`](.github/workflows/module.yml)): that module's unit and integration tests, shown
+  as its own check on the pull request. Each runs only when its module, a module it depends on, or
+  the shared code changes, so a change to Payments runs Payments but not Search.
+- **Delivery**: Render deploys the API from `main` once a commit's checks pass
+  (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)); Vercel builds the web app on
+  every push and a preview for every pull request.
+
+## Deploy
+
+The API and its database run on Render; the web app runs on Vercel, which is built for Next.js.
+The API is not deployed on Vercel because it needs a process that stays up: its scheduled jobs
+(payment recovery, ticket repair, departure reminders) and its after-commit events would not run
+in short-lived serverless functions.
+
+1. **Render (API and database).** Sign in with GitHub, choose New > Blueprint, pick this
+   repository and apply. [`render.yaml`](render.yaml) creates the `aeron-db` PostgreSQL database
+   and the `aeron-api` service, already connected. When the deploy finishes,
+   `https://<service>.onrender.com/health` answers `ok`.
+2. **Seed the database once, from your laptop.** Copy the database's External Database URL from
+   Render, then run `pnpm db:seed:remote`. It asks for that URL and for the administrator's and
+   demo traveler's emails and passwords, applies the migrations and seeds the flights. Run it
+   again when the seeded flights run out, 14 days later.
+3. **Vercel (web).** Import this repository, set the Root Directory to `apps/web` and Node.js to
+   24, and add one environment variable: `API_URL`, the Render service's URL. `API_URL` is read
+   when Next.js builds, so redeploy after changing it.
+
+| Where  | Variable                                                | Value                                          |
+| ------ | ------------------------------------------------------- | ---------------------------------------------- |
+| Render | `DATABASE_URL`, `NODE_ENV`, `LOG_LEVEL`, `NODE_VERSION` | set by `render.yaml`; nothing to type          |
+| Vercel | `API_URL`                                               | `https://<service>.onrender.com`               |
+| Laptop | prompted by `pnpm db:seed:remote`                       | the External Database URL and the two accounts |
+
+Free-plan limits: the Render service sleeps when idle, so the first request after a pause takes
+up to a minute; a free Render database expires 30 days after it is created and is deleted 14 days
+later. For a longer-lived demo, create a free Neon database instead, set the service's
+`DATABASE_URL` to its connection string, and seed that one.
 
 ## Logging
 

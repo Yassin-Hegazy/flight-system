@@ -1,0 +1,53 @@
+name: Module
+
+# Reusable: one module's unit and integration tests. Called by the module-*.yml workflows, each of
+# which runs only when its module, a module it depends on, or the shared code changes. The full
+# CI workflow (ci.yml) still runs everything, end to end, and stays the gate for merging.
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        description: Folder name under apps/api/src/modules
+        required: true
+        type: string
+      integration:
+        description: Space-separated integration spec files under apps/api, e.g. "test/payments.int-spec.ts"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit and integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      PORT: 3001
+      DATABASE_URL: postgresql://flights:flights@localhost:5432/flights
+      LOG_LEVEL: info
+      MODULE: ${{ inputs.module }}
+      SPECS: ${{ inputs.integration }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm --filter api exec vitest run "src/modules/$MODULE"
+
+      # Each spec starts its own PostgreSQL 18 with Testcontainers; the runner has Docker.
+      - name: Integration tests
+        run: pnpm --filter api exec vitest run --config vitest.integration.config.mts $SPECS
