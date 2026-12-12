@@ -1,0 +1,59 @@
+name: Administration
+
+# Administration's own pipeline: its unit and integration tests, run when it, a module it depends on
+# (Booking, Flight Catalog, Inventory, Ticketing, Users and Access) or the shared code changes. See module.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/modules/administration/**'
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/ticketing/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/administration.int-spec.ts'
+      - 'apps/api/test/administration-final.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-administration.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/administration/**'
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/ticketing/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/administration.int-spec.ts'
+      - 'apps/api/test/administration-final.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-administration.yml'
+
+concurrency:
+  group: module-administration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  administration:
+    uses: ./.github/workflows/module.yml
+    with:
+      module: administration
+      integration: test/administration.int-spec.ts test/administration-final.int-spec.ts

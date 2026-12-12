@@ -23,7 +23,7 @@ office. It is built as a modular monolith:
 - [Individual questions: who built what](#individual-questions-who-built-what)
 - [Setup from a fresh clone](#setup-from-a-fresh-clone), [Scripts](#scripts),
   [Repository layout](#repository-layout), [Modules](#modules), [Module rules](#module-rules),
-  [Configuration](#configuration), [Deploy](#deploy)
+  [Configuration](#configuration), [CI/CD](#cicd), [Deploy](#deploy)
 
 ## Milestone 3 at a glance
 
@@ -524,6 +524,22 @@ Each app reads its settings from a `.env` file, copied from the committed `.env.
 - `apps/web/.env`: `API_URL`, the address of the API. The web app forwards every request for `/api/*` to this address, so the browser only talks to one origin.
 
 To use a hosted Neon database instead of Docker, set `DATABASE_URL` to the connection string from the Neon console.
+
+## CI/CD
+
+Every pull request and every push to `main` runs GitHub Actions workflows from
+[`.github/workflows`](.github/workflows):
+
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): the whole system. Typecheck, lint, architecture
+  rules, formatting, traceability, unit, integration and Playwright tests, and the build. A pull
+  request cannot merge into `main` until it is green.
+- **One pipeline per module** (`module-<name>.yml`, all calling
+  [`module.yml`](.github/workflows/module.yml)): that module's unit and integration tests, shown
+  as its own check on the pull request. Each runs only when its module, a module it depends on, or
+  the shared code changes, so a change to Payments runs Payments but not Search.
+- **Delivery**: Render deploys the API from `main` once a commit's checks pass
+  (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)); Vercel builds the web app on
+  every push and a preview for every pull request.
 
 ## Deploy
 

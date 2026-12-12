@@ -16,7 +16,8 @@ services:
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter api build
     startCommand: pnpm --filter api run start:prod
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    # Deploy a new commit on main only after its GitHub checks (CI and the module pipelines) pass.
+    autoDeployTrigger: checksPass
     envVars:
       - key: DATABASE_URL
         fromDatabase:
