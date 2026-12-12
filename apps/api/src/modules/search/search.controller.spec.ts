@@ -38,7 +38,12 @@ function controllerWith(overrides: Partial<SearchApi> = {}) {
     sortKeys: () => KEYS,
     ...overrides,
   };
-  return { searchOneWay, searchRoundTrip, searchFlexibleDates, controller: new SearchController(api) };
+  return {
+    searchOneWay,
+    searchRoundTrip,
+    searchFlexibleDates,
+    controller: new SearchController(api),
+  };
 }
 
 function query(fields: Partial<OneWaySearchQuery> = {}): OneWaySearchQuery {

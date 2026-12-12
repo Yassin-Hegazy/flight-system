@@ -24,7 +24,8 @@ export function toSearchResult(
   availableSeats: number,
 ): SearchResult {
   const result = toItineraryResult([{ flight, quote }], availableSeats);
-  if (!result) throw new Error(`Flight ${flight.id} was priced in a currency that cannot be summed`);
+  if (!result)
+    throw new Error(`Flight ${flight.id} was priced in a currency that cannot be summed`);
   return result;
 }
 

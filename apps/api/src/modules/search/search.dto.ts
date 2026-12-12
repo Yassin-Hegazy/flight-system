@@ -186,7 +186,10 @@ export class OneWaySearchQuery extends SearchQueryBase {
 }
 
 export class RoundTripSearchQuery extends SearchQueryBase {
-  @ApiProperty({ example: '2026-12-10', description: 'Outbound departure date at the origin airport' })
+  @ApiProperty({
+    example: '2026-12-10',
+    description: 'Outbound departure date at the origin airport',
+  })
   @IsLocalDate()
   date!: string;
 

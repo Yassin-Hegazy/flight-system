@@ -51,9 +51,10 @@ function readTrip(params: URLSearchParams) {
   ];
   const cabin: Cabin = params.get('cabin') === 'BUSINESS' ? 'BUSINESS' : 'ECONOMY';
   const connectionFlightId = params.get('connectionFlightId');
-  const flightIds = [params.get('flightId'), connectionFlightId ?? params.get('returnFlightId')].filter(
-    (id): id is string => Boolean(id),
-  );
+  const flightIds = [
+    params.get('flightId'),
+    connectionFlightId ?? params.get('returnFlightId'),
+  ].filter((id): id is string => Boolean(id));
   return { party, types, cabin, flightIds, connectionFlightId };
 }
 
