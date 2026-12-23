@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { OVERLINE_ON_DARK } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { AirportInput } from './search/airport-input';
 
@@ -74,21 +73,14 @@ export function TripSearch() {
   };
 
   return (
-    <section
-      id="search"
-      aria-labelledby="search-title"
-      className="relative scroll-mt-6 rounded-card bg-navy px-5 pt-7 pb-7 sm:px-8 lg:pr-[56px] lg:pl-[34px]"
-    >
+    <section id="search" aria-labelledby="search-title" className="relative scroll-mt-16">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-col gap-4">
-          <p className={OVERLINE_ON_DARK}>01 / The takeoff</p>
-          <h2
-            id="search-title"
-            className="text-[clamp(2rem,3.5vw,39px)] leading-none font-extrabold text-white"
-          >
-            Where to next?
-          </h2>
-        </div>
+        <h2
+          id="search-title"
+          className="font-story text-[clamp(2.5rem,5vw,72px)] leading-none font-semibold tracking-[-0.02em] text-navy"
+        >
+          Where to next?
+        </h2>
         <TripToggle value={trip} onChange={setTrip} />
       </div>
 
@@ -98,7 +90,7 @@ export function TripSearch() {
         aria-label="Find a flight"
         className="mt-7 flex flex-col gap-[13px] lg:flex-row"
       >
-        <div className="flex flex-col rounded-field bg-teal lg:flex-1 lg:flex-row">
+        <div className="flex flex-col rounded-field bg-teal shadow-[0_14px_40px_-18px_rgb(70_40_30/0.45)] lg:flex-1 lg:flex-row">
           <Cell
             id="rail-origin"
             label="From"
@@ -164,7 +156,7 @@ export function TripSearch() {
 
         <button
           type="submit"
-          className="flex h-16 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-field bg-pink px-6 text-[18px] leading-tight font-extrabold text-navy transition-[filter] hover:brightness-105 focus-visible:outline-teal lg:h-[91px] lg:w-[192px]"
+          className="flex h-16 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-field bg-pink px-6 text-[18px] leading-tight font-extrabold text-white transition-[filter] hover:brightness-105 focus-visible:outline-teal lg:h-[91px] lg:w-[192px]"
         >
           <span className="lg:max-w-[5.5em] lg:text-center">Search flights</span>
           <span aria-hidden="true">↗</span>
@@ -235,7 +227,7 @@ function TripToggle({ value, onChange }: { value: Trip; onChange: (trip: Trip) =
             }}
             className={cn(
               'h-[34px] cursor-pointer rounded-full px-[15px] text-[13px] leading-none font-bold transition-colors focus-visible:outline-teal',
-              selected ? 'bg-white text-navy' : 'text-white/80 hover:text-white',
+              selected ? 'bg-navy text-white' : 'text-navy-soft hover:text-navy',
             )}
           >
             {option.label}

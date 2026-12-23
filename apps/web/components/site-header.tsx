@@ -22,21 +22,31 @@ const LINKS: NavLink[] = [
   { href: '/', label: 'Explore' },
   { href: '/search', label: 'Flights' },
   { href: '/#destinations', label: 'Destinations' },
-  { href: '/#why', label: 'Why aeron' },
 ];
 
-export function Brand() {
+/** `light`: for the night sky behind the landing page's header. */
+export function Brand({ light = false }: { light?: boolean }) {
   return (
     <span className="flex items-center">
       <span aria-hidden="true" className="mr-2 flex gap-[5px]">
         <span className="size-3 rounded-full bg-pink" />
-        <span className="size-3 rounded-full bg-navy" />
+        <span className={cn('size-3 rounded-full', light ? 'bg-mist' : 'bg-navy')} />
         <span className="size-3 rounded-full bg-white" />
       </span>
-      <span className="text-[30px] leading-none font-extrabold text-navy sm:text-[34px]">
+      <span
+        className={cn(
+          'text-[30px] leading-none font-extrabold sm:text-[34px]',
+          light ? 'text-white' : 'text-navy',
+        )}
+      >
         aeron.
       </span>
-      <span className="ml-7 hidden text-[10px] leading-none font-bold text-navy-soft min-[1400px]:inline">
+      <span
+        className={cn(
+          'ml-7 hidden text-[10px] leading-none font-bold min-[1400px]:inline',
+          light ? 'text-teal' : 'text-navy-soft',
+        )}
+      >
         FLY MORE. WORRY LESS.
       </span>
     </span>
@@ -60,6 +70,8 @@ function signedInLinks(me: Me, unread: number): NavLink[] {
   ];
 }
 
+const unreadOf = (page?: { unread: number }) => page?.unread ?? 0;
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -73,7 +85,7 @@ export function SiteHeader() {
     enabled: Boolean(me),
     retry: false,
   });
-  const unread = inbox.data?.unread ?? 0;
+  const unread = unreadOf(inbox.data);
   const links = me ? signedInLinks(me, unread) : LINKS;
 
   useEffect(() => {
@@ -87,17 +99,26 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const home = pathname === '/';
   const current = (href: string) => (href === pathname ? ('page' as const) : undefined);
 
   return (
     <header className="relative z-30 print:hidden mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-[72px]">
       <div className="flex h-[88px] items-center justify-between gap-6 xl:h-[106px]">
         <Link href="/" aria-label="aeron home" className="rounded-lg">
-          <Brand />
+          <Brand light={home} />
         </Link>
 
         <nav aria-label="Primary" className="hidden lg:block">
-          <ul className="flex items-center gap-[7px] rounded-full bg-navy px-3 py-[11px]">
+          <ul
+            className={cn(
+              'flex items-center gap-[7px] rounded-full px-3 py-[11px]',
+              // On the landing page the sky is the background, so the links sit straight on it.
+              home
+                ? '[&_a]:!text-white [&_a[aria-current=page]]:!bg-white/15 [&_a[href="/sign-in"]]:!bg-[#d8281f]'
+                : 'bg-navy',
+            )}
+          >
             {links.map(({ href, label, name, badge }) => (
               <li key={href}>
                 <Link
@@ -156,7 +177,7 @@ export function SiteHeader() {
         </button>
       </div>
 
-      <div aria-hidden="true" className="h-px bg-mist" />
+      <div aria-hidden="true" className={cn('h-px', home ? 'bg-transparent' : 'bg-mist')} />
 
       {open && (
         <nav

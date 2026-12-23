@@ -1,0 +1,254 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { canDraw } from './can-draw';
+import { captionAt, ENDING } from './climb';
+import { PlaceList, useMarkers } from './markers';
+import { useMotto } from './motto-link';
+import { PlacePicker } from './place-picker';
+import type { Stage } from './stage';
+
+/** How long the clouds take to be brushed on. */
+const OPENING_MS = 3600;
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+const CAPTION =
+  'pointer-events-none absolute inset-x-5 bottom-[7svh] max-w-[600px] transition-[opacity,translate,visibility] duration-700 ease-out md:inset-x-10 xl:left-[72px]';
+const TITLE =
+  'font-story text-[clamp(2.5rem,5vw,78px)] leading-[1.02] font-semibold tracking-[-0.02em] text-balance text-white [text-shadow:0_2px_28px_rgb(8_10_44/0.6)]';
+const TEXT =
+  'mt-4 max-w-[440px] text-lg leading-[1.45] font-medium text-white md:text-xl [text-shadow:0_1px_14px_rgb(8_10_44/0.8)]';
+const BUTTON =
+  'pointer-events-auto inline-flex h-14 items-center rounded-full bg-[#d8281f] px-8 text-base font-bold text-white transition-colors hover:bg-[#b51d15] focus-visible:outline-white';
+
+/** The plain pictures for browsers that cannot draw the walk. */
+const POSTERS = ['clouds', 'boy', 'man', 'old', 'motto'];
+/** Screens to scroll through, after the first. */
+const LONG = 1240;
+/** The picture follows the scroll this fast, and jumps when it is left further behind than this. */
+const FOLLOW = 10;
+const JUMP = 0.2;
+
+export function TheWalk() {
+  const section = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const view = useRef<HTMLSpanElement>(null);
+  const [caption, setCaption] = useState(0);
+  // Between two headlines the last picture stays.
+  const [poster, setPoster] = useState(0);
+  const scene = useRef<Stage | null>(null);
+  const loading = useRef<Promise<void>>(Promise.resolve());
+  const { node: markers, update } = useMarkers((name) => scene.current?.hover(name));
+  const { node: motto, update: updateMotto } = useMotto(scene);
+  const [state, setState] = useState<'loading' | 'ready' | 'still'>('loading');
+
+  useEffect(() => {
+    const box = section.current;
+    const surface = canvas.current;
+    if (!box || !surface) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let stage: Stage | null = null;
+    let frame = 0;
+    let gone = false;
+    let started = 0;
+    let before = 0;
+    let smooth = -1;
+    const aim: [number, number] = [0, 0];
+
+    const progress = () =>
+      clamp(-box.getBoundingClientRect().top / (box.offsetHeight - window.innerHeight));
+    const resize = () =>
+      stage?.resize(
+        surface.clientWidth,
+        surface.clientHeight,
+        Math.min(window.devicePixelRatio, 1.5),
+      );
+    const paint = (now: number, step: number) => {
+      if (!stage || box.getBoundingClientRect().bottom < 0) return;
+      started ||= now;
+      const opening = calm.matches ? 1 : clamp((now - started) / OPENING_MS);
+      const spots = stage.draw(
+        smooth,
+        calm.matches ? 0 : now / 1000,
+        step,
+        aim,
+        1 - (1 - opening) ** 2,
+      );
+      update(spots, captionAt(smooth) === 3, surface.clientWidth, surface.clientHeight);
+      updateMotto(spots);
+    };
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      // With reduced motion a "step" is long enough for every movement to have finished.
+      const step = calm.matches ? 10 : Math.min(0.05, (now - before) / 1000);
+      before = now;
+      const target = progress();
+      // He walks while the page moves and stops when it stops: nothing is left to catch up with.
+      const gap = target - smooth;
+      if (smooth < 0 || calm.matches || Math.abs(gap) > JUMP) smooth = target;
+      else smooth += gap * (1 - Math.exp(-FOLLOW * step));
+      if (Math.abs(target - smooth) < 0.00004) smooth = target;
+      const next = captionAt(smooth);
+      setCaption(next);
+      if (next >= 0) setPoster(next);
+      paint(now, step);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || calm.matches) return;
+      aim[0] = (event.clientX / window.innerWidth) * 2 - 1;
+      aim[1] = (event.clientY / window.innerHeight) * 2 - 1;
+    };
+
+    frame = requestAnimationFrame(tick);
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', onMove);
+    const begin = async () => {
+      if (gone) return;
+      if (!canDraw()) throw new Error('no graphics card');
+      const { createStage } = await import('./stage');
+      const made = await createStage(surface, window.innerWidth < 800);
+      if (gone) {
+        made.dispose();
+        return;
+      }
+      stage = made;
+      scene.current = made;
+      resize();
+      setState('ready');
+    };
+    // Whoever leaves and comes straight back finds the same canvas: one scene at a time on it.
+    loading.current = loading.current.then(begin).catch((error: unknown) => {
+      console.warn('The walk is shown as pictures:', error);
+      if (!gone) setState('still');
+    });
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onMove);
+      scene.current = null;
+      stage?.dispose();
+      setState('loading');
+    };
+  }, [update, updateMotto]);
+
+  /** Goes to the view over all the places, with this one lit. */
+  const show = (name: string) => {
+    scene.current?.hover(name);
+    if (name) view.current?.scrollIntoView({ behavior: 'instant' });
+  };
+  const shown = (index: number) =>
+    cn(CAPTION, caption === index ? 'opacity-100' : 'invisible translate-y-6 opacity-0');
+
+  return (
+    <section
+      ref={section}
+      aria-labelledby="hero-title"
+      data-ready={state !== 'loading'}
+      data-state={state}
+      className="relative -mt-[89px] bg-[#0b1136] xl:-mt-[107px]"
+      style={{ height: `${LONG + 100}svh` }}
+    >
+      <div className="sticky top-0 h-svh overflow-hidden">
+        {state === 'still' && (
+          // eslint-disable-next-line @next/next/no-img-element -- a full-bleed poster
+          <img
+            src={`/walk/${POSTERS[poster]}.webp`}
+            alt=""
+            className="absolute inset-0 size-full object-cover object-[65%_60%]"
+          />
+        )}
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label="A sea of painted clouds at night. Below them a boy in a red scarf climbs a path up a hill, with the places he dreams of drawn in chalk among the stars. As he climbs he grows up, day comes, and the drawings turn into real, painted places. At the top, an old man with a cane, he looks down at sunset on every place he has been. Over them a brush writes in the sky: Aeron, make dreams come true. A small plane flies round the words."
+          className={cn('absolute inset-0 size-full', state !== 'ready' && 'invisible')}
+        />
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_0%_100%,rgb(5_22_48/0.72),rgb(5_22_48/0.34)_40%,transparent_66%)] transition-opacity duration-700',
+            caption < 1 && 'opacity-0',
+          )}
+        />
+
+        <section
+          aria-label="Where aeron flies"
+          data-ready={state !== 'loading'}
+          className="contents"
+        >
+          <PlacePicker onShow={show} />
+          {state === 'still' ? poster === 3 && <PlaceList /> : markers}
+        </section>
+        {state !== 'still' && motto}
+
+        <div className="pointer-events-none relative z-[1001] mx-auto h-full max-w-[1440px]">
+          <div
+            className={cn(
+              shown(0),
+              'inset-x-5 bottom-[13svh] mx-auto flex max-w-[1000px] flex-col items-center text-center xl:left-5',
+            )}
+          >
+            <h1
+              id="hero-title"
+              className={cn(TITLE, 'text-[clamp(2.9rem,7vw,108px)] leading-[0.98]')}
+            >
+              Every journey starts with a dream.
+            </h1>
+            <p className={cn(TEXT, 'flex flex-col items-center gap-2')}>
+              Scroll to fall into it
+              <span aria-hidden="true" className="animate-bounce motion-reduce:animate-none">
+                ↓
+              </span>
+            </p>
+          </div>
+          <div className={shown(1)}>
+            <h2 className={TITLE}>So he drew the whole world.</h2>
+            <p className={TEXT}>He had not seen any of it yet.</p>
+          </div>
+          <div className={shown(2)}>
+            <h2 className={TITLE}>Then, one day, you just go.</h2>
+            <p className={TEXT}>Trip by trip, the drawings turn real. Click one to fly there.</p>
+          </div>
+          <div className={shown(3)}>
+            <h2 className={TITLE}>Look how far you went.</h2>
+            <p className={TEXT}>Every place he ever drew. Pick one, and go.</p>
+            <a href="#search" className={`${BUTTON} mt-6`}>
+              Plan my trip
+            </a>
+          </div>
+          <div
+            className={cn(
+              shown(4),
+              'inset-x-5 bottom-[5svh] mx-auto flex max-w-none flex-col items-center text-center xl:left-5',
+            )}
+          >
+            <h2 className={state === 'still' ? cn(TITLE, 'mb-4 md:sr-only') : 'sr-only'}>
+              Aeron. Make dreams come true.
+            </h2>
+            <a href="#search" className={BUTTON}>
+              Book a ticket
+            </a>
+          </div>
+          <a
+            href="#search"
+            className={cn(
+              'pointer-events-auto absolute right-5 bottom-6 rounded-full px-3 py-2 text-sm font-semibold text-white underline underline-offset-4 [text-shadow:0_1px_10px_rgb(8_10_44/0.9)] focus-visible:outline-white md:right-10',
+              caption >= 3 && 'invisible',
+            )}
+          >
+            Skip to search
+          </a>
+        </div>
+      </div>
+      {/* The header's Destinations link lands on the view from the top. */}
+      <span
+        ref={view}
+        id="destinations"
+        className="absolute left-0"
+        style={{ top: `${LONG * (1 - ENDING)}svh` }}
+      />
+    </section>
+  );
+}
