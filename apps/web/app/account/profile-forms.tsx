@@ -4,12 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useRef } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
+import { BUTTON_SECONDARY, CARD, HEADING, SIZE_LG } from '@/components/ui';
 import { changePassword, type ProfilePatch, updateProfile } from '@/lib/account-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 
-const CARD = 'flex flex-col gap-5 rounded-card border border-line bg-white p-5 sm:p-7';
-const CARD_DARK = 'flex flex-col gap-5 rounded-card bg-navy p-5 text-white sm:p-7';
 const KNOWN = (errors: Record<string, string>, names: string[]) =>
   names.some((name) => errors[name]);
 
@@ -44,12 +43,9 @@ export function ProfileForm() {
       onSubmit={submit}
       noValidate
       aria-label="Personal information"
-      className={CARD}
+      className={`${CARD} flex flex-col gap-5`}
     >
-      <div>
-        <p className="text-[11px] leading-none font-bold text-navy-soft">YOUR PROFILE</p>
-        <h2 className="mt-3 text-2xl font-extrabold">Personal information</h2>
-      </div>
+      <h2 className={HEADING}>Personal information</h2>
       <FormAlert
         message={
           save.isError && !KNOWN(errors, ['name', 'email', 'phone', 'currentPassword'])
@@ -145,22 +141,15 @@ export function PasswordForm() {
       onSubmit={submit}
       noValidate
       aria-label="Change password"
-      className={CARD_DARK}
+      className={`${CARD} flex flex-col gap-5`}
     >
-      <div>
-        <p className="text-[11px] leading-none font-bold tracking-[0.08em] text-mist">
-          KEEP YOUR ACCOUNT SAFE
-        </p>
-        <h2 className="mt-3 text-2xl leading-tight font-extrabold">
-          A better password. A safer journey.
-        </h2>
-      </div>
+      <h2 className={HEADING}>Change your password</h2>
       <FormAlert
         message={
           change.isError && !KNOWN(errors, ['current', 'next']) ? errorMessage(change.error) : null
         }
       />
-      <div className="flex flex-col gap-4 rounded-inset bg-ice p-4 text-navy">
+      <div className="flex flex-col gap-5">
         <Field id="pw-current" label="Current password" error={errors.current}>
           {(control) => (
             <input
@@ -187,12 +176,12 @@ export function PasswordForm() {
       <button
         type="submit"
         disabled={change.isPending}
-        className={`${SUBMIT_CLASS} focus-visible:outline-teal`}
+        className={`${BUTTON_SECONDARY} ${SIZE_LG}`}
       >
         {change.isPending ? 'Updating…' : 'Update password'}
       </button>
       {change.isSuccess && (
-        <p role="status" className="text-sm font-bold text-teal">
+        <p role="status" className="text-sm font-bold">
           Password updated.
         </p>
       )}

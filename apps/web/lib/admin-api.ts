@@ -165,11 +165,18 @@ export const setFare = (id: string, cabin: Cabin, fare: Money) =>
 export const listAirports = (q: string, page: number) =>
   api<Page<AirportRecord>>(`/admin/airports${query({ q, page })}`);
 
+export const getAirport = (code: string) =>
+  api<AirportRecord>(`/admin/airports/${encodeURIComponent(code)}`);
+
 export const saveAirport = ({ code, ...details }: AirportRecord) =>
   api(`/admin/airports/${encodeURIComponent(code)}`, { method: 'PUT', body: details });
 
 export const deleteAirport = (code: string) =>
   api(`/admin/airports/${encodeURIComponent(code)}`, { method: 'DELETE' });
+
+/** GET /health: whether the API is up, and whether it can reach its database. */
+export const getHealth = () =>
+  api<{ status: string; database: 'connected' | 'disconnected' }>('/health');
 
 export const listAudit = (flightId: string | undefined, page: number) =>
   api<AuditEntry[]>(`/admin/audit${query({ flightId, page })}`);

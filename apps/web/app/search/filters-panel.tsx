@@ -3,9 +3,14 @@
 import { type FormEvent, useState } from 'react';
 import { formText } from '@/lib/api';
 import { fromMinorUnits, toMinorUnits } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { BUTTON_QUIET, BUTTON_SECONDARY, CARD, SIZE_MD } from '@/components/ui';
 import { Field, INPUT_CLASS } from './field';
 
 export const FILTER_PARAMS = ['maxTotal', 'departFrom', 'departTo', 'airlines', 'connections'];
+/** The API's answer names one of these filters as wrong. */
+export const rejectsFilter = (errors: Record<string, string>) =>
+  FILTER_PARAMS.some((name) => name in errors);
 const PAGE_PARAMS = ['page', 'outboundPage', 'inboundPage'];
 
 interface FiltersPanelProps {
@@ -19,7 +24,7 @@ interface FiltersPanelProps {
 }
 
 const SECTION = 'flex flex-col gap-3 border-t border-line pt-4';
-const HEADING = 'text-[11px] leading-none font-bold text-navy-soft uppercase';
+const HEADING = 'text-base leading-tight font-bold';
 
 /**
  * "Refine your search": the price limit, the departure window, the airlines and whether to include
@@ -39,7 +44,9 @@ export function FiltersPanel({
     1000,
     Math.ceil(Math.max(highestTotal, Number(current) || 0) / 100 / 1000) * 1000,
   );
-  const active = FILTER_PARAMS.some((name) => params.has(name));
+  const on = FILTER_PARAMS.filter((name) => params.has(name)).length;
+  // Only a phone has the button: there the flights come first, unless a filter needs correcting.
+  const [open, setOpen] = useState(rejectsFilter(errors));
 
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,127 +72,137 @@ export function FiltersPanel({
       onSubmit={apply}
       noValidate
       aria-label="Refine your search"
-      className="flex flex-col gap-4 rounded-card border border-line bg-white p-5"
+      className={`${CARD} flex flex-col gap-5 sm:p-5`}
     >
-      <h2 className="text-[21px] leading-tight font-bold">Refine your search</h2>
-
-      <div className={SECTION}>
-        <p className={HEADING}>Stops</p>
-        <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
-          <input
-            type="checkbox"
-            name="connections"
-            value="true"
-            defaultChecked={params.get('connections') === 'true'}
-            className="size-[17px] cursor-pointer accent-pink"
-          />
-          Include one-stop connections
-        </label>
-        <p className="text-sm text-navy-soft">Nonstop flights are always shown.</p>
-      </div>
-
-      <div className={SECTION}>
-        <p className={HEADING}>Price</p>
-        <input
-          type="range"
-          aria-label="Price limit slider"
-          min={0}
-          max={ceiling}
-          step={100}
-          value={Number(price) || ceiling}
-          onChange={(event) => setPrice(event.target.value)}
-          className="w-full accent-pink"
-        />
-        <Field
-          id="maxPrice"
-          label="Maximum total price (EGP)"
-          error={errors.maxTotal}
-          hint="For the whole party."
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-story text-[21px] leading-tight font-semibold lg:text-2xl">
+          Refine your search
+        </h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="filters"
+          onClick={() => setOpen((value) => !value)}
+          className={`${BUTTON_QUIET} ${SIZE_MD} shrink-0 lg:hidden`}
         >
-          {(control) => (
-            <input
-              {...control}
-              name="maxPrice"
-              inputMode="decimal"
-              placeholder="No limit"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-              className={INPUT_CLASS}
-            />
-          )}
-        </Field>
+          {open ? 'Hide' : 'Show'}
+          <span className="sr-only"> filters</span>
+          {on > 0 && ` · ${on} on`}
+        </button>
       </div>
 
-      <div className={SECTION}>
-        <p className={HEADING}>Departure time</p>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
-          <Field id="departFrom" label="Departing from" error={errors.departFrom}>
+      <div id="filters" className={cn('flex flex-col gap-5', !open && 'max-lg:hidden')}>
+        <div className={SECTION}>
+          <p className={HEADING}>Stops</p>
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              name="connections"
+              value="true"
+              defaultChecked={params.get('connections') === 'true'}
+              className="size-[17px] cursor-pointer accent-scarf"
+            />
+            Include one-stop connections
+          </label>
+          <p className="text-sm text-ink-soft">Nonstop flights are always shown.</p>
+        </div>
+
+        <div className={SECTION}>
+          <p className={HEADING}>Price</p>
+          <input
+            type="range"
+            aria-label="Price limit slider"
+            min={0}
+            max={ceiling}
+            step={100}
+            value={Number(price) || ceiling}
+            onChange={(event) => setPrice(event.target.value)}
+            className="w-full accent-scarf"
+          />
+          <Field
+            id="maxPrice"
+            label="Maximum total price (EGP)"
+            error={errors.maxTotal}
+            hint="For the whole party."
+          >
             {(control) => (
               <input
                 {...control}
-                name="departFrom"
-                type="time"
-                defaultValue={params.get('departFrom') ?? ''}
-                className={INPUT_CLASS}
-              />
-            )}
-          </Field>
-          <Field id="departTo" label="Departing until" error={errors.departTo}>
-            {(control) => (
-              <input
-                {...control}
-                name="departTo"
-                type="time"
-                defaultValue={params.get('departTo') ?? ''}
+                name="maxPrice"
+                inputMode="decimal"
+                placeholder="No limit"
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
                 className={INPUT_CLASS}
               />
             )}
           </Field>
         </div>
-      </div>
 
-      <fieldset className={SECTION}>
-        <legend className={`${HEADING} float-left mb-3 w-full`}>Airlines</legend>
-        {Object.keys(airlines).length === 0 ? (
-          <p className="text-sm text-navy-soft">No airlines to choose from yet.</p>
-        ) : (
-          Object.entries(airlines)
-            .sort(([, a], [, b]) => a.localeCompare(b))
-            .map(([code, name]) => (
-              <label
-                key={code}
-                className="flex cursor-pointer items-center gap-3 text-sm font-semibold"
-              >
+        <div className={SECTION}>
+          <p className={HEADING}>Departure time</p>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
+            <Field id="departFrom" label="Departing from" error={errors.departFrom}>
+              {(control) => (
                 <input
-                  type="checkbox"
-                  name="airline"
-                  value={code}
-                  defaultChecked={chosen.has(code)}
-                  className="size-[17px] cursor-pointer accent-pink"
+                  {...control}
+                  name="departFrom"
+                  type="time"
+                  defaultValue={params.get('departFrom') ?? ''}
+                  className={INPUT_CLASS}
                 />
-                {name} ({code})
-              </label>
-            ))
-        )}
-        {errors.airlines && <p className="text-sm text-destructive">{errors.airlines}</p>}
-      </fieldset>
+              )}
+            </Field>
+            <Field id="departTo" label="Departing until" error={errors.departTo}>
+              {(control) => (
+                <input
+                  {...control}
+                  name="departTo"
+                  type="time"
+                  defaultValue={params.get('departTo') ?? ''}
+                  className={INPUT_CLASS}
+                />
+              )}
+            </Field>
+          </div>
+        </div>
 
-      <div className="flex flex-wrap gap-3 border-t border-line pt-4">
-        <button
-          type="submit"
-          className="inline-flex h-11 cursor-pointer items-center rounded-full bg-navy px-5 text-[13px] font-bold text-white hover:bg-navy-soft"
-        >
-          Apply filters
-        </button>
-        {active && (
-          <button
-            type="button"
-            onClick={clear}
-            className="inline-flex h-11 cursor-pointer items-center rounded-full border border-line bg-white px-5 text-xs font-bold text-navy hover:bg-teal"
-          >
-            Clear filters
+        <fieldset className={SECTION}>
+          <legend className={`${HEADING} float-left mb-3 w-full`}>Airlines</legend>
+          {Object.keys(airlines).length === 0 ? (
+            <p className="text-sm text-ink-soft">No airlines to choose from yet.</p>
+          ) : (
+            Object.entries(airlines)
+              .sort(([, a], [, b]) => a.localeCompare(b))
+              .map(([code, name]) => (
+                <label
+                  key={code}
+                  className="flex cursor-pointer items-center gap-3 text-sm font-semibold"
+                >
+                  <input
+                    type="checkbox"
+                    name="airline"
+                    value={code}
+                    defaultChecked={chosen.has(code)}
+                    className="size-[17px] cursor-pointer accent-scarf"
+                  />
+                  {name} ({code})
+                </label>
+              ))
+          )}
+          {errors.airlines && <p className="text-sm text-destructive">{errors.airlines}</p>}
+        </fieldset>
+
+        <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+          <button type="submit" className={`${BUTTON_SECONDARY} ${SIZE_MD}`}>
+            Apply filters
           </button>
-        )}
+          {on > 0 && (
+            <button type="button" onClick={clear} className={`${BUTTON_QUIET} ${SIZE_MD}`}>
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

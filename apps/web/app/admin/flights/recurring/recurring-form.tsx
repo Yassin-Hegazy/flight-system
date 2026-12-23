@@ -6,7 +6,7 @@ import { type FormEvent, useState } from 'react';
 import { scheduleRecurring, type RecurringSeries } from '@/lib/admin-api';
 import { ApiError, fieldErrorsOf, formText } from '@/lib/api';
 import { dayOf, toMinorUnits } from '@/lib/format';
-import { ADMIN_CARD, CardHeading, PINK_BUTTON } from '../../admin-parts';
+import { ADMIN_CARD, CardHeading, MAIN_BUTTON } from '../../admin-parts';
 import { CURRENCY, Text } from '../new/create-flight-form';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -95,10 +95,10 @@ export function RecurringForm() {
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={submit} noValidate aria-labelledby="rf-title" className={ADMIN_CARD}>
-        <CardHeading kicker="Admin-only action" title="A series of flights" id="rf-title" />
+        <CardHeading title="A series of flights" id="rf-title" />
         <SeriesError error={schedule.error} />
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">Flight</legend>
+          <legend className="mb-3 font-story text-xl font-semibold">Flight</legend>
           <Text
             name="flightNumber"
             label="Flight number"
@@ -111,7 +111,7 @@ export function RecurringForm() {
           <Text name="destinationCode" label="To" placeholder="LHR" max={3} errors={errors} />
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">When</legend>
+          <legend className="mb-3 font-story text-xl font-semibold">When</legend>
           <Text name="from" label="First date" type="date" errors={errors} />
           <Text name="to" label="Last date" type="date" errors={errors} />
           <Text
@@ -126,14 +126,14 @@ export function RecurringForm() {
           aria-describedby={errors.weekdays ? 'weekdays-error' : undefined}
           className="flex flex-col gap-3"
         >
-          <legend className="mb-3 text-sm font-extrabold">On these weekdays</legend>
+          <legend className="mb-3 font-story text-xl font-semibold">On these weekdays</legend>
           <div className="flex flex-wrap gap-2">
             {WEEKDAYS.map((day, index) => (
               <label
                 key={day}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ice px-4 py-2 text-sm font-semibold has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white"
+                className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-4 py-2 text-[15px] font-medium has-checked:border-scarf has-checked:bg-cream"
               >
-                <input type="checkbox" name="weekday" value={index + 1} className="accent-pink" />
+                <input type="checkbox" name="weekday" value={index + 1} className="accent-scarf" />
                 {day}
               </label>
             ))}
@@ -145,7 +145,9 @@ export function RecurringForm() {
           )}
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">Fares and seats, for every flight</legend>
+          <legend className="mb-3 font-story text-xl font-semibold">
+            Fares and seats, for every flight
+          </legend>
           <Text
             name="economyFare"
             label={`Economy fare (${CURRENCY})`}
@@ -165,7 +167,7 @@ export function RecurringForm() {
           <button
             type="submit"
             disabled={schedule.isPending}
-            className={`${PINK_BUTTON} h-[52px] px-8`}
+            className={`${MAIN_BUTTON} h-[52px] px-8`}
           >
             {schedule.isPending ? 'Scheduling…' : 'Schedule flights'}
           </button>
@@ -183,7 +185,7 @@ export function RecurringForm() {
               <li key={id}>
                 <Link
                   href={`/admin/flights/${id}`}
-                  className="inline-flex h-10 items-center rounded-full border border-line bg-ice px-4 text-sm font-bold hover:border-navy"
+                  className="inline-flex h-10 items-center rounded-full border border-line bg-cream px-4 text-sm font-bold hover:border-ink"
                 >
                   {dayOf(date)}
                 </Link>

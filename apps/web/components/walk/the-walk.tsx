@@ -221,7 +221,7 @@ export function TheWalk() {
           <div
             className={cn(
               shown(4),
-              'inset-x-5 bottom-[5svh] mx-auto flex max-w-none flex-col items-center text-center xl:left-5',
+              'inset-x-5 bottom-[max(5svh,104px)] mx-auto flex max-w-none flex-col items-center text-center md:bottom-[150px] xl:left-5',
             )}
           >
             <h2 className={state === 'still' ? cn(TITLE, 'mb-4 md:sr-only') : 'sr-only'}>
@@ -242,7 +242,7 @@ export function TheWalk() {
           </a>
         </div>
       </div>
-      {/* The header's Destinations link lands on the view from the top. */}
+      {/* A link to #destinations lands on the view from the top. */}
       <span
         ref={view}
         id="destinations"

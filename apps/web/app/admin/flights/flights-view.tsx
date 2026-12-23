@@ -14,9 +14,9 @@ import { dayOf, timeOf } from '@/lib/format';
 import {
   ADMIN_CARD,
   AdminTable,
-  NAVY_BUTTON,
+  INK_BUTTON,
   Pager,
-  PINK_BUTTON,
+  MAIN_BUTTON,
   QUIET_BUTTON,
 } from '../admin-parts';
 
@@ -138,7 +138,7 @@ export function FlightsView() {
           )}
         </Field>
         <div className="flex flex-wrap gap-3 sm:col-span-2 xl:col-span-5">
-          <button type="submit" className={PINK_BUTTON}>
+          <button type="submit" className={MAIN_BUTTON}>
             Apply filters
           </button>
           <Link href={pathname} className={QUIET_BUTTON}>
@@ -156,7 +156,7 @@ export function FlightsView() {
             {data.total > 0 && ` · page ${data.page} of ${pages}`}
           </p>
           {data.items.length === 0 ? (
-            <p className="rounded-card border border-line bg-white p-5 font-semibold">
+            <p className="rounded-card border border-line bg-sheet p-5 font-semibold">
               No flight matches these filters.
             </p>
           ) : (
@@ -182,15 +182,15 @@ function FlightRow({ flight }: { flight: AdminFlight }) {
   return (
     <tr>
       <td>
-        <p className="font-extrabold">{flight.flightNumber}</p>
-        <p className="text-xs text-navy-soft">{flight.airline.name}</p>
+        <p className="text-base font-bold">{flight.flightNumber}</p>
+        <p className="text-xs text-ink-soft">{flight.airline.name}</p>
       </td>
       <td>
         <p className="font-bold">
           {flight.origin.code} <span aria-hidden="true">→</span>
           <span className="sr-only">to</span> {flight.destination.code}
         </p>
-        <p className="text-xs text-navy-soft">
+        <p className="text-xs text-ink-soft">
           {flight.origin.city} to {flight.destination.city}
         </p>
       </td>
@@ -204,7 +204,7 @@ function FlightRow({ flight }: { flight: AdminFlight }) {
         <Link
           href={`/admin/flights/${flight.id}`}
           aria-label={`Manage ${flight.flightNumber} on ${dayOf(departs)}`}
-          className={NAVY_BUTTON}
+          className={INK_BUTTON}
         >
           Manage
         </Link>

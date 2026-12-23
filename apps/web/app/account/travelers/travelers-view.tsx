@@ -4,13 +4,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
+import {
+  BUTTON_DANGER,
+  BUTTON_QUIET,
+  CARD,
+  HEADING,
+  LABEL,
+  SIZE_LG,
+  SIZE_MD,
+} from '@/components/ui';
 import { addTraveler, removeTraveler, updateTraveler } from '@/lib/account-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 import { listSavedTravelers, type SavedTraveler } from '@/lib/booking-api';
 
 const KEY = ['saved-travelers'];
-const QUIET =
-  'h-11 cursor-pointer rounded-full border border-navy/25 px-5 text-xs font-bold hover:border-navy';
+const QUIET = `${BUTTON_QUIET} ${SIZE_MD}`;
 
 /** "Omar Hassan" → ["Omar", "Hassan"]: the API keeps one name, first name then last. */
 function split(name: string): [string, string] {
@@ -28,13 +36,8 @@ export function TravelersView() {
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <section
-        aria-label="Your saved travelers"
-        className="flex flex-col gap-4 rounded-card border border-line bg-white p-5 sm:p-7"
-      >
-        <p className="text-[11px] leading-none font-bold text-navy-soft">
-          SAVED TRAVELERS / {travelers.data.length} OF 10
-        </p>
+      <section aria-label="Your saved travelers" className={`${CARD} flex flex-col gap-4`}>
+        <p className={LABEL}>{travelers.data.length} of 10 saved</p>
         {travelers.data.length === 0 ? (
           <p className="text-base font-bold">No saved travelers yet.</p>
         ) : (
@@ -44,7 +47,7 @@ export function TravelersView() {
             ))}
           </ul>
         )}
-        <p className="rounded-inset bg-teal p-4 text-sm font-medium text-navy-soft">
+        <p className="rounded-inset bg-cream p-4 text-[15px] text-ink-soft">
           A saved traveler fills in passenger details when you book. Editing one never changes an
           existing booking.
         </p>
@@ -67,17 +70,17 @@ function Row({ traveler, onEdit }: { traveler: SavedTraveler; onEdit: () => void
     .toUpperCase();
 
   return (
-    <li className="flex flex-col gap-3 rounded-inset border border-line bg-white p-4">
+    <li className="flex flex-col gap-3 rounded-inset border border-line bg-sheet p-4">
       <div className="flex items-center gap-4">
         <span
           aria-hidden="true"
-          className="grid size-[52px] shrink-0 place-items-center rounded-inset bg-navy text-base font-extrabold text-white"
+          className="night grid size-[52px] shrink-0 place-items-center rounded-full font-story text-lg font-semibold text-white"
         >
           {initials}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xl font-extrabold">{traveler.name}</p>
-          <p className="text-xs font-bold text-navy-soft">DATE OF BIRTH {traveler.dateOfBirth}</p>
+          <p className="truncate font-story text-xl font-semibold">{traveler.name}</p>
+          <p className={LABEL}>Born {traveler.dateOfBirth}</p>
         </div>
       </div>
       <FormAlert message={remove.isError ? errorMessage(remove.error) : null} />
@@ -88,7 +91,7 @@ function Row({ traveler, onEdit }: { traveler: SavedTraveler; onEdit: () => void
               type="button"
               onClick={() => remove.mutate()}
               disabled={remove.isPending}
-              className="h-11 cursor-pointer rounded-full bg-danger px-5 text-xs font-bold text-white disabled:opacity-60"
+              className={`${BUTTON_DANGER} ${SIZE_MD}`}
             >
               Yes, remove {traveler.name}
             </button>
@@ -153,22 +156,15 @@ function TravelerForm({ editing, onDone }: { editing: SavedTraveler | null; onDo
       onSubmit={submit}
       noValidate
       aria-label={editing ? 'Edit traveler' : 'Add a traveler'}
-      className="flex flex-col gap-5 rounded-card bg-navy p-5 text-white sm:p-7"
+      className={`${CARD} flex flex-col gap-5`}
     >
-      <div>
-        <p className="mt-6 text-[11px] leading-none font-bold text-mist">
-          {editing ? 'EDIT TRAVELER' : 'NEW TRAVELER'}
-        </p>
-        <h2 className="mt-3 text-2xl leading-tight font-extrabold">
-          {editing ? `Update ${editing.name}.` : 'Add someone to your trips.'}
-        </h2>
-      </div>
+      <h2 className={HEADING}>{editing ? `Update ${editing.name}` : 'Add a traveler'}</h2>
       <FormAlert
         message={
           save.isError && !errors.name && !errors.dateOfBirth ? errorMessage(save.error) : null
         }
       />
-      <div className="flex flex-col gap-4 rounded-inset bg-ice p-4 text-navy">
+      <div className="flex flex-col gap-5">
         <Field id="tr-first" label="First name">
           {(control) => (
             <input
@@ -206,19 +202,11 @@ function TravelerForm({ editing, onDone }: { editing: SavedTraveler | null; onDo
           )}
         </Field>
       </div>
-      <button
-        type="submit"
-        disabled={save.isPending}
-        className={`${SUBMIT_CLASS} focus-visible:outline-teal`}
-      >
+      <button type="submit" disabled={save.isPending} className={SUBMIT_CLASS}>
         {save.isPending ? 'Saving…' : 'Save traveler'}
       </button>
       {editing && (
-        <button
-          type="button"
-          onClick={onDone}
-          className="h-11 cursor-pointer rounded-full border border-white/40 text-xs font-bold hover:border-white focus-visible:outline-teal"
-        >
+        <button type="button" onClick={onDone} className={`${BUTTON_QUIET} ${SIZE_LG}`}>
           Cancel edit
         </button>
       )}

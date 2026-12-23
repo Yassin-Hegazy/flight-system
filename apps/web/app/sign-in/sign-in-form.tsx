@@ -58,7 +58,7 @@ export function SignInForm() {
         {signIn.isPending ? 'Signing in…' : 'Sign in'}
       </button>
       <p className="text-sm font-medium">
-        New to aeron?{' '}
+        New to Aeron?{' '}
         <Link
           href={next === '/' ? '/register' : `/register?next=${encodeURIComponent(next)}`}
           className="font-bold underline underline-offset-4"

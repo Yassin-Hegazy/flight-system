@@ -15,7 +15,7 @@ import {
 } from '@/lib/admin-api';
 import { errorMessage, formText } from '@/lib/api';
 import { formatInstant } from '@/lib/format';
-import { AdminTable, NAVY_BUTTON, Pager, QUIET_BUTTON } from '../admin-parts';
+import { AdminTable, INK_BUTTON, Pager, QUIET_BUTTON } from '../admin-parts';
 
 /** Who changed what and when, newest first, 20 at a time (US-AD-07). The log is append-only. */
 export function AuditView() {
@@ -36,7 +36,7 @@ export function AuditView() {
 
   return (
     <>
-      <p className="max-w-[65ch] text-[17px] font-medium text-navy-soft">
+      <p className="max-w-[65ch] text-[17px] font-medium text-ink-soft">
         Every administrative change is recorded here with its before and after values. Entries can
         never be edited or removed.
       </p>
@@ -79,7 +79,7 @@ function AuditFilter({ flightId }: { flightId?: string }) {
           />
         )}
       </Field>
-      <button type="submit" className={NAVY_BUTTON}>
+      <button type="submit" className={INK_BUTTON}>
         Filter
       </button>
       {flightId && (
@@ -94,7 +94,7 @@ function AuditFilter({ flightId }: { flightId?: string }) {
 function AuditTable({ entries }: { entries: AuditEntry[] }) {
   if (entries.length === 0) {
     return (
-      <p className="rounded-card border border-line bg-white p-5 font-semibold">
+      <p className="rounded-card border border-line bg-sheet p-5 font-semibold">
         No changes recorded here yet.
       </p>
     );

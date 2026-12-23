@@ -2,51 +2,56 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* aeron tokens: three brand colours (teal, navy, pink) and their supporting tints. One theme. */
+/* aeron tokens (docs/BRAND.md): the colours of the walk. A picture painted on paper, ink for words,
+   and the red of his scarf for everything that can be done. */
 @theme {
-  --color-teal: #dbf2fc;
-  --color-navy: #072d50;
-  --color-pink: #fe5c8d;
-  --color-navy-soft: #0c4676;
-  --color-mist: #8fc9e0;
-  --color-ice: #f4fbff;
-  --color-line: #b5d8e9;
-  --color-danger: #b8124a;
-  --color-blush: #ffe0ea;
+  --color-paper: #fff6e6;
+  --color-sheet: #fffdf8;
+  --color-cream: #fcefd9;
+  --color-ink: #1d2142;
+  --color-ink-soft: #5a5470;
+  --color-haze: #d6cfe2;
+  --color-line: #ead9bf;
+  --color-scarf: #d8281f;
+  --color-scarf-deep: #b51d15;
+  --color-danger: #8a1238;
+  --color-blush: #f9dfd8;
 
-  /* Three corner sizes (docs/BRAND.md): cards, surfaces inside a card, and form fields. Buttons and
-     chips are pills (rounded-full). */
-  --radius-card: 22px;
+  /* Three corner sizes: cards, surfaces inside a card, and form fields. Buttons are pills. */
+  --radius-card: 20px;
   --radius-inset: 14px;
   --radius-field: 12px;
 
-  /* The one shadow, for things that float above the page: the picture book's cards, popovers. */
-  --shadow-float: 0 24px 50px -24px rgb(7 45 80 / 0.5);
+  /* A sheet lying on the paper, and what floats above it (popovers, the search box). */
+  --shadow-sheet: 0 1px 2px rgb(96 60 30 / 0.06), 0 14px 34px -22px rgb(96 60 30 / 0.4);
+  --shadow-float: 0 24px 60px -26px rgb(40 24 50 / 0.55);
 }
 
 @theme inline {
   --font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-story);
+  /* Headlines, and the handwriting of the words in the sky. */
   --font-story: var(--font-fraunces), Georgia, serif;
+  --font-hand: var(--font-damion), 'Segoe Script', cursive;
   /* shadcn's names, pointed at the aeron tokens so its components need no restyling. */
-  --color-background: var(--color-teal);
-  --color-foreground: var(--color-navy);
-  --color-card: var(--color-ice);
-  --color-card-foreground: var(--color-navy);
-  --color-popover: var(--color-ice);
-  --color-popover-foreground: var(--color-navy);
-  --color-primary: var(--color-navy);
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-sheet);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-sheet);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-scarf);
   --color-primary-foreground: #ffffff;
-  --color-secondary: var(--color-ice);
-  --color-secondary-foreground: var(--color-navy);
-  --color-muted: var(--color-ice);
-  --color-muted-foreground: var(--color-navy-soft);
-  --color-accent: var(--color-pink);
-  --color-accent-foreground: var(--color-navy);
+  --color-secondary: var(--color-cream);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-cream);
+  --color-muted-foreground: var(--color-ink-soft);
+  --color-accent: var(--color-scarf);
+  --color-accent-foreground: #ffffff;
   --color-destructive: var(--color-danger);
-  --color-border: var(--color-mist);
-  --color-input: var(--color-mist);
-  --color-ring: var(--color-pink);
+  --color-border: var(--color-line);
+  --color-input: #a48d6f;
+  --color-ring: var(--color-scarf);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -72,12 +77,12 @@
     @apply bg-background text-foreground;
   }
   :focus-visible {
-    outline: 3px solid var(--color-pink);
+    outline: 3px solid var(--color-scarf);
     outline-offset: 3px;
   }
   ::selection {
-    background-color: var(--color-pink);
-    color: var(--color-navy);
+    background-color: var(--color-scarf);
+    color: #ffffff;
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -89,5 +94,38 @@
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Paint (public/paint, made from the walk itself: docs/ASSETS.md). */
+
+/* Where a painting stops: brushstrokes running out. The element's own colour is what comes after it. */
+@utility brushed-edge {
+  mask: url('/paint/edge.webp') repeat-x 50% 0 / auto 100%;
+}
+
+/* A picture painted straight onto the paper, with no frame. */
+@utility painted-patch {
+  mask: url('/paint/patch-1.webp') center / 100% 100% no-repeat;
+}
+@utility painted-patch-2 {
+  mask: url('/paint/patch-2.webp') center / 100% 100% no-repeat;
+}
+
+/* A card cut from the night sky: the one emphasis card of a screen. */
+@utility night {
+  background: var(--color-ink) url('/paint/stars.webp') center / cover;
+}
+
+/* One stroke of red under the page you are on. */
+@utility brush-line {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto -6px -5px;
+    height: 9px;
+    background: var(--color-scarf);
+    mask: url('/paint/stroke.webp') center / 100% 100% no-repeat;
   }
 }

@@ -6,7 +6,7 @@ import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
 import { type AirportRecord, saveAirport } from '@/lib/admin-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
-import { ADMIN_CARD, CardHeading, PINK_BUTTON, SMALL_BUTTON } from '../admin-parts';
+import { ADMIN_CARD, CardHeading, MAIN_BUTTON, SMALL_BUTTON } from '../admin-parts';
 
 const FIELDS: { name: keyof AirportRecord; label: string; hint?: string }[] = [
   { name: 'name', label: 'Airport name' },
@@ -57,7 +57,6 @@ export function AirportForm({
       className={ADMIN_CARD}
     >
       <CardHeading
-        kicker={editing ? 'Edit airport' : 'New airport'}
         title={editing ? `${editing.code} · ${editing.city}` : 'Add an airport'}
         id="airport-form-title"
       />
@@ -70,7 +69,7 @@ export function AirportForm({
             maxLength={3}
             disabled={Boolean(editing)}
             defaultValue={editing?.code}
-            className={`${INPUT_CLASS} uppercase disabled:bg-ice`}
+            className={`${INPUT_CLASS} uppercase disabled:bg-cream`}
           />
         )}
       </Field>
@@ -88,11 +87,11 @@ export function AirportForm({
         </Field>
       ))}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={save.isPending} className={PINK_BUTTON}>
+        <button type="submit" disabled={save.isPending} className={MAIN_BUTTON}>
           Save airport
         </button>
         {editing && (
-          <button type="button" onClick={onDone} className={`${SMALL_BUTTON} text-navy underline`}>
+          <button type="button" onClick={onDone} className={`${SMALL_BUTTON} text-ink underline`}>
             Add a new one instead
           </button>
         )}

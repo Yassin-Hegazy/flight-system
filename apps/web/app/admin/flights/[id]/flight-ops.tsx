@@ -89,17 +89,15 @@ function FlightHeader({ flight: f }: { flight: Flight }) {
   const departs = f.estimatedDepartureLocal ?? f.scheduledDepartureLocal;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs leading-none font-bold text-navy-soft uppercase">
-        Administration · {f.airline.name}
-      </p>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-[clamp(2.25rem,5vw,56px)] leading-none font-extrabold">
+        <h1 className="font-story text-[clamp(2.25rem,4vw,52px)] leading-none font-semibold tracking-[-0.02em]">
           {f.flightNumber} · {f.origin.code} → {f.destination.code}
         </h1>
         <StatusPill label={STATUS_LABEL[f.status]} testId="flight-status" />
       </div>
-      <p className="text-[17px] font-medium text-navy-soft">
-        {f.origin.city} to {f.destination.city} · {dayOf(departs)} · departs {timeOf(departs)} local
+      <p className="text-[17px] font-medium text-ink-soft">
+        {f.airline.name} · {f.origin.city} to {f.destination.city} · {dayOf(departs)} · departs{' '}
+        {timeOf(departs)} local
         {f.estimatedDepartureLocal && ` (scheduled ${timeOf(f.scheduledDepartureLocal)})`} · arrives{' '}
         {timeOf(f.scheduledArrivalLocal)} local
       </p>
@@ -118,9 +116,7 @@ function FlightHeader({ flight: f }: { flight: Flight }) {
 function LoadSection({ load }: { load: UseQueryResult<CabinLoad[]> }) {
   return (
     <section aria-labelledby="load-title" className="flex flex-col gap-4">
-      <h2 id="load-title" className="text-2xl font-extrabold">
-        Seats
-      </h2>
+      <CardHeading title="Seats" id="load-title" />
       <FormAlert message={load.isError ? errorMessage(load.error) : null} />
       {load.data && (
         <AdminTable name="Seats by cabin" head={['Cabin', 'Capacity', 'Sold', 'Held', 'Available']}>
@@ -144,10 +140,10 @@ function LoadSection({ load }: { load: UseQueryResult<CabinLoad[]> }) {
 function ManifestSection({ manifest }: { manifest: UseQueryResult<ManifestEntry[]> }) {
   return (
     <section aria-labelledby="manifest-title" className="flex flex-col gap-4">
-      <CardHeading kicker="Paid passengers" title="Manifest" id="manifest-title" />
+      <CardHeading title="Manifest" id="manifest-title" />
       <FormAlert message={manifest.isError ? errorMessage(manifest.error) : null} />
       {manifest.data?.length === 0 && (
-        <p className="rounded-card border border-line bg-white p-5 font-semibold">
+        <p className="rounded-card border border-line bg-sheet p-5 font-semibold">
           No confirmed passengers yet.
         </p>
       )}

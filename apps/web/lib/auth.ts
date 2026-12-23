@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { api, ApiError } from './api';
 
 export interface Me {
@@ -23,6 +23,8 @@ export interface RegisterInput {
 
 const ME = ['me'];
 
+const never = () => () => {};
+
 /** Who is signed in: the account, null when nobody is, undefined while it is being asked. */
 export function useMe(): Me | null | undefined {
   const query = useQuery({
@@ -32,7 +34,14 @@ export function useMe(): Me | null | undefined {
     staleTime: 60_000,
     retry: false,
   });
-  return query.data;
+  // The header may have the answer before the rest of the page wakes up; until then, every part
+  // shows what the server sent.
+  const awake = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return awake ? query.data : undefined;
 }
 
 export function useSignIn() {

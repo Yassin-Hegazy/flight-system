@@ -1,26 +1,26 @@
 import type { ReactNode } from 'react';
-import { BUTTON_PRIMARY, CARD, OVERLINE, SIZE_LG } from './ui';
+import { Sky } from './sky';
+import { BUTTON_PRIMARY, CARD, SIZE_LG } from './ui';
 
 /** A form's submit button: the view's one primary action, full width. */
 export const SUBMIT_CLASS = `${BUTTON_PRIMARY} ${SIZE_LG} w-full`;
 
-/** The frame shared by the sign-in and register pages: heading on the page, form in a card. */
+/** The frame shared by the sign-in and register pages: the title in the sky, the form on a sheet. */
 export function AuthCard({
-  eyebrow,
   title,
+  hint,
   children,
 }: {
-  eyebrow: string;
   title: string;
+  hint: string;
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-8 px-5 py-12">
-      <div className="flex flex-col gap-4">
-        <p className={OVERLINE}>{eyebrow}</p>
-        <h1 className="text-[clamp(2.5rem,5vw,56px)] leading-none font-extrabold">{title}</h1>
+    <main className="flex-1">
+      <Sky title={title} hint={hint} className="max-w-[640px] md:px-5 md:pb-52 xl:px-5" />
+      <div className="relative mx-auto -mt-12 w-full max-w-[640px] px-5 pb-24 md:-mt-32">
+        <div className={CARD}>{children}</div>
       </div>
-      <div className={CARD}>{children}</div>
     </main>
   );
 }
@@ -31,7 +31,7 @@ export function FormAlert({ message }: { message: string | null }) {
   return (
     <p
       role="alert"
-      className="rounded-field border border-danger p-3 text-sm font-semibold text-danger"
+      className="rounded-field border border-danger bg-sheet p-3 text-sm font-semibold text-danger"
     >
       {message}
     </p>

@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useRef } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
-import { BUTTON_PRIMARY, SIZE_LG } from '@/components/ui';
+import { BUTTON_PRIMARY, CARD, HEADING, SIZE_LG } from '@/components/ui';
 import { createAdministrator, type NewAdministrator } from '@/lib/admin-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 
@@ -38,14 +38,13 @@ export function CreateAdministratorForm() {
       onSubmit={submit}
       noValidate
       aria-labelledby="create-admin-title"
-      className="flex flex-col gap-5 rounded-card border border-line bg-white p-5 sm:p-6"
+      className={`${CARD} flex flex-col gap-5`}
     >
       <div>
-        <p className="text-[11px] leading-none font-bold text-navy-soft">ADMIN-ONLY ACTION</p>
-        <h2 id="create-admin-title" className="mt-4 text-[29px] leading-tight font-extrabold">
+        <h2 id="create-admin-title" className={HEADING}>
           Create an administrator
         </h2>
-        <p className="mt-2 text-sm text-navy-soft">
+        <p className="mt-2 text-sm text-ink-soft">
           This creates an account with the ADMIN role immediately.
         </p>
       </div>

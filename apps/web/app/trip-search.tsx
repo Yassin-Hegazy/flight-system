@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type MouseEvent as ClickEvent, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { AirportInput } from './search/airport-input';
+import { RAIL, RAIL_BUTTON, RAIL_CELL, RAIL_CONTROL, RAIL_LABEL, RailCell } from './search/field';
 
 type Trip = 'round' | 'oneway';
 type Party = { adults: number; children: number; infants: number };
@@ -15,14 +17,10 @@ const REQUIRED = [
   ['date', 'rail-date', 'Choose a departure date.'],
 ] as const;
 
-const CELL =
-  'relative flex min-h-[91px] flex-col justify-center gap-2 border-b border-mist/70 px-[18px] py-[15px] ' +
-  'last:border-b-0 focus-within:z-20 focus-within:shadow-[inset_0_0_0_3px_var(--color-pink)] ' +
-  'lg:min-w-0 lg:flex-1 lg:border-b-0 lg:border-r lg:last:border-r-0';
-const LABEL = 'text-[10px] leading-none font-bold text-navy-soft uppercase';
-const CONTROL =
-  'w-full min-w-0 bg-transparent text-base leading-[1.3] font-bold text-navy outline-none ' +
-  'placeholder:font-medium placeholder:text-navy-soft/70';
+const textOf = (data: FormData, name: string) => {
+  const value = data.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+};
 
 /**
  * The landing page's search rail. It only collects the trip and hands it to /search as query
@@ -30,6 +28,7 @@ const CONTROL =
  */
 export function TripSearch() {
   const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
   const [trip, setTrip] = useState<Trip>('round');
   const [party, setParty] = useState<Party>({ adults: 1, children: 0, infants: 0 });
   const [cabin, setCabin] = useState<Cabin>('ECONOMY');
@@ -48,10 +47,7 @@ export function TripSearch() {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = (name: string) => {
-      const value = data.get(name);
-      return typeof value === 'string' ? value.trim() : '';
-    };
+    const text = (name: string) => textOf(data, name);
 
     const missing = REQUIRED.filter(([name]) => !text(name));
     setErrors(Object.fromEntries(missing.map(([name, , message]) => [name, message])));
@@ -67,17 +63,33 @@ export function TripSearch() {
       date: text('date'),
     });
     if (trip === 'round' && text('returnDate')) next.set('returnDate', text('returnDate'));
+    go(next);
+  };
+
+  const go = (next: URLSearchParams) => {
     for (const [name, count] of Object.entries(party)) next.set(name, String(count));
     next.set('cabin', cabin);
     router.push(`/search?${next.toString()}`);
   };
 
+  /** The link opens the search with flexible dates on; what is already filled in goes along. */
+  const flexible = (event: ClickEvent) => {
+    if (!form.current || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const data = new FormData(form.current);
+    const next = new URLSearchParams({ dates: 'flexible' });
+    for (const name of ['origin', 'destination', 'date']) {
+      if (textOf(data, name)) next.set(name, textOf(data, name).toUpperCase());
+    }
+    go(next);
+  };
+
   return (
     <section id="search" aria-labelledby="search-title" className="relative scroll-mt-16">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <h2
           id="search-title"
-          className="font-story text-[clamp(2.5rem,5vw,72px)] leading-none font-semibold tracking-[-0.02em] text-navy"
+          className="font-story text-[clamp(2.5rem,5vw,72px)] leading-none font-semibold tracking-[-0.02em]"
         >
           Where to next?
         </h2>
@@ -85,18 +97,14 @@ export function TripSearch() {
       </div>
 
       <form
+        ref={form}
         noValidate
         onSubmit={submit}
         aria-label="Find a flight"
-        className="mt-7 flex flex-col gap-[13px] lg:flex-row"
+        className={cn(RAIL, 'mt-8')}
       >
-        <div className="flex flex-col rounded-field bg-teal shadow-[0_14px_40px_-18px_rgb(70_40_30/0.45)] lg:flex-1 lg:flex-row">
-          <Cell
-            id="rail-origin"
-            label="From"
-            error={errors.origin}
-            className="rounded-t-[14px] lg:rounded-l-[14px] lg:rounded-tr-none"
-          >
+        <div className="flex flex-col lg:flex-1 lg:flex-row">
+          <RailCell id="rail-origin" label="From" error={errors.origin}>
             {(control) => (
               <>
                 <AirportInput
@@ -104,13 +112,13 @@ export function TripSearch() {
                   {...control}
                   name="origin"
                   defaultValue={route.origin}
-                  className={`${CONTROL} uppercase placeholder:normal-case`}
+                  className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
                 />
                 <button
                   type="button"
                   onClick={swap}
                   aria-label="Swap origin and destination"
-                  className="absolute right-4 bottom-[-18px] z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-navy text-[19px] leading-none font-extrabold text-white transition-transform hover:rotate-180 focus-visible:outline-pink lg:top-1/2 lg:right-[-18px] lg:bottom-auto lg:-translate-y-1/2"
+                  className="absolute right-4 bottom-[-18px] z-30 grid size-9 cursor-pointer place-items-center rounded-full border border-input bg-sheet text-[17px] leading-none font-bold transition-colors hover:border-ink lg:top-1/2 lg:right-[-18px] lg:bottom-auto lg:-translate-y-1/2"
                 >
                   <span aria-hidden="true" className="rotate-90 lg:rotate-0">
                     ↔
@@ -118,85 +126,63 @@ export function TripSearch() {
                 </button>
               </>
             )}
-          </Cell>
-          <Cell id="rail-destination" label="To" error={errors.destination}>
+          </RailCell>
+          <RailCell
+            id="rail-destination"
+            label="To"
+            error={errors.destination}
+            // Clear of the swap button.
+            className="lg:pl-7"
+          >
             {(control) => (
               <AirportInput
                 key={route.swaps}
                 {...control}
                 name="destination"
                 defaultValue={route.destination}
-                className={`${CONTROL} uppercase placeholder:normal-case`}
+                className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
               />
             )}
-          </Cell>
-          <Cell id="rail-date" label="Depart" error={errors.date}>
-            {(control) => <input {...control} name="date" type="date" className={CONTROL} />}
-          </Cell>
+          </RailCell>
+          <RailCell id="rail-date" label="Depart" error={errors.date}>
+            {(control) => <input {...control} name="date" type="date" className={RAIL_CONTROL} />}
+          </RailCell>
           {trip === 'round' ? (
-            <Cell id="rail-return" label="Return">
+            <RailCell id="rail-return" label="Return">
               {(control) => (
-                <input {...control} name="returnDate" type="date" className={CONTROL} />
+                <input {...control} name="returnDate" type="date" className={RAIL_CONTROL} />
               )}
-            </Cell>
+            </RailCell>
           ) : (
-            <div className={CELL}>
-              <span className={LABEL}>Return</span>
+            <div className={RAIL_CELL}>
+              <span className={RAIL_LABEL}>Return</span>
               <button
                 type="button"
                 onClick={() => setTrip('round')}
-                className={`${CONTROL} cursor-pointer text-left text-navy-soft`}
+                className={`${RAIL_CONTROL} cursor-pointer text-left underline-offset-4 hover:underline`}
               >
-                + Add return
+                Add a return
               </button>
             </div>
           )}
           <Travelers party={party} cabin={cabin} onParty={setParty} onCabin={setCabin} />
         </div>
 
-        <button
-          type="submit"
-          className="flex h-16 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-field bg-pink px-6 text-[18px] leading-tight font-extrabold text-white transition-[filter] hover:brightness-105 focus-visible:outline-teal lg:h-[91px] lg:w-[192px]"
-        >
-          <span className="lg:max-w-[5.5em] lg:text-center">Search flights</span>
-          <span aria-hidden="true">↗</span>
+        <button type="submit" className={RAIL_BUTTON}>
+          Search flights
         </button>
       </form>
+      <p className="mt-6 text-base font-medium text-ink-soft">
+        Not sure of the day?{' '}
+        <Link
+          href="/search?dates=flexible"
+          onClick={flexible}
+          className="font-bold text-ink underline decoration-scarf decoration-2 underline-offset-4 hover:text-scarf-deep"
+        >
+          Search flights with flexible dates
+        </Link>
+      </p>
     </section>
-  );
-}
-
-interface CellProps {
-  id: string;
-  label: string;
-  error?: string;
-  className?: string;
-  children: (control: {
-    id: string;
-    'aria-invalid'?: true;
-    'aria-describedby'?: string;
-  }) => ReactNode;
-}
-
-/** One cell of the rail: a small label over its control, with the error right under it. */
-function Cell({ id, label, error, className, children }: CellProps) {
-  const errorId = `${id}-error`;
-  return (
-    <div className={cn(CELL, className)}>
-      <label htmlFor={id} className={LABEL}>
-        {label}
-      </label>
-      {children({
-        id,
-        'aria-invalid': error ? true : undefined,
-        'aria-describedby': error ? errorId : undefined,
-      })}
-      {error && (
-        <p id={errorId} className="text-xs leading-tight font-semibold text-danger">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -206,7 +192,11 @@ function TripToggle({ value, onChange }: { value: Trip; onChange: (trip: Trip) =
     { value: 'oneway', label: 'One way' },
   ];
   return (
-    <div role="radiogroup" aria-label="Trip type" className="flex items-center gap-2 lg:mt-[13px]">
+    <div
+      role="radiogroup"
+      aria-label="Trip type"
+      className="flex items-center gap-1 self-start rounded-full border border-line bg-sheet p-1 lg:self-auto"
+    >
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -226,8 +216,8 @@ function TripToggle({ value, onChange }: { value: Trip; onChange: (trip: Trip) =
                 ?.focus();
             }}
             className={cn(
-              'h-[34px] cursor-pointer rounded-full px-[15px] text-[13px] leading-none font-bold transition-colors focus-visible:outline-teal',
-              selected ? 'bg-navy text-white' : 'text-navy-soft hover:text-navy',
+              'h-10 cursor-pointer rounded-full px-5 text-[15px] leading-none font-semibold transition-colors',
+              selected ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink',
             )}
           >
             {option.label}
@@ -281,11 +271,11 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
   }, [open]);
 
   const stepper =
-    'grid size-10 cursor-pointer place-items-center rounded-full bg-navy text-xl leading-none font-bold text-teal disabled:cursor-not-allowed disabled:opacity-30';
+    'grid size-10 cursor-pointer place-items-center rounded-full border border-input text-xl leading-none font-bold hover:border-ink disabled:cursor-not-allowed disabled:opacity-30';
 
   return (
-    <div ref={cell} className={cn(CELL, 'rounded-b-[14px] lg:rounded-r-[14px] lg:rounded-bl-none')}>
-      <span id="rail-travelers-label" className={LABEL}>
+    <div ref={cell} className={RAIL_CELL}>
+      <span id="rail-travelers-label" className={RAIL_LABEL}>
         Travelers
       </span>
       <button
@@ -295,7 +285,7 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
         aria-controls="rail-travelers-panel"
         aria-labelledby="rail-travelers-label rail-travelers-value"
         onClick={() => setOpen((value) => !value)}
-        className={`${CONTROL} cursor-pointer truncate text-left`}
+        className={`${RAIL_CONTROL} cursor-pointer truncate text-left`}
       >
         <span id="rail-travelers-value">
           {total} · {cabin === 'ECONOMY' ? 'Economy' : 'Business'}
@@ -306,13 +296,13 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
           id="rail-travelers-panel"
           role="group"
           aria-label="Travelers and cabin"
-          className="absolute top-full right-0 left-0 z-40 mt-2 flex flex-col gap-4 rounded-card bg-ice p-5 shadow-[0_24px_60px_-20px_rgb(7_45_80/0.6)] lg:left-auto lg:w-[300px]"
+          className="absolute top-full right-0 left-0 z-40 mt-2 flex flex-col gap-4 rounded-card border border-line bg-sheet p-5 shadow-float lg:left-auto lg:w-[300px]"
         >
           {PARTY_ROWS.map(({ key, label, plural, hint, min }) => (
             <div key={key} className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-navy">{label}</p>
-                <p className="text-xs font-medium text-navy-soft">{hint}</p>
+                <p className="text-sm font-bold text-ink">{label}</p>
+                <p className="text-xs font-medium text-ink-soft">{hint}</p>
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -324,7 +314,7 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
                 >
                   −
                 </button>
-                <span aria-live="polite" className="w-4 text-center text-base font-bold text-navy">
+                <span aria-live="polite" className="w-4 text-center text-base font-bold text-ink">
                   {party[key]}
                 </span>
                 <button
@@ -340,14 +330,14 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
             </div>
           ))}
           <div className="flex flex-col gap-2">
-            <label htmlFor="rail-cabin" className="text-sm font-bold text-navy">
+            <label htmlFor="rail-cabin" className="text-sm font-bold text-ink">
               Cabin
             </label>
             <select
               id="rail-cabin"
               value={cabin}
               onChange={(event) => onCabin(event.target.value as Cabin)}
-              className="h-11 rounded-field border border-line bg-white px-3 text-sm font-semibold text-navy"
+              className="h-11 rounded-field border border-input bg-sheet px-3 text-sm font-semibold text-ink"
             >
               <option value="ECONOMY">Economy</option>
               <option value="BUSINESS">Business</option>

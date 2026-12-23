@@ -22,8 +22,8 @@ import {
   ADMIN_CARD,
   CardHeading,
   DANGER_BUTTON,
-  NAVY_BUTTON,
-  PINK_BUTTON,
+  INK_BUTTON,
+  MAIN_BUTTON,
   QUIET_BUTTON,
 } from '../../admin-parts';
 
@@ -77,7 +77,7 @@ export function CabinForm({
 
   return (
     <section aria-label={`${label} cabin`} className={ADMIN_CARD}>
-      <CardHeading kicker="Seats and fare" title={`${label} cabin`} />
+      <CardHeading title={`${label} cabin`} />
       <form onSubmit={saveSeats} noValidate className="flex flex-wrap items-end gap-3">
         <Field
           id={`${id}-seats`}
@@ -97,7 +97,7 @@ export function CabinForm({
             />
           )}
         </Field>
-        <button type="submit" disabled={seats.isPending} className={NAVY_BUTTON}>
+        <button type="submit" disabled={seats.isPending} className={INK_BUTTON}>
           Save seats
         </button>
       </form>
@@ -124,7 +124,7 @@ export function CabinForm({
             />
           )}
         </Field>
-        <button type="submit" disabled={price.isPending} className={NAVY_BUTTON}>
+        <button type="submit" disabled={price.isPending} className={INK_BUTTON}>
           Save fare
         </button>
       </form>
@@ -165,8 +165,8 @@ export function StatusForm({ flight }: { flight: Flight }) {
       aria-labelledby="status-title"
       className={ADMIN_CARD}
     >
-      <CardHeading kicker="Operations" title="Change the status" id="status-title" />
-      <p className="-mt-2 text-sm text-navy-soft">
+      <CardHeading title="Change the status" id="status-title" />
+      <p className="-mt-2 text-sm text-ink-soft">
         Now {STATUS_LABEL[flight.status].toLowerCase()}. A delay tells every traveler on board.
       </p>
       <Field id="next-status" label="New status" error={errors.status}>
@@ -200,7 +200,7 @@ export function StatusForm({ flight }: { flight: Flight }) {
         }
       />
       <div>
-        <button type="submit" disabled={update.isPending} className={PINK_BUTTON}>
+        <button type="submit" disabled={update.isPending} className={MAIN_BUTTON}>
           Update status
         </button>
       </div>
@@ -232,7 +232,7 @@ export function CancelForm({ flight }: { flight: Flight }) {
       aria-labelledby="cancel-title"
       className="flex flex-col gap-5 rounded-card bg-blush p-5 sm:p-6"
     >
-      <CardHeading kicker="Cannot be undone" title="Cancel the flight" id="cancel-title" />
+      <CardHeading title="Cancel the flight" id="cancel-title" />
       <p className="-mt-2 text-sm">
         Every booking on it is cancelled and refunded, and travelers are told why.
       </p>
