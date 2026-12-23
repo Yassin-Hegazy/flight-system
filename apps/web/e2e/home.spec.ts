@@ -127,124 +127,148 @@ test('US-FS-06-T16 typing in From on the landing page offers matching airports',
   await expect(page.locator('#rail-origin-options option[value="CAI"]')).toBeAttached();
 });
 
-test('NFR-COMP-01-T04 the Destinations link leads to the picture book', async ({ page }) => {
+/** The places of the walk: the pins in the picture, and the same places as buttons. */
+const places = (page: Page) => page.getByRole('region', { name: 'Where aeron flies' });
+/** Ready means the walk is drawn, or its still pictures are shown where it cannot be. */
+const walkReady = (page: Page) =>
+  expect(places(page)).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+const place = (page: Page, name: string) => places(page).getByRole('button', { name, exact: true });
+const PLACES = [
+  'Giza, Egypt',
+  'Rome, Italy',
+  'Paris, France',
+  'Beijing, China',
+  'Tokyo, Japan',
+  'Los Angeles, USA',
+  'London, England',
+  'Pisa, Italy',
+  'Agra, India',
+  'Dubai, UAE',
+  'New York, USA',
+  'San Francisco, USA',
+  'Sydney, Australia',
+];
+
+test('NFR-COMP-01-T04 the Destinations link leads to the view over every place', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await walkReady(page);
   const link = page
     .getByRole('navigation', { name: 'Primary' })
     .getByRole('link', { name: 'Destinations' });
   await expect(link).toHaveAttribute('href', '/#destinations');
+  await link.click();
+
+  await expect(page.getByRole('heading', { name: 'Look how far you went.' })).toBeVisible();
   await expect(
-    page.locator('#destinations').getByRole('region', { name: 'Where aeron flies' }),
+    places(page)
+      .getByRole('link', { name: 'See flights to Paris, France: Eiffel Tower' })
+      .getByText('Eiffel Tower'),
   ).toBeVisible();
 });
 
-const book = (page: Page) => page.getByRole('region', { name: 'Where aeron flies' });
-/** The cards only respond once the page has hydrated. */
-const bookReady = (page: Page) => expect(book(page)).toHaveAttribute('data-ready', 'true');
-const DESTINATIONS = [
-  'Tokyo, Japan',
-  'Paris, France',
-  'Cairo, Egypt',
-  'Rome, Italy',
-  'Beijing, China',
-  'Los Angeles, USA',
-];
-
-test('US-FS-01-T23 the hero is a picture book of six destinations with one at the front', async ({
+test('US-FS-01-T23 the walk offers thirteen places, starting at home, with one chosen', async ({
   page,
 }) => {
-  await bookReady(page);
-  const cards = book(page).getByRole('button', { name: /, / });
-  await expect(cards).toHaveCount(6);
-  for (const name of DESTINATIONS) {
-    await expect(book(page).getByRole('button', { name, exact: true })).toBeAttached();
-  }
-  await expect(book(page).locator('[aria-current="true"]')).toHaveCount(1);
-  await expect(book(page).getByRole('button', { name: 'Tokyo, Japan' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await expect(book(page).getByRole('status')).toHaveText('Now showing Tokyo, Japan');
+  await walkReady(page);
+  await expect(places(page).getByRole('button', { name: /, / })).toHaveCount(PLACES.length);
+  for (const name of PLACES) await expect(place(page, name)).toBeAttached();
+  await expect(places(page).locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(place(page, 'Giza, Egypt')).toHaveAttribute('aria-current', 'true');
+  await expect(places(page).getByRole('status')).toHaveText('Now showing Giza, Egypt');
 });
 
-test('US-FS-01-T24 choosing a card swings it to the front and opens its flights from there', async ({
+test('US-FS-01-T24 choosing a place shows it from the top and opens its flights from there', async ({
   page,
 }) => {
-  await bookReady(page);
-  await book(page).getByRole('button', { name: 'Paris, France' }).click();
+  await walkReady(page);
+  await place(page, 'Giza, Egypt').focus();
+  await expect(place(page, 'Paris, France')).toBeInViewport();
+  await place(page, 'Paris, France').click();
 
-  await expect(book(page).getByRole('button', { name: 'Paris, France' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await expect(book(page).getByRole('status')).toHaveText('Now showing Paris, France');
-  const link = book(page).getByRole('link', { name: 'See flights to Paris' });
+  await expect(place(page, 'Paris, France')).toHaveAttribute('aria-current', 'true');
+  await expect(places(page).getByRole('status')).toHaveText('Now showing Paris, France');
+  await expect(page.getByRole('heading', { name: 'Look how far you went.' })).toBeVisible();
+  const link = places(page).getByRole('link', { name: 'See flights to Paris', exact: true });
   await expect(link).toHaveAttribute('href', '/search?origin=CAI&destination=CDG');
   await link.click();
   await expect(page).toHaveURL(/\/search\?origin=CAI&destination=CDG$/);
 });
 
-test('US-FS-01-T25 a small plane flies across while the cards swing, then lands out of sight', async ({
-  page,
-}) => {
-  await bookReady(page);
-  const plane = book(page).getByTestId('book-plane');
-  await expect(plane).toHaveAttribute('data-flying', 'false');
-  await book(page).getByRole('button', { name: 'Next destination' }).click();
+test('US-FS-01-T25 the walk ends in the sky with the words and a way to book', async ({ page }) => {
+  await walkReady(page);
+  await page.evaluate(() => {
+    const walk = document.querySelector<HTMLElement>('[data-state]');
+    if (walk) window.scrollTo({ top: walk.offsetHeight - window.innerHeight, behavior: 'instant' });
+  });
 
-  await expect(plane).toHaveAttribute('data-flying', 'true');
-  await expect(plane).toHaveAttribute('data-flying', 'false', { timeout: 4000 });
-  await expect(book(page).getByRole('button', { name: 'Paris, France' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  await expect(page.getByRole('heading', { name: 'Aeron. Make dreams come true.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Book a ticket', exact: true }).click();
+  await expect(rail(page)).toBeInViewport();
 });
 
-test('US-FS-01-T26 with reduced motion the front card changes at once and no plane flies', async ({
-  page,
-}) => {
+test('US-FS-01-T26 with reduced motion a chosen place is there at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await bookReady(page);
-  const plane = book(page).getByTestId('book-plane');
-  await book(page).getByRole('button', { name: 'Los Angeles, USA' }).click();
+  await walkReady(page);
+  await place(page, 'Giza, Egypt').focus();
+  await place(page, 'Los Angeles, USA').click();
 
-  await expect(book(page).getByRole('button', { name: 'Los Angeles, USA' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await expect(plane).toHaveAttribute('data-flying', 'false');
+  await expect(place(page, 'Los Angeles, USA')).toHaveAttribute('aria-current', 'true');
+  const first = await page.evaluate(() => window.scrollY);
+  expect(first).toBeGreaterThan(0);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.scrollY)).toBe(first);
 });
 
-test('US-FS-01-T27 the picture book works from the keyboard', async ({ page }) => {
-  await bookReady(page);
-  await book(page).getByRole('button', { name: 'Tokyo, Japan' }).focus();
+test('US-FS-01-T27 the places can be chosen from the keyboard', async ({ page }) => {
+  await walkReady(page);
+  await place(page, 'Giza, Egypt').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(book(page).getByRole('button', { name: 'Paris, France' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await expect(book(page).getByRole('button', { name: 'Paris, France' })).toBeFocused();
+  await expect(place(page, 'Rome, Italy')).toHaveAttribute('aria-current', 'true');
+  await expect(place(page, 'Rome, Italy')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  await expect(book(page).getByRole('button', { name: 'Los Angeles, USA' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await book(page).getByRole('button', { name: 'Previous destination' }).click();
-  await expect(book(page).getByRole('button', { name: 'Beijing, China' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  await expect(place(page, 'Sydney, Australia')).toHaveAttribute('aria-current', 'true');
+  await places(page).getByRole('button', { name: 'Previous destination' }).click();
+  await expect(place(page, 'San Francisco, USA')).toHaveAttribute('aria-current', 'true');
+  await places(page).getByRole('button', { name: 'Next destination' }).click();
+  await expect(place(page, 'Sydney, Australia')).toHaveAttribute('aria-current', 'true');
 });
 
-test('US-FS-01-T28 a destination with no direct flight from Cairo fills in only where to', async ({
+test('US-FS-01-T28 a place with no direct flight from Cairo fills in only where to', async ({
   page,
 }) => {
-  await expect(book(page).getByRole('link', { name: 'See flights to Tokyo' })).toHaveAttribute(
-    'href',
-    '/search?destination=HND',
-  );
+  await walkReady(page);
+  await place(page, 'Giza, Egypt').focus();
+  await place(page, 'Tokyo, Japan').click();
+  await expect(
+    places(page).getByRole('link', { name: 'See flights to Tokyo', exact: true }),
+  ).toHaveAttribute('href', '/search?destination=HND');
+});
+
+test('US-FS-01-T29 the search is one press away from the first screen', async ({ page }) => {
+  await page.getByRole('link', { name: 'Skip to search' }).click();
+  await expect(rail(page)).toBeInViewport();
+});
+
+test('NFR-COMP-01-T09 where 3D cannot be drawn the walk is told in still pictures', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.reload();
+  await walkReady(page);
+  await expect(page.locator('[data-state="still"] img')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await place(page, 'Giza, Egypt').focus();
+  await place(page, 'Rome, Italy').click();
+  await expect(
+    places(page).getByRole('link', { name: 'See flights to Rome, Italy: Colosseum' }),
+  ).toBeVisible();
 });
 
 test('NFR-USAB-01-T04 the landing page has no detectable accessibility violations', async ({
