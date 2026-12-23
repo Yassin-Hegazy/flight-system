@@ -197,6 +197,13 @@ async function fillAndSearch(page: Page, from: string, to: string) {
   await page.getByRole('button', { name: 'Search flights' }).click();
 }
 
+/** On a phone the filters wait behind a button, so the flights come first. */
+async function openFilters(page: Page) {
+  const show = page.getByRole('button', { name: 'Show filters' });
+  await expect(page.getByRole('form', { name: 'Refine your search' })).toBeVisible();
+  if (await show.isVisible()) await show.click();
+}
+
 /** The flight numbers in the order the page shows them. */
 const resultOrder = (page: Page) =>
   page
@@ -280,6 +287,7 @@ test('US-FS-03-T11 filters that match nothing say so and offer to clear them', a
   await page.goto('/search');
   await fillAndSearch(page, 'CAI', 'LHR');
   await expect(page.getByTestId('search-result')).toHaveCount(3);
+  await openFilters(page);
   await page.getByLabel('Maximum total price (EGP)').fill('10');
   await page.getByRole('button', { name: 'Apply filters' }).click();
 
@@ -301,6 +309,7 @@ test('US-FS-03-T20 the sidebar sends the price limit, departure window and airli
   await page.goto('/search');
   await fillAndSearch(page, 'CAI', 'LHR');
   const filters = page.getByRole('form', { name: 'Refine your search' });
+  await openFilters(page);
   await expect(filters.getByRole('checkbox', { name: 'EgyptAir (MS)' })).toBeVisible();
   await expect(filters.getByRole('checkbox', { name: 'British Airways (BA)' })).toBeVisible();
 
@@ -315,6 +324,7 @@ test('US-FS-03-T20 the sidebar sends the price limit, departure window and airli
   expect(asked.at(-1)?.get('departFrom')).toBe('08:00');
   expect(asked.at(-1)?.get('departTo')).toBe('14:00');
   // The chosen airline stays offered even when the filtered answer has no flights.
+  await openFilters(page);
   await expect(filters.getByRole('checkbox', { name: /\(MS\)/ })).toBeChecked();
 });
 
@@ -337,6 +347,73 @@ test('NFR-COMP-01-T03 the home page links to the search page', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Search flights' })).toBeVisible();
 });
 
+test('US-FS-07-T11 the flexible dates link opens the search with flexible dates on, and keeps the route', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const rail = page.getByRole('form', { name: 'Find a flight' });
+  await rail.getByLabel('From').fill('CAI');
+  await rail.getByLabel('To', { exact: true }).fill('LHR');
+  await page.getByRole('link', { name: 'Search flights with flexible dates' }).click();
+
+  await expect(page).toHaveURL(/\/search\?dates=flexible/);
+  const form = page.getByRole('form', { name: 'Search flights' });
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('LHR');
+  await form.getByLabel('From date').fill('2026-12-10');
+  await form.getByLabel('To date (max 7 days)').fill('2026-12-11');
+  await form.getByRole('button', { name: 'Search flights' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Best fares by date' })).toBeVisible();
+  // Only the page itself knows that word; the API would reject it.
+  expect(new URL(page.url()).searchParams.has('dates')).toBe(false);
+});
+
+test('US-FS-07-T12 a day without flights offers the days around it', async ({ page }) => {
+  await page.route('**/api/search/flights?**', (route) =>
+    route.fulfill({
+      json: {
+        items: [],
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        hasNext: false,
+        sort: 'PRICE',
+        filters: {},
+      },
+    }),
+  );
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  await expect(page.getByText('No flights on this day')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Look at the days around it' }).click();
+  const form = page.getByRole('form', { name: 'Search flights' });
+  await expect(form.getByLabel('From date')).toHaveValue('2026-12-10');
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('LHR');
+});
+
+test('US-FS-01-T31 before a search, a few painted places to start from fill in the form', async ({
+  page,
+}) => {
+  await page.goto('/search');
+  const places = page.getByRole('region', { name: 'Or start from a place' });
+  await expect(places.getByRole('listitem')).toHaveCount(4);
+  await expect(places.getByRole('link', { name: 'All thirteen places' })).toHaveAttribute(
+    'href',
+    '/destinations',
+  );
+
+  await places.getByRole('link', { name: /See flights to Paris/ }).click();
+  const form = page.getByRole('form', { name: 'Search flights' });
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('CDG');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  await expect(page.getByTestId('search-result').first()).toBeVisible();
+  await expect(places).toBeHidden();
+});
+
 test('US-FS-07-T10 flexible dates show the best flight on each day, and empty days say so', async ({
   page,
 }) => {
@@ -357,6 +434,55 @@ test('US-FS-07-T10 flexible dates show the best flight on each day, and empty da
   await expect(page.getByText('No flights on this day.')).toBeVisible();
 });
 
+test('US-FS-03-T21 a filter the API rejects is explained beside its field, ready to correct', async ({
+  page,
+}) => {
+  const message = 'maxTotal must be a whole number of minor units.';
+  await page.route('**/api/search/flights?**', (route) =>
+    route.request().url().includes('maxTotal=')
+      ? route.fulfill({
+          status: 400,
+          json: {
+            code: 'VALIDATION_ERROR',
+            message,
+            fieldErrors: { maxTotal: message },
+            requestId: 'e2e',
+          },
+        })
+      : answerSearch(route),
+  );
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  await openFilters(page);
+  await page.getByLabel('Maximum total price (EGP)').fill('cheap');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+
+  await expect(page.getByLabel('Maximum total price (EGP)')).toHaveAccessibleDescription(
+    new RegExp(message),
+  );
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByTestId('search-result')).toHaveCount(3);
+});
+
+test('US-FS-03-T22 on a phone the flights come first and the filters open on request', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/search');
+  await fillAndSearch(page, 'CAI', 'LHR');
+  const price = page.getByLabel('Maximum total price (EGP)');
+  await expect(page.getByTestId('search-result')).toHaveCount(3);
+  await expect(price).toBeHidden();
+
+  await page.getByRole('button', { name: 'Show filters' }).click();
+  await price.fill('10');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  // Applying closes them again, and the button says how many are on.
+  await expect(page.getByText('No flights match these filters')).toBeVisible();
+  await expect(price).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Show filters' })).toContainText('1 on');
+});
+
 test('US-FS-08-T15 the sidebar can include one-stop connections, shown with their legs and layover', async ({
   page,
 }) => {
@@ -365,6 +491,7 @@ test('US-FS-08-T15 the sidebar can include one-stop connections, shown with thei
   await expect(page.getByTestId('search-result')).toHaveCount(3);
 
   const filters = page.getByRole('form', { name: 'Refine your search' });
+  await openFilters(page);
   await filters.getByRole('checkbox', { name: 'Include one-stop connections' }).check();
   await filters.getByRole('button', { name: 'Apply filters' }).click();
 

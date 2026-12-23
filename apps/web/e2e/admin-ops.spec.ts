@@ -189,6 +189,8 @@ async function stubOps(page: Page) {
     );
     return route.fulfill({ json: page20(matches, query) });
   };
+  const oneAirport: Handler = (route, _call, [, code]) =>
+    route.fulfill({ json: airports.find((item) => item.code === code) });
   const saveAirport: Handler = (route, { body }, [, code]) => {
     const saved = { code, ...(body as object) } as (typeof airports)[number];
     const index = airports.findIndex((item) => item.code === code);
@@ -254,6 +256,7 @@ async function stubOps(page: Page) {
     ['PUT', /^\/admin\/flights\/([^/]+)\/capacity\/(\w+)$/, capacity],
     ['PUT', /^\/admin\/flights\/([^/]+)\/fares\/(\w+)$/, fare],
     ['GET', /^\/admin\/airports$/, listAirports],
+    ['GET', /^\/admin\/airports\/([A-Z]{3})$/, oneAirport],
     ['PUT', /^\/admin\/airports\/([A-Z]{3})$/, saveAirport],
     ['DELETE', /^\/admin\/airports\/([A-Z]{3})$/, deleteAirport],
     ['GET', /^\/admin\/audit$/, auditPage],
@@ -552,6 +555,20 @@ test('US-AD-06-T20 airports are listed, searched, added, edited, and a used one 
   await expect(rows).toHaveCount(5);
 });
 
+test('US-AD-06-T21 editing an airport starts from what is saved now, not from the list on screen', async ({
+  page,
+}) => {
+  const { calls, airports } = await stubOps(page);
+  await page.goto('/admin/airports');
+  await expect(page.getByRole('table', { name: 'Airports' }).getByRole('row')).toHaveCount(4);
+  // Another administrator renames it while this list is open.
+  airports[1] = { ...airports[1], name: 'Dubai International Airport' };
+
+  await page.getByRole('button', { name: 'Edit DXB' }).click();
+  await expect(page.getByLabel('Airport name')).toHaveValue('Dubai International Airport');
+  expect(calls.at(-1)).toMatchObject({ method: 'GET', path: '/admin/airports/DXB' });
+});
+
 test('US-AD-07-T20 the audit trail shows who changed what, page by page, and filters by flight', async ({
   page,
 }) => {
@@ -592,6 +609,21 @@ test('US-AD-05-T23 the dashboard counts today’s departures and shows what is n
   await expect(page.getByRole('list', { name: 'Recent changes' })).toContainText(
     'Update flight status',
   );
+});
+
+test('US-AD-05-T25 the dashboard says whether the service and its database answer', async ({
+  page,
+}) => {
+  await stubOps(page);
+  let database = 'connected';
+  await page.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok', database } }));
+  await page.goto('/admin');
+  const health = page.getByTestId('service-health');
+  await expect(health).toHaveText('The service and its database are answering.');
+
+  database = 'disconnected';
+  await page.reload();
+  await expect(health).toHaveText('The service is up, but its database is not answering.');
 });
 
 test('US-AD-05-T24 the admin sidebar links every admin screen', async ({ page }) => {

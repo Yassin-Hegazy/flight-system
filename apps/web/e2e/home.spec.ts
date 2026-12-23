@@ -149,16 +149,10 @@ const PLACES = [
   'Sydney, Australia',
 ];
 
-test('NFR-COMP-01-T04 the Destinations link leads to the view over every place', async ({
-  page,
-}) => {
+test('NFR-COMP-01-T04 the view from the top shows every place he has been', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await walkReady(page);
-  const link = page
-    .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'Destinations' });
-  await expect(link).toHaveAttribute('href', '/#destinations');
-  await link.click();
+  await page.locator('#destinations').evaluate((spot) => spot.scrollIntoView());
 
   await expect(page.getByRole('heading', { name: 'Look how far you went.' })).toBeVisible();
   await expect(
