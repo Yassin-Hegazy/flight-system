@@ -1,6 +1,6 @@
-# Art and models on the landing page
+# Art, models and fonts
 
-Everything the painted walk loads is in `apps/web/public/walk/`. The browser fetches nothing from other sites. Apart from the sources below, the pictures are project work: the places, hot-air balloons and planes are modelled in code, and the hill, path, lamps, clouds, scarf and the painting itself are made in `apps/web/components/walk/`.
+Everything the painted walk on the landing page loads is in `apps/web/public/walk/`. The paintings on the other pages are in `apps/web/public/paint/`. The browser fetches nothing from other sites. Apart from the sources below, the pictures are project work: the places, hot-air balloons and planes are modelled in code, and the hill, path, lamps, clouds, scarf and the painting itself are made in `apps/web/components/walk/`.
 
 | File                              | What it is                                                                 |
 | --------------------------------- | -------------------------------------------------------------------------- |
@@ -10,6 +10,20 @@ Everything the painted walk loads is in `apps/web/public/walk/`. The browser fet
 | `motto.json`                      | The closing words, as the strokes of a hand.                               |
 | `brushes.png`, `canvas.png`       | Brush marks and canvas weave, from the author's portfolio. Project work.   |
 | `clouds`, `boy`, `man`, … `.webp` | Stills of the walk, for browsers that cannot draw it. Project work.        |
+
+## The paintings on the other pages
+
+All project work, rendered from the walk itself: the same models, light and brushes, seen from other places.
+
+| File in `public/paint/`                        | What it is                                                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `night`, `late`, `dusk`, `valley` `.webp`      | The skies at the top of the pages.                                                                    |
+| `valley-night.webp`                            | The valley of the places at night, in the footer.                                                     |
+| `stars.webp`                                   | The sky on a night card.                                                                              |
+| `places/*.webp`                                | The thirteen places, one painting each.                                                               |
+| `edge`, `patch-1`, `patch-2`, `stroke` `.webp` | Brushstroke shapes: the edge of a sky, the outline of a picture, the red line under the current page. |
+
+One balloon behind the words was painted out of `valley` and `valley-night`.
 
 ## The traveler
 
@@ -26,9 +40,11 @@ He is a fictional person. His parts are from MakeHuman and its asset packs, all 
 
 ## Lettering
 
-| Source                                                         | Licence               | Used for                                                                                                                    |
-| -------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [Damion](https://github.com/google/fonts/tree/main/ofl/damion) | SIL Open Font License | The handwriting of the closing words, traced stroke by stroke. The r and the A are redrawn. The font itself is not shipped. |
-| [Fraunces](https://github.com/undercasetype/Fraunces)          | SIL Open Font License | The headlines of the landing page, served by `next/font`.                                                                   |
+| Source                                                         | Licence               | Used for                                                                                                                                                 |
+| -------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Damion](https://github.com/google/fonts/tree/main/ofl/damion) | SIL Open Font License | The handwriting of the closing words, traced stroke by stroke. The r and the A are redrawn. As a font, for the logo, the footer and the names of cities. |
+| [Fraunces](https://github.com/undercasetype/Fraunces)          | SIL Open Font License | Headings, times and prices, on every page.                                                                                                               |
+
+Both fonts, and [Inter](https://github.com/rsms/inter) (SIL Open Font License) for the text, are served by the site itself through `next/font`.
 
 The scene is drawn with [three.js](https://threejs.org) (MIT).
