@@ -70,7 +70,7 @@ export function TheWalk() {
     const aim: [number, number] = [0, 0];
 
     const progress = () =>
-      clamp(-box.getBoundingClientRect().top / (box.offsetHeight - window.innerHeight));
+      clamp(-box.getBoundingClientRect().top / (box.offsetHeight - surface.clientHeight));
     const fit = (to: Stage, at: number) => {
       const { ratio, share, smooth: soft } = LEVELS[at];
       to.spare(share, soft);
@@ -80,6 +80,15 @@ export function TheWalk() {
     };
     const resize = () => {
       if (stage) fit(stage, pace.level);
+    };
+    // The address bar of a phone comes and goes all the time. The scene keeps its size then, and
+    // setting it up again would only make the scrolling stutter.
+    const shape = () => [surface.clientWidth, surface.clientHeight, window.devicePixelRatio].join();
+    let was = shape();
+    const onResize = () => {
+      if (shape() === was) return;
+      was = shape();
+      resize();
     };
     const leave = () => {
       stage?.dispose();
@@ -130,7 +139,7 @@ export function TheWalk() {
     };
 
     frame = requestAnimationFrame(tick);
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', onResize);
     window.addEventListener('pointermove', onMove);
     const begin = async () => {
       await pageLoaded();
@@ -164,7 +173,7 @@ export function TheWalk() {
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onMove);
       leave();
       setState('loading');
@@ -186,9 +195,10 @@ export function TheWalk() {
       data-ready={state !== 'loading'}
       data-state={state}
       className="relative -mt-[89px] bg-[#0b1136] xl:-mt-[107px]"
-      style={{ height: `${LONG + 100}svh` }}
+      style={{ height: `calc(${LONG}svh + 100lvh)` }}
     >
-      <div className="sticky top-0 h-svh overflow-hidden">
+      {/* As high as a phone without its address bar. What is read or pressed moves with that bar. */}
+      <div className="sticky top-0 h-lvh overflow-hidden">
         <Stills at={picture} ahead={state === 'still'} />
         <canvas
           ref={canvas}
@@ -217,7 +227,7 @@ export function TheWalk() {
         </section>
         {state !== 'still' && motto}
 
-        <div className="pointer-events-none relative z-[1001] mx-auto h-full max-w-[1440px]">
+        <div className="pointer-events-none relative z-[1001] mx-auto h-dvh max-w-[1440px] transition-[height] duration-300 motion-reduce:transition-none">
           <div
             className={cn(
               shown(0),
