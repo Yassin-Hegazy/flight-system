@@ -21,9 +21,19 @@ test('NFR-COMP-01-T18 the first picture of the walk comes with the page itself',
   expect(html).toMatch(/<img[^>]+src="\/walk\/clouds\.webp"/);
 });
 
+/** Gives the browser these traits, and notes on the page whether anybody asks it for 3D. */
+const pretend = (page: Page, traits: object) =>
+  page.addInitScript((given) => {
+    for (const [name, value] of Object.entries(given))
+      Object.defineProperty(navigator, name, { value, configurable: true });
+    HTMLCanvasElement.prototype.getContext = () => {
+      document.documentElement.dataset.asked = 'yes';
+      return null;
+    };
+  }, traits);
+
 for (const [who, traits] of [
-  ['saves data', { connection: { saveData: true } }],
-  ['has a slow connection', { connection: { effectiveType: '3g' } }],
+  ['has a very slow connection', { connection: { effectiveType: '2g' } }],
   ['has little memory', { deviceMemory: 2 }],
 ] as const)
   test(`NFR-COMP-01-T19 a phone that ${who} gets the pictures and none of the 3D`, async ({
@@ -33,20 +43,26 @@ for (const [who, traits] of [
     page.on('request', (request) => {
       if (/\/walk\/.*\.(bin|json|png)$/.test(request.url())) heavy.push(request.url());
     });
-    await page.addInitScript((given) => {
-      for (const [name, value] of Object.entries(given))
-        Object.defineProperty(navigator, name, { value, configurable: true });
-      // Nobody may so much as ask for 3D: that alone wakes the graphics card.
-      HTMLCanvasElement.prototype.getContext = () => {
-        document.documentElement.dataset.asked = 'yes';
-        return null;
-      };
-    }, traits);
+    await pretend(page, traits);
     await page.goto('/');
     await expect(walk(page)).toHaveAttribute('data-state', 'still');
     await expect(walk(page).locator('img').first()).toBeVisible();
+    // Nobody may so much as ask for 3D: that alone wakes the graphics card.
     await expect(page.locator('html')).not.toHaveAttribute('data-asked');
     expect(heavy).toEqual([]);
+  });
+
+// Browsers say "3g" of good mobile connections too, and saving data says nothing about the phone.
+for (const [who, connection] of [
+  ['is said to be on 3G', { effectiveType: '3g', saveData: false }],
+  ['saves data', { effectiveType: '4g', saveData: true }],
+] as const)
+  test(`NFR-COMP-01-T25 a fast phone that ${who} is still asked whether it can draw 3D`, async ({
+    page,
+  }) => {
+    await pretend(page, { connection, deviceMemory: 8 });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-asked', 'yes');
   });
 
 test('NFR-COMP-01-T20 an upright screen gets upright pictures, with all the words in the sky', async ({
@@ -101,6 +117,15 @@ test.describe('the pace of the walk', () => {
     expect(pace.level).toBeGreaterThan(0);
     expect(run(pace, 8, 30).at(-1)).toBe('stop');
     expect(pace.level).toBe(LEVELS.length - 1);
+  });
+
+  test('NFR-COMP-01-T26 a short hiccup never takes the 3D away, only staying slow does', () => {
+    const pace = new Pace(LEVELS.length - 1);
+    for (let i = 0; i < 10; i += 1) {
+      expect(run(pace, 12, 1.5)).toEqual([]);
+      expect(run(pace, 40, 3)).toEqual([]);
+    }
+    expect(run(pace, 12, 6)).toContain('stop');
   });
 
   test('NFR-COMP-01-T24 one long wait, as when the page was out of sight, does not count', () => {

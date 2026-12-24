@@ -3,7 +3,15 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { alongPath, momentAt, type Place, placeAt, PLACES } from '../components/walk/climb';
+import {
+  alongPath,
+  ease,
+  mix,
+  momentAt,
+  type Place,
+  placeAt,
+  PLACES,
+} from '../components/walk/climb';
 
 // Where the places of the walk stand, measured on their real shapes through the walk's own camera.
 
@@ -35,13 +43,22 @@ function readModels(): Record<string, Vector3[]> {
   );
 }
 
-/** The camera on a wide screen, as `setCamera` in stage.ts places it. */
-function cameraAt(story: number, aspect: number) {
+/**
+ * The camera on a wide screen, as `setCamera` in stage.ts places it. `aloft` runs from 1, above the
+ * clouds, to 0, down on the hill.
+ */
+function cameraAt(story: number, aspect: number, aloft: number) {
   const { climbed, eye, aim, view } = momentAt(story);
   const here = alongPath(climbed).at;
-  const camera = new PerspectiveCamera(view, aspect, 0.1, 2000);
+  const camera = new PerspectiveCamera(mix(view, 52, aloft), aspect, 0.1, 2000);
   camera.position.set(here[0] + eye[0], here[1] + eye[1], here[2] + eye[2]);
-  camera.lookAt(here[0] + aim[0], here[1] + aim[1], here[2] - aim[2]);
+  const look = new Vector3(here[0] + aim[0], here[1] + aim[1], here[2] - aim[2])
+    .sub(camera.position)
+    .normalize()
+    .lerp(new Vector3(0, -0.045, -1), ease(aloft, 0, 0.8));
+  camera.position.y += 47 * aloft;
+  camera.position.z += 84 * aloft ** 1.15;
+  camera.lookAt(look.add(camera.position));
   camera.updateMatrixWorld();
   return {
     climbed,
@@ -101,15 +118,25 @@ function gap(a: Point[], b: Point[]) {
 test('US-FS-01-T38 no place of the walk touches or covers another, at any moment', () => {
   const models = readModels();
   const touching = new Set<string>();
-  for (const wide of [1.6, 1.92])
+  const moments = [
+    // Down through the clouds, before the story starts.
+    ...[...Array(10).keys()].map((i) => ({ story: 0, aloft: 1 - ease(i / 10) })),
     // Between these the camera goes round to his face, with the places behind it.
-    for (const story of [...Array(77).keys()].map((i) => i / 100).concat(0.89, 0.92, 0.95, 1)) {
-      const camera = cameraAt(story, wide);
+    ...[...Array(77).keys()]
+      .map((i) => i / 100)
+      .concat(0.89, 0.92, 0.95, 1)
+      .map((story) => ({ story, aloft: 0 })),
+  ];
+  for (const wide of [1.6, 1.92])
+    for (const { story, aloft } of moments) {
+      const camera = cameraAt(story, wide, aloft);
       const seen = PLACES.map((place) => onScreen(place, models[place.name], camera, wide));
       seen.forEach((one, i) =>
         seen.slice(0, i).forEach((other, j) => {
           if (gap(one, other) < -0.002)
-            touching.add(`${PLACES[j].name} and ${PLACES[i].name} at ${story} of the story`);
+            touching.add(
+              `${PLACES[j].name} and ${PLACES[i].name} at ${story} of the story, ${aloft.toFixed(2)} aloft`,
+            );
         }),
       );
     }
