@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { POPOVER, TEXT_LINK } from '@/components/ui';
+import { formText } from '@/lib/api';
 import { AirportInput } from './airport-input';
 import {
   INPUT_CLASS,
@@ -12,6 +13,7 @@ import {
   RAIL_LABEL,
   RailCell,
 } from './field';
+import { useAirportCodes } from './use-airport-codes';
 
 /** The query parameters the form owns. Filters, sort and pages belong to the results. */
 const FORM_PARAMS = [
@@ -38,6 +40,10 @@ const RESET_PARAMS = [
   'inboundPage',
 ];
 const PARTY_FIELDS = ['adults', 'children', 'infants', 'cabin'];
+const NO_AIRPORT = {
+  origin: 'Choose where you are flying from.',
+  destination: 'Choose where you are flying to.',
+};
 
 interface SearchFormProps {
   params: URLSearchParams;
@@ -47,15 +53,16 @@ interface SearchFormProps {
 }
 
 /** Builds the next URL from the form. Empty fields are left out, so the API applies its defaults. */
-function nextParams(form: HTMLFormElement, current: URLSearchParams): URLSearchParams {
-  const data = new FormData(form);
+function nextParams(
+  data: FormData,
+  airports: Record<string, string>,
+  current: URLSearchParams,
+): URLSearchParams {
   const next = new URLSearchParams(current);
   for (const name of [...FORM_PARAMS, ...RESET_PARAMS, 'dates']) next.delete(name);
   for (const name of FORM_PARAMS) {
-    const value = data.get(name);
-    if (typeof value !== 'string' || value.trim() === '') continue;
-    const text = value.trim();
-    next.set(name, ['origin', 'destination'].includes(name) ? text.toUpperCase() : text);
+    const text = airports[name] ?? formText(data, name).trim();
+    if (text) next.set(name, text);
   }
   return next;
 }
@@ -71,38 +78,55 @@ export function SearchForm({ params, errors, pending, onSearch }: SearchFormProp
     params.has('dateFrom') || params.get('dates') === 'flexible',
   );
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const readAirports = useAirportCodes();
+  const [unclear, setUnclear] = useState<Record<string, string>>({});
+  const problems = { ...errors, ...unclear };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSearch(nextParams(event.currentTarget, params));
+    const data = new FormData(event.currentTarget);
+    const airports = await readAirports(data, NO_AIRPORT);
+    const missing = { ...airports.problems };
+    const day = flexible ? 'dateFrom' : 'date';
+    if (!formText(data, day)) missing[day] = 'Choose a departure date.';
+    setUnclear(missing);
+    const first = ['origin', 'destination', day].find((name) => missing[name]);
+    if (first) document.getElementById(first)?.focus();
+    else onSearch(nextParams(data, airports.codes, params));
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Search flights" className="flex flex-col gap-3">
+    <form
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      aria-label="Search flights"
+      className="flex flex-col gap-3"
+    >
       <div className={RAIL}>
         <div className="flex flex-col lg:flex-1 lg:flex-row">
-          <RailCell id="origin" label="From" error={errors.origin}>
+          <RailCell id="origin" label="From" error={problems.origin}>
             {(control) => (
               <AirportInput
                 {...control}
                 name="origin"
                 defaultValue={value('origin')}
-                className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+                className={RAIL_CONTROL}
               />
             )}
           </RailCell>
-          <RailCell id="destination" label="To" error={errors.destination}>
+          <RailCell id="destination" label="To" error={problems.destination}>
             {(control) => (
               <AirportInput
                 {...control}
                 name="destination"
                 defaultValue={value('destination')}
-                className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+                className={RAIL_CONTROL}
               />
             )}
           </RailCell>
           {flexible ? (
             <>
-              <RailCell id="dateFrom" label="From date" error={errors.dateFrom}>
+              <RailCell id="dateFrom" label="From date" error={problems.dateFrom}>
                 {(control) => (
                   <input
                     {...control}
@@ -127,7 +151,7 @@ export function SearchForm({ params, errors, pending, onSearch }: SearchFormProp
             </>
           ) : (
             <>
-              <RailCell id="date" label="Departure date" error={errors.date}>
+              <RailCell id="date" label="Departure date" error={problems.date}>
                 {(control) => (
                   <input
                     {...control}

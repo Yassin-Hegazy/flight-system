@@ -75,7 +75,8 @@ Every shape is a drawing in `public/sketch/`, stretched to fit by the utilities 
 | Between two parts               | `line-top`                     | A pencil line                                               |
 | Tick, choice, list, date, price | on the browser's own controls  | A pencil tick, a red dot, an arrow, a calendar, a balloon   |
 
-The calendar and the list that open from a field are the browser's own and cannot be drawn.
+The calendar and the list that open from a date or a choice are the browser's own and cannot be drawn.
+The airports under a From or To are ours: a `drawn-box`, with cream behind the one pointed at.
 
 ## 4. The pictures
 

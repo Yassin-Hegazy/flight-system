@@ -93,6 +93,7 @@ test('US-FL-03-T23 a text that fits several places, or none, is never guessed', 
   await to(page).fill('Pariss');
   await expect(page.getByText('No airport found for “Pariss”.')).toBeVisible();
   await search(page);
+  await expect(page.getByText('No airport found for “Pariss”.')).toBeHidden();
   await expect(to(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(to(page)).toHaveAccessibleDescription(
     'We cannot find “Pariss”. Check the spelling, or try a bigger city nearby.',
@@ -100,12 +101,20 @@ test('US-FL-03-T23 a text that fits several places, or none, is never guessed', 
   await expect(page).toHaveURL(/\/search$/);
 });
 
-test('US-FL-03-T24 an empty From or To says what is missing', async ({ page }) => {
+test('US-FL-03-T24 a search without a place or a day says what is missing', async ({ page }) => {
   await page.goto('/search');
   await search(page);
   await expect(from(page)).toHaveAccessibleDescription('Choose where you are flying from.');
   await expect(to(page)).toHaveAccessibleDescription('Choose where you are flying to.');
   await expect(from(page)).toBeFocused();
+
+  await from(page).fill('Cairo');
+  await to(page).fill('Paris');
+  await search(page);
+  const date = form(page).getByLabel('Departure date');
+  await expect(date).toHaveAccessibleDescription('Choose a departure date.');
+  await expect(date).toBeFocused();
+  await expect(from(page)).not.toHaveAttribute('aria-invalid');
 });
 
 test('NFR-USAB-01-T21 the list of airports works with the keyboard alone', async ({ page }) => {
@@ -139,7 +148,8 @@ test('NFR-USAB-01-T21 the list of airports works with the keyboard alone', async
 test('US-FL-03-T25 the destinations and status pages take a city too', async ({ page }) => {
   await page.goto('/destinations');
   const another = page.getByRole('form', { name: 'Another city' });
-  await another.getByLabel('City or airport').fill('Nairobi');
+  await another.getByLabel('City or airport').fill('nairo');
+  await options(page).first().click();
   await another.getByRole('button', { name: 'See flights' }).click();
   await expect(page).toHaveURL(/\/search\?destination=NBO$/);
   await expect(to(page)).toHaveValue('Nairobi (NBO)');
@@ -182,6 +192,32 @@ test('US-FL-03-T27 the open list stays inside the screen and has no accessibilit
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test('US-FL-03-T29 a city typed before the page is ready is kept and understood', async ({
+  page,
+}) => {
+  // The scripts wait until the city is typed, as on a slow phone.
+  let release = () => {};
+  const typed = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto('/destinations', { waitUntil: 'commit' });
+  const field = page.getByLabel('City or airport');
+  await field.focus();
+  await page.keyboard.type('nairobi');
+  release();
+  // React marks an element once it listens to it.
+  await expect
+    .poll(() =>
+      field.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__react'))),
+    )
+    .toBe(true);
+  await expect(field).toHaveValue('nairobi');
+  await page.keyboard.press('Tab');
+  await expect(field).toHaveValue('Nairobi (NBO)');
 });
 
 test('US-FL-03-T28 when the airports cannot be looked up, a code still works', async ({ page }) => {

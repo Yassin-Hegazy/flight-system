@@ -36,7 +36,7 @@ test('US-FS-06-T17 any other city can be searched from the destinations page', a
   await expect(page).toHaveURL(/\/destinations$/);
 
   await form.getByLabel('City or airport').fill('nbo');
-  await form.getByRole('button', { name: 'See flights' }).click();
+  await form.getByLabel('City or airport').press('Enter');
   await expect(page).toHaveURL(/\/search\?destination=NBO$/);
   const search = page.getByRole('form', { name: 'Search flights' });
   await expect(search.getByLabel('To', { exact: true })).toHaveValue('Nairobi (NBO)');

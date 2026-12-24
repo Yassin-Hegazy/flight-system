@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { AirportInput } from '@/app/search/airport-input';
 import { RAIL, RAIL_BUTTON, RAIL_CONTROL, RailCell } from '@/app/search/field';
+import { useAirportCodes } from '@/app/search/use-airport-codes';
 import { FormAlert } from '@/components/auth-card';
 import { BlankPage, PAGE, Stamp } from '@/components/page-parts';
 import { Sky } from '@/components/sky';
@@ -16,10 +17,9 @@ import { dayOf, timeOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const today = () => new Date().toLocaleDateString('en-CA');
-const MISSING = {
+const NO_AIRPORT = {
   origin: 'Type a city or an airport code.',
   destination: 'Type a city or an airport code.',
-  date: 'Choose a day.',
 };
 
 /**
@@ -71,25 +71,28 @@ interface Question {
 /** Which route and which day; the answer goes into the URL. */
 function StatusForm({ origin, destination, date }: Question) {
   const router = useRouter();
-  const [errors, setErrors] = useState<Partial<Question>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const readAirports = useAirportCodes();
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = (name: string) => formText(data, name).trim().toUpperCase();
-    const empty = Object.entries(MISSING).filter(([name]) => !text(name));
-    setErrors(Object.fromEntries(empty));
-    if (empty.length) return;
-    const next = new URLSearchParams({
-      origin: text('origin'),
-      destination: text('destination'),
-      date: text('date'),
-    });
+    const { codes, problems } = await readAirports(data, NO_AIRPORT);
+    const day = formText(data, 'date');
+    if (!day) problems.date = 'Choose a day.';
+    setErrors(problems);
+    if (Object.keys(problems).length) return;
+    const next = new URLSearchParams({ ...codes, date: day });
     router.push(`/status?${next.toString()}`, { scroll: false });
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Flight status" className={RAIL}>
+    <form
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      aria-label="Flight status"
+      className={RAIL}
+    >
       <div className="flex flex-col lg:flex-1 lg:flex-row">
         <RailCell id="status-origin" label="From" error={errors.origin}>
           {(control) => (
@@ -97,7 +100,7 @@ function StatusForm({ origin, destination, date }: Question) {
               {...control}
               name="origin"
               defaultValue={origin}
-              className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+              className={RAIL_CONTROL}
             />
           )}
         </RailCell>
@@ -107,7 +110,7 @@ function StatusForm({ origin, destination, date }: Question) {
               {...control}
               name="destination"
               defaultValue={destination}
-              className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+              className={RAIL_CONTROL}
             />
           )}
         </RailCell>
