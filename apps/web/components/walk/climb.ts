@@ -83,8 +83,8 @@ export interface Place {
 }
 
 /**
- * Worked out so that no place touches or covers another: not in the sky, not at the end, and not on
- * the way down. e2e/places.spec.ts measures that; run it after moving one.
+ * Worked out so that no place touches or covers another: not from above the clouds, not in the sky,
+ * not on the way down, and not at the end. e2e/places.spec.ts measures that; run it after moving one.
  */
 export const PLACES: Place[] = [
   {
@@ -131,7 +131,7 @@ export const PLACES: Place[] = [
     away: 237,
     scale: 2.08,
     yaw: 0.1,
-    dream: [-19, 24.9, 1.35],
+    dream: [-19.3, 26.6, 1.27],
     from: 0.32,
   },
   {
@@ -141,7 +141,7 @@ export const PLACES: Place[] = [
     scale: 0.87,
     yaw: 0.3,
     sink: 1.1,
-    dream: [-29.6, 9.3, 0.78],
+    dream: [-30, 8.9, 0.78],
     from: 0.38,
   },
   {
@@ -150,7 +150,7 @@ export const PLACES: Place[] = [
     away: 262,
     scale: 3.44,
     yaw: 0.2,
-    dream: [-7.6, 21.5, 1.36],
+    dream: [-8, 21.4, 1.33],
     from: 0.43,
   },
   {
@@ -159,7 +159,7 @@ export const PLACES: Place[] = [
     away: 264,
     scale: 2.57,
     yaw: 0.4,
-    dream: [-27.8, 16.8, 1.27],
+    dream: [-29, 16.3, 1.25],
     from: 0.48,
   },
   {
@@ -168,7 +168,7 @@ export const PLACES: Place[] = [
     away: 255,
     scale: 3.15,
     yaw: 0.2,
-    dream: [-36.4, 21.6, 1.21],
+    dream: [-36.9, 21.8, 1.21],
     from: 0.53,
   },
   {
