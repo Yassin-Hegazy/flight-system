@@ -1,7 +1,8 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ErrorResponse } from '../../shared/api-docs';
+import { ApiErrors, ErrorResponse } from '../../shared/api-docs';
 import { AppError } from '../../shared/errors';
+import { AtMostPerMinute } from '../../shared/request-limit';
 import {
   SEARCH_API,
   type FlexibleDatePage,
@@ -85,10 +86,13 @@ export class SearchController {
   }
 
   /** US-FS-07: the best flight on each day of a range, so dates can be compared. */
+  // Reads every flight of up to a week: the heaviest request a visitor can send.
   @Get('flexible')
+  @AtMostPerMinute(30)
   @ApiOperation({ summary: 'Compare the best flights across a range of departure dates' })
   @ApiOkResponse({ description: 'One entry per day: the best flight and the number found.' })
   @ApiBadRequestResponse({ description: BAD_REQUEST, type: ErrorResponse })
+  @ApiErrors(429)
   async searchFlexibleDates(@Query() query: FlexibleDatesSearchQuery): Promise<FlexibleDatePage> {
     const result = await this.search.searchFlexibleDates(toFlexibleDatesCriteria(query));
     if (!result.ok) throw this.failed(result.error, { DATE_IN_PAST: 'dateFrom' });

@@ -8,6 +8,8 @@ const HOUR_MS = 60 * 60 * 1000;
 /** "The day before": a flight 23 to 24 hours away. Run at least every 15 minutes, every booking passes through. */
 const WINDOW_START_HOURS = 23;
 const WINDOW_END_HOURS = 24;
+/** While a departure is inside the window, look again this often: a failed reminder is retried. */
+const RETRY_MS = 10 * 60_000;
 
 const TICKETED = 'TICKETED';
 const CANCELLED = 'CANCELLED';
@@ -57,6 +59,15 @@ export class DepartureReminderService implements DepartureRemindersApi {
       if (isDue(departure, from, to) && (await this.remind(departure))) sent += 1;
     }
     return sent;
+  }
+
+  async nextReminderAt(now: Date): Promise<Date | null> {
+    const next = await this.source.nextDepartureFrom(
+      new Date(now.getTime() + WINDOW_START_HOURS * HOUR_MS),
+    );
+    if (!next) return null;
+    const entersWindow = next.getTime() - WINDOW_END_HOURS * HOUR_MS;
+    return new Date(entersWindow > now.getTime() ? entersWindow : now.getTime() + RETRY_MS);
   }
 
   /** One booking's failure is logged and does not stop the others being reminded. */

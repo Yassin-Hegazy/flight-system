@@ -19,6 +19,14 @@ describe('HealthController', () => {
     });
   });
 
+  it('says it is up without asking the database', () => {
+    const query = vi.fn();
+    const controller = controllerWith({ isInitialized: true, query });
+
+    expect(controller.live()).toEqual({ status: 'ok' });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('reports the database as disconnected when a query fails', async () => {
     const controller = controllerWith({
       isInitialized: true,

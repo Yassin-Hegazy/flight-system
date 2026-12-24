@@ -59,6 +59,8 @@ export const PREFERENCES_API = Symbol('PREFERENCES_API');
 export interface DepartureRemindersApi {
   /** Sends the day-before reminders for departures 23 to 24 hours after `now`; returns how many were new. */
   sendDueReminders(now: Date): Promise<number>;
+  /** When reminders are next worth sending, seen from `now`; null when no departure is known. */
+  nextReminderAt(now: Date): Promise<Date | null>;
 }
 
 export const DEPARTURE_REMINDERS_API = Symbol('DEPARTURE_REMINDERS_API');

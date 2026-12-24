@@ -1,8 +1,10 @@
 import type { INestApplication } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedAdmin } from '../src/database/seed-admin';
+import { MAIL_TRANSPORT, type MailMessage } from '../src/shared/mail';
 import { createTestApp } from './support/app';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
 
@@ -122,6 +124,26 @@ describe('Users and Access over HTTP', () => {
       expect(after.body.phone).toBe('+20 100 000 0000');
     });
 
+    it('US-USR-02-T10 a null or empty phone removes it; a null name is a 400 and changes nothing', async () => {
+      const { cookie } = await signedInTraveler();
+      const patch = (body: object) => http().patch('/users/me').set('cookie', cookie).send(body);
+      const me = async () =>
+        (await http().get('/users/me').set('cookie', cookie)).body as {
+          name: string;
+          phone: string | null;
+        };
+
+      for (const phone of [null, '']) {
+        await patch({ phone: '+20 100 000 0000' }).expect(204);
+        await patch({ phone }).expect(204);
+        expect((await me()).phone).toBeNull();
+      }
+
+      const nullName = await patch({ name: null }).expect(400);
+      expect(nullName.body.fieldErrors).toHaveProperty('name');
+      expect((await me()).name).toBe('Test Traveler');
+    });
+
     it('US-USR-02-T01 profile errors are a 400 with one message per field', async () => {
       const { cookie } = await signedInTraveler();
 
@@ -190,6 +212,110 @@ describe('Users and Access over HTTP', () => {
 
       await http().get('/users/me').set('cookie', laptop).expect(200);
       await http().get('/users/me').set('cookie', phone).expect(401);
+    });
+  });
+  describe('US-USR-08 Reset a forgotten password', () => {
+    const NEW_PASSWORD = 'a completely new password';
+    const mailsTo = (email: string) =>
+      app
+        .get<{ outbox: MailMessage[] }>(MAIL_TRANSPORT)
+        .outbox.filter((message) => message.to === email);
+    const ask = (email: string) => http().post('/users/password-reset').send({ email });
+    const confirm = (token: string, password = NEW_PASSWORD) =>
+      http().post('/users/password-reset/confirm').send({ token, password });
+
+    /** Asks for a link and returns its secret, once the email has left. */
+    async function linkFor(email: string): Promise<string> {
+      const before = mailsTo(email).length;
+      await ask(email).expect(204);
+      await vi.waitFor(() => expect(mailsTo(email)).toHaveLength(before + 1));
+      return /#token=([\w-]+)/.exec(mailsTo(email).at(-1)!.text)![1];
+    }
+
+    it('US-USR-08-T21 from the email to a new password: the old one and every device stop working', async () => {
+      const { email, cookie } = await signedInTraveler();
+      const token = await linkFor(email);
+
+      await confirm(token).expect(204);
+
+      await http().get('/users/me').set('cookie', cookie).expect(401);
+      await signIn(email).expect(401);
+      await signIn(email, NEW_PASSWORD).expect(200);
+      const again = await confirm(token, 'yet another password').expect(400);
+      expect(again.body.code).toBe('RESET_LINK_INVALID');
+    });
+
+    it('US-USR-08-T22 an unknown address gets the same answer, and no email', async () => {
+      const { email } = await signedInTraveler();
+      const known = await ask(email).expect(204);
+      const unknown = await ask('stranger@example.com').expect(204);
+
+      expect(unknown.body).toEqual(known.body);
+      await vi.waitFor(() => expect(mailsTo(email)).toHaveLength(1));
+      expect(mailsTo('stranger@example.com')).toEqual([]);
+    });
+
+    it('US-USR-08-T23 the same link used many times at once changes the password once', async () => {
+      const { email } = await signedInTraveler();
+      const token = await linkFor(email);
+      const passwords = Array.from({ length: 5 }, (_, i) => `new password number ${i}`);
+
+      const answers = await Promise.all(passwords.map((password) => confirm(token, password)));
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([204, 400, 400, 400, 400]);
+      const winner = passwords[answers.findIndex(({ status }) => status === 204)];
+      await signIn(email, winner).expect(200);
+    });
+
+    it('US-USR-08-T24 asking many times at once still sends 3 emails at most', async () => {
+      const { email } = await signedInTraveler();
+
+      await Promise.all(Array.from({ length: 8 }, () => ask(email).expect(204)));
+
+      await vi.waitFor(() => expect(mailsTo(email)).toHaveLength(3));
+      await new Promise((resolve) => setTimeout(resolve, 200)); // time for a wrong 4th to appear
+      expect(mailsTo(email)).toHaveLength(3);
+    });
+
+    it('US-USR-08-T25 a link in any other shape is only "not valid", and a weak password names its field', async () => {
+      const { email } = await signedInTraveler();
+      const token = await linkFor(email);
+
+      for (const wrong of ['', 'x', token.slice(1), "' OR 1=1 --"]) {
+        const response = await confirm(wrong).expect(400);
+        expect(response.body.code).toBe('RESET_LINK_INVALID');
+      }
+      const weak = await confirm(token, 'short').expect(400);
+      expect(weak.body).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        fieldErrors: { password: expect.any(String) },
+      });
+      await ask('not an address').expect(400);
+      await confirm(token).expect(204);
+    });
+
+    it('US-USR-08-T26 the database holds only a hash, and deleting the account deletes its links', async () => {
+      const { email } = await signedInTraveler();
+      const token = await linkFor(email);
+      const db = app.get(DataSource);
+      const links = (): Promise<object[]> =>
+        db.query(
+          'SELECT r.* FROM password_resets r JOIN users u ON u.id = r."userId" WHERE u.email = $1',
+          [email],
+        );
+
+      expect(await links()).toHaveLength(1);
+      expect(JSON.stringify(await links())).not.toContain(token);
+      const all = async () =>
+        Number((await db.query('SELECT count(*) FROM password_resets'))[0].count);
+      const before = await all();
+      await db.query('DELETE FROM users WHERE email = $1', [email]);
+      expect(await all()).toBe(before - 1);
+    });
+
+    it('US-USR-08-T27 a form on another site cannot ask for an email', async () => {
+      const { email } = await signedInTraveler();
+      await crossSite().post('/users/password-reset').send({ email }).expect(403);
     });
   });
   describe('US-USR-03 / US-USR-04 administrators', () => {

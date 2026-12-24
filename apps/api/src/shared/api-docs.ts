@@ -34,6 +34,7 @@ const MEANING: Record<ExpectedStatus, string> = {
   403: 'Signed in, but this role may not do this.',
   404: 'Not found, or not yours: both answer the same.',
   409: "Conflicts with the resource's current state.",
+  429: 'Too many requests from one visitor in a minute; Retry-After says how long to wait.',
 };
 
 /** Documents the expected errors of a route, each with the shared error shape. */

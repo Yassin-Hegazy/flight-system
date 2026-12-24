@@ -1,0 +1,14 @@
+# Dockerfile.vercel builds the API alone: everything is left out but what it copies.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/api
+
+# Never in an image: settings with passwords, and what the build makes itself.
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/coverage
+apps/api/test

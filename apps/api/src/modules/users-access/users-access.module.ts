@@ -1,6 +1,10 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import type { Env } from '../../config/env';
 import { LoginAttemptEntity } from './login-attempt.entity';
+import { PasswordReset, WEB_URL } from './password-reset';
+import { PasswordResetEntity } from './password-reset.entity';
 import { SavedTravelerEntity } from './saved-traveler.entity';
 import { SessionEntity } from './session.entity';
 import { UserEntity } from './user.entity';
@@ -15,11 +19,24 @@ import { CsrfMiddleware, PrincipalMiddleware } from './principal.middleware';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity, SessionEntity, LoginAttemptEntity, SavedTravelerEntity]),
+    TypeOrmModule.forFeature([
+      UserEntity,
+      SessionEntity,
+      LoginAttemptEntity,
+      PasswordResetEntity,
+      SavedTravelerEntity,
+    ]),
   ],
   controllers: [UsersAccessController],
   providers: [
     UsersAccessService,
+    PasswordReset,
+    {
+      provide: WEB_URL,
+      useFactory: (config: ConfigService<Env, true>): string =>
+        config.get('WEB_URL', { infer: true }),
+      inject: [ConfigService],
+    },
     { provide: USERS_REPOSITORY, useClass: PgUsersRepository },
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: USERS_API, useExisting: UsersAccessService },

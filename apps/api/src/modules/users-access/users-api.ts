@@ -6,12 +6,13 @@ export interface RegisterInput {
   email: string;
   password: string;
   name: string;
-  phone?: string;
+  phone?: string | null;
 }
 
 export interface ProfileInput {
   name?: string;
-  phone?: string;
+  /** Null removes the phone on file; leaving it out keeps it. */
+  phone?: string | null;
   email?: string;
   currentPassword?: string;
 }

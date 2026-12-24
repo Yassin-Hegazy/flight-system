@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { MAIL_TRANSPORT, type MailTransport } from '../../shared/mail';
 import { EMAIL_DIRECTORY, type EmailDirectory } from './email-directory';
-import { MAIL_TRANSPORT, type MailTransport } from './mail';
 import type { NotificationChannel, OutgoingNotification } from './notification-channel';
 import { PREFERENCES_REPOSITORY, type PreferencesRepository } from './preferences.repository';
 

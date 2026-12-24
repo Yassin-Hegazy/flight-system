@@ -50,6 +50,20 @@ Sessions are random tokens stored only as SHA-256 hashes, sent in an HttpOnly, S
 that lives 24 hours from the last request. Passwords are stored only as argon2id hashes. Five
 failed sign-ins within 15 minutes lock that email for 15 minutes from the fifth.
 
+## Forgot password
+
+`password-reset.ts` (US-USR-08). `POST /users/password-reset` answers 204 for any address, and an
+account gets an email with a link to the website's `/reset-password#token=...`. The token comes
+after `#`, so it is never in a request, a log or a `Referer`. `POST /users/password-reset/confirm`
+takes the token and the new password.
+
+- A link works once, for 30 minutes. Only its SHA-256 hash is stored (`password_resets`).
+- At most 3 emails an hour go to one account.
+- The new password signs out every device, lifts a lockout and ends the account's other links, in
+  one transaction. Changing the password or the email address ends open links too.
+- `POST /users/register` does say when an address is taken, so the 204 alone does not hide who has
+  an account; it only avoids telling it twice.
+
 `test/route-access.int-spec.ts` lists every route with its access level. A new route must be added
 there, or CI fails.
 

@@ -20,6 +20,13 @@ export interface SessionRecord {
   expiresAt: Date;
 }
 
+export interface PasswordResetRecord {
+  tokenHash: string;
+  userId: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
 export interface SavedTravelerRecord {
   id: string;
   ownerId: string;
@@ -50,6 +57,23 @@ export interface UsersRepository {
   deleteSession(tokenHash: string): Promise<void>;
   /** Deletes all of a user's sessions except the one with exceptTokenHash, if given. */
   deleteSessionsOfUser(userId: string, exceptTokenHash?: string): Promise<void>;
+
+  /**
+   * Adds a reset link, unless the account already got `max` of them after `since`; returns whether
+   * it was added. Two requests at once cannot both take the last place.
+   */
+  insertPasswordReset(
+    reset: PasswordResetRecord,
+    limit: { since: Date; max: number },
+  ): Promise<boolean>;
+  /** Whether this link exists and has not expired. */
+  hasPasswordReset(tokenHash: string, now: Date): Promise<boolean>;
+  /**
+   * Uses a link, all or nothing: the account gets the new password hash and loses its sessions,
+   * failed sign-ins and every reset link. False when the link was used, has expired or never was.
+   */
+  usePasswordReset(tokenHash: string, now: Date, passwordHash: string): Promise<boolean>;
+  deletePasswordResetsOfUser(userId: string): Promise<void>;
 
   listSavedTravelers(ownerId: string): Promise<SavedTravelerRecord[]>;
   countSavedTravelers(ownerId: string): Promise<number>;

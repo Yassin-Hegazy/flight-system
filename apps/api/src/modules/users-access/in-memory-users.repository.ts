@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { err, ok, type Result } from '../../shared/result';
 import type {
   NewUserRecord,
+  PasswordResetRecord,
   SavedTravelerRecord,
   SessionRecord,
   UserRecord,
@@ -13,6 +14,7 @@ export class InMemoryUsersRepository implements UsersRepository {
   readonly users = new Map<string, UserRecord>();
   readonly sessions = new Map<string, SessionRecord>();
   readonly attempts: { email: string; at: Date }[] = [];
+  readonly passwordResets = new Map<string, PasswordResetRecord>();
   readonly travelers = new Map<string, SavedTravelerRecord>();
 
   findUserByEmail(email: string): Promise<UserRecord | null> {
@@ -84,6 +86,41 @@ export class InMemoryUsersRepository implements UsersRepository {
   deleteSessionsOfUser(userId: string, exceptTokenHash?: string): Promise<void> {
     for (const [hash, session] of this.sessions) {
       if (session.userId === userId && hash !== exceptTokenHash) this.sessions.delete(hash);
+    }
+    return Promise.resolve();
+  }
+
+  insertPasswordReset(
+    reset: PasswordResetRecord,
+    limit: { since: Date; max: number },
+  ): Promise<boolean> {
+    const recent = [...this.passwordResets.values()].filter(
+      ({ userId, createdAt }) => userId === reset.userId && createdAt > limit.since,
+    );
+    if (recent.length >= limit.max) return Promise.resolve(false);
+    this.passwordResets.set(reset.tokenHash, { ...reset });
+    return Promise.resolve(true);
+  }
+
+  hasPasswordReset(tokenHash: string, now: Date): Promise<boolean> {
+    const reset = this.passwordResets.get(tokenHash);
+    return Promise.resolve(reset !== undefined && reset.expiresAt > now);
+  }
+
+  async usePasswordReset(tokenHash: string, now: Date, passwordHash: string): Promise<boolean> {
+    const reset = this.passwordResets.get(tokenHash);
+    const user = reset && reset.expiresAt > now ? this.users.get(reset.userId) : undefined;
+    if (!user) return false;
+    this.users.set(user.id, { ...user, passwordHash });
+    await this.deletePasswordResetsOfUser(user.id);
+    await this.deleteSessionsOfUser(user.id);
+    await this.deleteFailedAttempts(user.email);
+    return true;
+  }
+
+  deletePasswordResetsOfUser(userId: string): Promise<void> {
+    for (const [hash, reset] of this.passwordResets) {
+      if (reset.userId === userId) this.passwordResets.delete(hash);
     }
     return Promise.resolve();
   }

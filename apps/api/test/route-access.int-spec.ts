@@ -33,6 +33,7 @@ const freshEmail = () => `matrix${++unique}@example.com`;
 
 const ROUTES: RouteSpec[] = [
   { method: 'get', path: '/health', access: 'public' },
+  { method: 'get', path: '/health/live', access: 'public' },
   {
     method: 'post',
     path: '/admin/flights',
@@ -153,6 +154,18 @@ const ROUTES: RouteSpec[] = [
     body: () => ({ email: freshEmail(), password: PASSWORD }),
   },
   { method: 'post', path: '/users/sign-out', access: 'public' },
+  {
+    method: 'post',
+    path: '/users/password-reset',
+    access: 'public',
+    body: () => ({ email: freshEmail() }),
+  },
+  {
+    method: 'post',
+    path: '/users/password-reset/confirm',
+    access: 'public',
+    body: () => ({ token: 'not a link', password: PASSWORD }),
+  },
   { method: 'get', path: '/users/me', access: 'signedIn' },
   { method: 'patch', path: '/users/me', access: 'signedIn', body: () => ({ name: 'Renamed' }) },
   {
