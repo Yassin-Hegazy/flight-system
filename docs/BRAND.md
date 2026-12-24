@@ -134,13 +134,13 @@ On the landing page the visitor's scroll is what moves: the traveler walks as fa
 2. The sidewalk is grey, with visible joints. The hours go from night through day to sunset.
 3. The traveler's red scarf (`#d8281f`) is the one accent, from the first step to the last. It lies over his left shoulder, in a deeper red than the buttons, and never flies: the eye should go to the places.
 4. During the walk the camera stays behind him at one distance and angle. It leaves that place only once he stands still.
-5. Every place stands free: none touches or covers another, in the sky, on the way down or at the end. A test measures it (`e2e/places.spec.ts`).
+5. Every place stands free: none touches or covers another, in the sky, on the way down or at the end. A test measures it (`e2e/places.spec.ts`). A phone has an arrangement of its own, over each other instead of side by side, and shows all twelve whole: at "He drew the whole world" and at the end.
 
 **The interface on it.**
 
 1. Every painted place is a link to its flights, with a pin and a label. Choosing a place is always possible without the picture too: the same places are buttons, reached with the Tab key.
 2. "Skip to search" is on the first screen. Nobody has to walk to book a flight.
-3. The picture never holds up the page. Without a graphics card the story is told in five stills with the same words and links.
+3. The picture never holds up the page. Without a graphics card the story is told in five stills with the same words and links. Nor does it try its luck: while a still is up, the device draws a few pictures out of sight, and keeps the stills if it is too slow for more (`audition` in `components/walk/pace.ts`).
 4. The last picture runs out onto the paper, where the search box asks: Where to next?
 5. A red button on the painting (`BUTTON_BRUSHED`) is a stroke of the same brush: short dabs of scarf red that run dry at the ends, lettered in cream like the words in the sky. The pins and the plane's label are name tags, not buttons, and stay plain cream.
 

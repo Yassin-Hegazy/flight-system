@@ -8,9 +8,13 @@ import {
   ease,
   mix,
   momentAt,
+  narrowness,
+  pathX,
+  pathY,
   type Place,
   placeAt,
-  PLACES,
+  placesFor,
+  standAt,
 } from '../components/walk/climb';
 
 // Where the places of the walk stand, measured on their real shapes through the walk's own camera.
@@ -44,15 +48,17 @@ function readModels(): Record<string, Vector3[]> {
 }
 
 /**
- * The camera on a wide screen, as `setCamera` in stage.ts places it. `aloft` runs from 1, above the
+ * The camera as `setCamera` in stage.ts places it. `aloft` runs from 1, above the
  * clouds, to 0, down on the hill.
  */
 function cameraAt(story: number, aspect: number, aloft: number) {
-  const { climbed, eye, aim, view } = momentAt(story);
+  const { climbed } = momentAt(story);
   const here = alongPath(climbed).at;
-  const camera = new PerspectiveCamera(mix(view, 52, aloft), aspect, 0.1, 2000);
-  camera.position.set(here[0] + eye[0], here[1] + eye[1], here[2] + eye[2]);
-  const look = new Vector3(here[0] + aim[0], here[1] + aim[1], here[2] - aim[2])
+  const { eye, aim, view } = standAt(story, here, aspect);
+  const wide = mix(view, 52, aloft) + narrowness(aspect) * 12;
+  const camera = new PerspectiveCamera(wide, aspect, 0.1, 2000);
+  camera.position.set(...eye);
+  const look = new Vector3(...aim)
     .sub(camera.position)
     .normalize()
     .lerp(new Vector3(0, -0.045, -1), ease(aloft, 0, 0.8));
@@ -115,30 +121,66 @@ function gap(a: Point[], b: Point[]) {
   return Math.max(...beyond(a, b), ...beyond(b, a));
 }
 
-test('US-FS-01-T38 no place of the walk touches or covers another, at any moment', () => {
-  const models = readModels();
-  const touching = new Set<string>();
-  const moments = [
-    // Down through the clouds, before the story starts.
-    ...[...Array(10).keys()].map((i) => ({ story: 0, aloft: 1 - ease(i / 10) })),
-    // Between these the camera goes round to his face, with the places behind it.
-    ...[...Array(77).keys()]
-      .map((i) => i / 100)
-      .concat(0.89, 0.92, 0.95, 1)
-      .map((story) => ({ story, aloft: 0 })),
-  ];
-  for (const wide of [1.6, 1.92])
-    for (const { story, aloft } of moments) {
-      const camera = cameraAt(story, wide, aloft);
-      const seen = PLACES.map((place) => onScreen(place, models[place.name], camera, wide));
-      seen.forEach((one, i) =>
-        seen.slice(0, i).forEach((other, j) => {
-          if (gap(one, other) < -0.002)
-            touching.add(
-              `${PLACES[j].name} and ${PLACES[i].name} at ${story} of the story, ${aloft.toFixed(2)} aloft`,
-            );
-        }),
-      );
+const models = readModels();
+/** Down through the clouds, before the story starts. */
+const FALLING = [...Array(10).keys()].map((i) => ({ story: 0, aloft: 1 - ease(i / 10) }));
+/** The climb, and the end. Between these the camera goes round to his face, with the places behind it. */
+const CLIMB = [...Array(77).keys()].map((i) => i / 100);
+const WALKING = [...CLIMB, 0.95, 1].map((story) => ({ story, aloft: 0 }));
+
+/** How high on the screen the path ahead reaches, in screen heights: what is lower is behind the hill. */
+const crest = ({ here, view }: ReturnType<typeof cameraAt>) =>
+  Math.max(
+    ...[...Array(60).keys()]
+      .map((i) => here[2] - 1 - i / 2)
+      .filter((z) => z > 0)
+      .map((z) => new Vector3(pathX(z), pathY(z), z).applyMatrix4(view).y / 2),
+  );
+
+/** The pairs that touch on a screen of this shape, and when. */
+function touching(wide: number, moments: { story: number; aloft: number }[]) {
+  const { places } = placesFor(wide);
+  const pairs = new Set<string>();
+  for (const { story, aloft } of moments) {
+    const camera = cameraAt(story, wide, aloft);
+    const seen = places.map((place) => onScreen(place, models[place.name], camera, wide));
+    seen.forEach((one, i) =>
+      seen.slice(0, i).forEach((other, j) => {
+        if (gap(one, other) < -0.002)
+          pairs.add(
+            `${places[j].name} and ${places[i].name} at ${story} of the story, ${aloft.toFixed(2)} aloft`,
+          );
+      }),
+    );
+  }
+  return [...pairs];
+}
+
+for (const wide of [1.6, 1.92])
+  test(`US-FS-01-T38 no place of the walk touches or covers another, at any moment (${wide})`, () => {
+    const late = [0.89, 0.92].map((story) => ({ story, aloft: 0 }));
+    expect(touching(wide, [...FALLING, ...WALKING, ...late])).toEqual([]);
+  });
+
+// Phones of today with and without the bars of the browser, and a short old one.
+for (const wide of [0.462, 0.5, 0.5625]) {
+  test(`US-FS-01-T39 nor on a phone (${wide})`, () => {
+    expect(touching(wide, [...FALLING, ...WALKING])).toEqual([]);
+  });
+
+  test(`US-FS-01-T40 a phone shows all twelve places whole, in the sky and at the end (${wide})`, () => {
+    const cut = [];
+    for (const story of [0.06, 0.2, 0.3, 0.4, 0.5, 0.55, 1]) {
+      const camera = cameraAt(story, wide, 0);
+      const behind = crest(camera);
+      for (const place of placesFor(wide).places) {
+        const points = onScreen(place, models[place.name], camera, wide);
+        const beyond = Math.max(
+          ...points.map(([x, y]) => Math.max(Math.abs(x) - wide / 2, y - 0.5, behind - y)),
+        );
+        if (beyond > 0.002) cut.push(`${place.name} at ${story}`);
+      }
     }
-  expect([...touching]).toEqual([]);
-});
+    expect(cut).toEqual([]);
+  });
+}
