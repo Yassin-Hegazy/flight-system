@@ -10,8 +10,10 @@ export const LEVELS = [
 
 /** Slower than this and the walk asks for less; phones that save their battery draw 30 a second. */
 const ENOUGH = 26;
-/** With the least there is, anything slower than this is better told in pictures. */
+/** With the least there is, staying slower than this is better told in pictures. */
 const LEAST = 20;
+/** So many times in a row: one hiccup is no reason to take the 3D away. */
+const PATIENCE = 3;
 /** Judged over this long, after this long to settle, in milliseconds. */
 const WINDOW = 900;
 const SETTLE = 500;
@@ -22,6 +24,7 @@ const AWAY = 700;
 export class Pace {
   private spent = -SETTLE;
   private drawn = 0;
+  private slow = 0;
 
   constructor(public level: number) {}
 
@@ -43,7 +46,8 @@ export class Pace {
       this.rest();
       return 'less';
     }
-    return fps < LEAST ? 'stop' : 'fine';
+    this.slow = fps < LEAST ? this.slow + 1 : 0;
+    return this.slow < PATIENCE ? 'fine' : 'stop';
   }
 
   private rest() {
