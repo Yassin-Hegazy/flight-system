@@ -351,14 +351,14 @@ void main(){
 
 export const cloudVertex = `${HEAD}
 in vec2 position; in vec3 heart; in vec4 out4,make;
-uniform float time,swept,drop;
+uniform float time,drift,swept,drop;
 uniform vec2 size;
 out vec2 uv; flat out vec3 colour; flat out vec2 cell; flat out float far,thin;
 ${NOISE}
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);uv=cell=vec2(0.);colour=vec3(0.);far=thin=0.;
   float pick=make.x,late=make.y,r=out4.w*(1.+.05*sin(time*.45+heart.x*.3+pick*2.));
-  vec3 n=out4.xyz,p=heart+vec3(sin(time*.05+heart.z*.1)*2.2+time*.12,sin(time*.21+heart.x*.2)*.5,0.)+n*r*(.72+.28*pick);
+  vec3 n=out4.xyz,p=heart+vec3(sin(time*.05+heart.z*.1)*2.2+drift,sin(time*.21+heart.x*.2)*.5,0.)+n*r*(.72+.28*pick);
   // Brushed on one by one; under them they only thin out.
   float gone=smoothstep(pick*.3,pick*.3+.7,swept),keep=1.-gone;
   if(keep<=0.)return;

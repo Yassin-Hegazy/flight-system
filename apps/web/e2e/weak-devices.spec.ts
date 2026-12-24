@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drift } from '../components/walk/clouds';
 import { LEVELS, Pace } from '../components/walk/pace';
 
 /** The walk on weak phones and laptops: what they are spared, and how it slows down for them. */
@@ -74,6 +75,14 @@ test('NFR-COMP-01-T21 the pictures and models of the walk are kept for the next 
     const answer = await page.request.get(file);
     expect(answer.ok()).toBe(true);
     expect(answer.headers()['cache-control']).toContain('max-age=86400');
+  }
+});
+
+test('US-FS-01-T37 the clouds move, but are still around him however long the page is left open', () => {
+  expect(Math.abs(drift(10) - drift(0))).toBeGreaterThan(1);
+  // Every second of three hours: they never go further than the width of a small cloud.
+  for (let second = 0; second < 3 * 60 * 60; second += 1) {
+    expect(Math.abs(drift(second))).toBeLessThanOrEqual(5);
   }
 });
 

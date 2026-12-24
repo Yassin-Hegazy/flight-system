@@ -18,7 +18,7 @@ import {
   TOP,
   type Vec,
 } from './climb';
-import { clouds } from './clouds';
+import { clouds, drift } from './clouds';
 import { type Motion, Walker } from './gait';
 import { brushAway, flight, loadWords, lookUp, paintbrush, setWords } from './motto';
 import * as shaders from './shaders';
@@ -166,6 +166,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     sunAt: { value: new T.Vector3(0, 1, 0) },
     lightAt: { value: new T.Vector3(0, 1, 0) },
     time: { value: 0 },
+    drift: { value: 0 },
     sunLight: { value: new T.Vector3() },
     shade: { value: new T.Vector3() },
     haze: { value: new T.Vector3() },
@@ -969,6 +970,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       const aloft = 1 - ease(fall);
       const { climbed, hours } = momentAt(scroll);
       shared.time.value = seconds;
+      shared.drift.value = drift(seconds);
       setLight(hours);
       setPlaces(climbed, seconds, scroll, ending);
       const here = setPerson(climbed, step, seconds, scroll);
