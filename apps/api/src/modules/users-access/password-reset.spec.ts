@@ -132,6 +132,25 @@ describe('US-USR-08 Reset a forgotten password', () => {
     );
   });
 
+  it('US-USR-08-T32 no link goes to an address the account leaves while the link is made', async () => {
+    const { id, service, repository, passwordReset, outbox } = await registered();
+    const find = repository.findUserByEmail.bind(repository);
+    repository.findUserByEmail = async (email) => {
+      const user = await find(email);
+      repository.findUserByEmail = find;
+      await service.updateProfile(id, {
+        email: 'new@example.com',
+        currentPassword: NOUR.password,
+      });
+      return user;
+    };
+
+    await passwordReset.request(NOUR.email);
+
+    expect(outbox).toEqual([]);
+    expect(repository.passwordResets.size).toBe(0);
+  });
+
   it('US-USR-08-T09 a password that is too short is refused, and the link still works after it', async () => {
     const { passwordReset, outbox } = await registered();
     await passwordReset.request(NOUR.email);
