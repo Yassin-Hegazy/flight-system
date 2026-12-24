@@ -39,6 +39,12 @@ export interface CatalogRepository {
     origin: AirportCode,
     range: { start: Date; end: Date },
   ): Promise<Flight[]>;
+  /** Every flight to one airport from any of these origins in the range. */
+  findFlightsDepartingTo(
+    destination: AirportCode,
+    origins: readonly string[],
+    range: { start: Date; end: Date },
+  ): Promise<Flight[]>;
   /** One page of flights by scheduled departure, and how many match in all. Codes are upper case. */
   pageFlights(
     filter: FlightListFilter,

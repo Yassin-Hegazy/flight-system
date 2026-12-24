@@ -1,20 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { err, ok, type Result } from '../../shared/result';
 import { CLOCK, type Clock } from '../../shared/time';
-import {
-  AirportCode,
-  CATALOG_API,
-  type CatalogApi,
-  type FlightInfo,
-  Route,
-} from '../flight-catalog/index';
+import { CATALOG_API, type CatalogApi, type FlightInfo, type Route } from '../flight-catalog/index';
 import { INVENTORY_API, type InventoryApi } from '../inventory/index';
-import {
-  addDays,
-  type CheckedCriteria,
-  checkAirportsAndDate,
-  checkCriteria,
-} from './criteria-validator';
+import { type CheckedCriteria, checkAirportsAndDate, checkCriteria } from './criteria-validator';
 import { buildFilter } from './filtering/filters';
 import { paginate } from './paginate';
 import { toConnectionResult, toSearchResult } from './result-mapper';
@@ -22,10 +11,9 @@ import type { OneWayCriteria, ResultPage, SearchError, SearchResult } from './se
 import { SortRegistry } from './sorting/sort-registry';
 
 /** US-FS-08: a connection needs time to change planes, and cannot be a whole day's wait. */
-const MIN_CONNECTION_MINUTES = 45;
-const MAX_CONNECTION_MINUTES = 24 * 60;
-/** Bounds on the extra work a connection search can do. */
-const MAX_CONNECTION_HUBS = 10;
+const MIN_CONNECTION_MS = 45 * 60_000;
+const MAX_CONNECTION_MS = 24 * 60 * 60_000;
+/** Each first leg is offered with the earliest few onward flights, not with a whole day of them. */
 const MAX_SECOND_LEGS_PER_FIRST = 3;
 
 /** Two flights that together fly the requested route through one hub. */
@@ -103,42 +91,37 @@ export class SearchOneWay {
   }
 
   /**
-   * US-FS-08: first legs out of the origin, then the flights that leave each hub for the
-   * destination. The next local day is included, so an overnight arrival can still connect.
+   * US-FS-08: first legs out of the origin, then, in one read, every flight that leaves any of
+   * their hubs for the destination while one of them could still connect to it.
    */
   private async connectionCandidates(route: Route, date: string, now: Date): Promise<Connection[]> {
     const firstLegs = (await this.catalog.findFlightsFrom(route.origin, date))
       .filter((flight) => flight.destination.code !== route.destination.value)
       .filter((flight) => this.catalog.isBookable(flight, now));
+    if (firstLegs.length === 0) return [];
 
-    const hubs = [...new Set(firstLegs.map((flight) => flight.destination.code))]
-      .filter((code) => code !== route.destination.value)
-      .slice(0, MAX_CONNECTION_HUBS);
-    const nextDate = addDays(date, 1);
+    const hubs = [...new Set(firstLegs.map((flight) => flight.destination.code))];
+    const landings = firstLegs.map((flight) => flight.scheduledArrivalUtc.getTime());
+    const secondLegs = await this.catalog.findFlightsInto(route.destination, hubs, {
+      start: new Date(Math.min(...landings) + MIN_CONNECTION_MS),
+      // The range leaves its end out, and a layover of exactly 24 hours is allowed.
+      end: new Date(Math.max(...landings) + MAX_CONNECTION_MS + 1),
+    });
     const secondsByHub = new Map<string, FlightInfo[]>();
+    for (const second of secondLegs) {
+      if (!this.catalog.isBookable(second, now)) continue;
+      const fromHub = secondsByHub.get(second.origin.code);
+      if (fromHub) fromHub.push(second);
+      else secondsByHub.set(second.origin.code, [second]);
+    }
 
-    await Promise.all(
-      hubs.map(async (hub) => {
-        const hubToDestination = Route.between(AirportCode.of(hub), route.destination);
-        if (!hubToDestination.ok) return;
-        const [sameDay, nextDay] = await Promise.all([
-          this.catalog.findFlights(hubToDestination.value, date),
-          this.catalog.findFlights(hubToDestination.value, nextDate),
-        ]);
-        secondsByHub.set(hub, [...sameDay, ...nextDay]);
-      }),
-    );
-
-    const connections: Connection[] = [];
-    for (const first of firstLegs) {
-      const seconds = (secondsByHub.get(first.destination.code) ?? [])
-        .filter((second) => this.catalog.isBookable(second, now))
+    return firstLegs.flatMap((first) =>
+      (secondsByHub.get(first.destination.code) ?? [])
         .filter((second) => connects(first, second))
         .sort((a, b) => a.scheduledDepartureUtc.getTime() - b.scheduledDepartureUtc.getTime())
-        .slice(0, MAX_SECOND_LEGS_PER_FIRST);
-      for (const second of seconds) connections.push({ first, second });
-    }
-    return connections;
+        .slice(0, MAX_SECOND_LEGS_PER_FIRST)
+        .map((second) => ({ first, second })),
+    );
   }
 
   /**
@@ -224,10 +207,7 @@ function connects(first: FlightInfo, second: FlightInfo): boolean {
   if (second.origin.code !== first.destination.code) return false;
   const arrival = first.scheduledArrivalUtc.getTime();
   const departure = second.scheduledDepartureUtc.getTime();
-  return (
-    departure >= arrival + MIN_CONNECTION_MINUTES * 60_000 &&
-    departure <= arrival + MAX_CONNECTION_MINUTES * 60_000
-  );
+  return departure >= arrival + MIN_CONNECTION_MS && departure <= arrival + MAX_CONNECTION_MS;
 }
 
 /** Steps 6 to 8. Sorting and filtering happen before paging, so `total` counts every page. */
