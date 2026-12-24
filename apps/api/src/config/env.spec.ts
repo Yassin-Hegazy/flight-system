@@ -26,4 +26,35 @@ describe('validateEnv', () => {
   it('fails when PORT is not a valid port number', () => {
     expect(() => validateEnv({ DATABASE_URL, PORT: '70000' })).toThrow(/PORT/);
   });
+
+  it('US-USR-08-T18 email is off by default, and an empty value counts as not set', () => {
+    const env = validateEnv({ DATABASE_URL, BREVO_API_KEY: '', MAIL_FROM: '', WEB_URL: '' });
+
+    expect(env.BREVO_API_KEY).toBeUndefined();
+    expect(env.MAIL_FROM).toBeUndefined();
+    expect(env.WEB_URL).toBe('http://localhost:3000');
+  });
+
+  it('US-USR-08-T19 a Brevo key needs the address the emails come from', () => {
+    const key = { DATABASE_URL, BREVO_API_KEY: 'key' };
+
+    expect(() => validateEnv(key)).toThrow(/MAIL_FROM/);
+    expect(() => validateEnv({ ...key, MAIL_FROM: 'not an address' })).toThrow(/MAIL_FROM/);
+    expect(validateEnv({ ...key, MAIL_FROM: 'a@example.com' }).MAIL_FROM).toBe('a@example.com');
+  });
+
+  it('US-USR-08-T20 in production, emails need the real address of the website for their links', () => {
+    const live = {
+      DATABASE_URL,
+      NODE_ENV: 'production',
+      BREVO_API_KEY: 'key',
+      MAIL_FROM: 'a@example.com',
+    };
+
+    expect(() => validateEnv(live)).toThrow(/WEB_URL/);
+    expect(() => validateEnv({ ...live, WEB_URL: 'aeron.test' })).toThrow(/WEB_URL/);
+    expect(validateEnv({ ...live, WEB_URL: 'https://aeron.test' }).WEB_URL).toBe(
+      'https://aeron.test',
+    );
+  });
 });

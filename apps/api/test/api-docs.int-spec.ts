@@ -19,6 +19,8 @@ const PUBLIC = [
   'POST /users/register',
   'POST /users/sign-in',
   'POST /users/sign-out',
+  'POST /users/password-reset',
+  'POST /users/password-reset/confirm',
 ];
 
 interface Operation {

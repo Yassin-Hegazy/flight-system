@@ -2,12 +2,12 @@ import { Logger } from '@nestjs/common';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocalMailCatcher } from '../../mail/local-mail-catcher';
 import { type DomainEvent, publishDomainEvent } from '../../shared/events';
 import { CLOCK } from '../../shared/time';
 import { EmailChannel } from './email.channel';
 import { InMemoryNotificationsRepository } from './in-memory-notifications.repository';
 import { InMemoryPreferencesRepository } from './in-memory-preferences.repository';
-import { LocalMailCatcher } from './local-mail-catcher';
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_DISPATCHER,

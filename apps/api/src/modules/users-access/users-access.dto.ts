@@ -6,6 +6,7 @@ import {
   IsString,
   Length,
   Matches,
+  MaxLength,
   MinLength,
   ValidateIf,
   type ValidationOptions,
@@ -123,6 +124,30 @@ export class SignInInput {
   @ApiProperty({ example: 'Traveler-Local-2026!' })
   @IsString()
   @MinLength(1)
+  password!: string;
+}
+
+export class PasswordResetRequestInput {
+  @ApiProperty({ example: 'nour.hassan@example.com' })
+  @IsEmail()
+  email!: string;
+}
+
+export class PasswordResetInput {
+  /** Any text is accepted here: a wrong one is a link that is not valid, not a bad field. */
+  @ApiProperty({
+    example: 'q0Jx3v8m2ZlT5yC1rW7nK4bH9dF6sA0eGuPiOaLwXzE',
+    description: 'What follows "#token=" in the link that was emailed.',
+  })
+  @IsString()
+  @MaxLength(200)
+  token!: string;
+
+  @ApiProperty({
+    example: 'Correct-Horse-2027',
+    description: 'At least 10 characters, at most 72 bytes.',
+  })
+  @IsAcceptablePassword()
   password!: string;
 }
 

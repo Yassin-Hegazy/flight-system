@@ -187,6 +187,13 @@
       "verifiedBy": "test"
     },
     {
+      "id": "US-USR-08",
+      "module": "users-access",
+      "title": "Reset a forgotten password",
+      "milestone": "final",
+      "verifiedBy": "test"
+    },
+    {
       "id": "NFR-SEC-01",
       "module": "users-access",
       "title": "Passwords are stored only as slow, salted hashes",

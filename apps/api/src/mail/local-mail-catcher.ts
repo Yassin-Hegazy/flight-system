@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import type { MailMessage, MailTransport } from './mail';
+import { Logger } from '@nestjs/common';
+import type { MailMessage, MailTransport } from '../shared/mail';
 
 const KEEP_LATEST = 100;
 
@@ -8,7 +8,6 @@ const KEEP_LATEST = 100;
  * nothing is ever really sent. Only the fact that a message arrived is logged, never its text or
  * address (NFR-PRIV-01).
  */
-@Injectable()
 export class LocalMailCatcher implements MailTransport {
   private readonly logger = new Logger(LocalMailCatcher.name);
   private readonly messages: MailMessage[] = [];

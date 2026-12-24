@@ -38,6 +38,8 @@ A new endpoint gets a row here. If no page needs it yet, the row says so.
 | `POST /users/register`                 | `/register`                                                     |
 | `POST /users/sign-in`                  | `/sign-in`, and `/register` once the account exists             |
 | `POST /users/sign-out`                 | The header                                                      |
+| `POST /users/password-reset`           | `/forgot-password`, linked from `/sign-in`                      |
+| `POST /users/password-reset/confirm`   | `/reset-password`, opened from the email                        |
 | `GET /users/me`                        | The header, and every page that needs an account                |
 | `PATCH /users/me`                      | `/account`                                                      |
 | `PATCH /users/me/password`             | `/account`                                                      |

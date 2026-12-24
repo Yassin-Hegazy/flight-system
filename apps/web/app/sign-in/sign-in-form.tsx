@@ -55,6 +55,11 @@ export function SignInForm() {
           />
         )}
       </Field>
+      <p className="text-lg">
+        <Link href="/forgot-password" className={TEXT_LINK}>
+          Forgot your password?
+        </Link>
+      </p>
       <button type="submit" disabled={signIn.isPending} className={SUBMIT_CLASS}>
         {signIn.isPending ? 'Signing in…' : 'Sign in'}
       </button>

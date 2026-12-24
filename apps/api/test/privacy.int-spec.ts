@@ -3,9 +3,10 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CATALOG_API, type CatalogApi } from '../src/modules/flight-catalog/index';
 import { INVENTORY_API, type InventoryApi } from '../src/modules/inventory/index';
+import { MAIL_TRANSPORT, type MailMessage } from '../src/shared/mail';
 import { money } from '../src/shared/money';
 import { createTestApp } from './support/app';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
@@ -166,5 +167,25 @@ describe('NFR-PRIV-01 sensitive data stays out of logs and responses', () => {
     );
     expect(JSON.stringify(row.row)).not.toContain(token);
     expect(row.row).toMatchObject({ cardBrand: 'VISA', cardLast4: '4242' });
+  });
+
+  it('NFR-PRIV-01-T04 a password reset logs neither the address, nor the link, nor the password', async () => {
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post(path).set('x-requested-with', 'fetch').send(body);
+    const email = 'forgetful.person@example.com';
+    await post('/users/register', { email, password: PASSWORD, name: 'Forgetful Person' });
+    await post('/users/password-reset', { email }).expect(204);
+    const { outbox } = app.get<{ outbox: MailMessage[] }>(MAIL_TRANSPORT);
+    await vi.waitFor(() => expect(outbox.some(({ to }) => to === email)).toBe(true));
+    const token = /#token=([\w-]+)/.exec(outbox.find(({ to }) => to === email)!.text)![1];
+    await post('/users/password-reset/confirm', { token, password: 'a new secret one' }).expect(
+      204,
+    );
+
+    const logs = logged.join('\n');
+    expect(logs).toContain('/users/password-reset/confirm');
+    expect(logs).not.toContain(email);
+    expect(logs).not.toContain(token);
+    expect(logs).not.toContain('a new secret one');
   });
 });

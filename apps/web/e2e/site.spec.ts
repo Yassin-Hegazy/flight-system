@@ -13,7 +13,17 @@ async function stub(page: Page) {
   );
 }
 
-const PAGES = ['/', '/search', '/destinations', '/status', '/sign-in', '/register', '/nowhere'];
+const PAGES = [
+  '/',
+  '/search',
+  '/destinations',
+  '/status',
+  '/sign-in',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/nowhere',
+];
 
 test.beforeEach(({ page }) => stub(page));
 
