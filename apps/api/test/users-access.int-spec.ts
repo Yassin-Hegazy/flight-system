@@ -4,12 +4,6 @@ import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedAdmin } from '../src/database/seed-admin';
-import { PasswordReset } from '../src/modules/users-access/password-reset';
-import { hashToken } from '../src/modules/users-access/secret-token';
-import {
-  USERS_REPOSITORY,
-  type UsersRepository,
-} from '../src/modules/users-access/users.repository';
 import { MAIL_TRANSPORT, type MailMessage } from '../src/shared/mail';
 import { createTestApp } from './support/app';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
@@ -320,39 +314,50 @@ describe('Users and Access over HTTP', () => {
     });
 
     it('US-USR-08-T33 an email change that overtakes a request leaves no link for the old address', async () => {
-      const { email, cookie } = await signedInTraveler();
+      const { email } = await signedInTraveler();
       const next = newEmail();
-      const users = app.get<UsersRepository>(USERS_REPOSITORY);
-      const find = users.findUserByEmail.bind(users);
-      const spy = vi.spyOn(users, 'findUserByEmail').mockImplementationOnce(async (address) => {
-        const user = await find(address);
-        await http()
-          .patch('/users/me')
-          .set('cookie', cookie)
-          .send({ email: next, currentPassword: PASSWORD })
-          .expect(204);
-        return user;
+      const db = app.get(DataSource);
+      const waiting = `SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%"users"%'`;
+
+      await db.transaction(async (tx) => {
+        // The change holds the account; the request has read the old address and waits for it.
+        await tx.query('UPDATE users SET email = $2 WHERE email = $1', [email, next]);
+        await ask(email).expect(204);
+        await vi.waitFor(async () => expect(await db.query(waiting)).toHaveLength(1));
       });
 
-      await app.get(PasswordReset).request(email);
-      spy.mockRestore();
-
-      expect(mailsTo(email)).toEqual([]);
+      // A second request goes the same way, so when its email is there the first is over too.
+      await linkFor(next);
       const links = 'SELECT 1 FROM password_resets r JOIN users u ON u.id = r."userId"';
-      const left = await app.get(DataSource).query(`${links} WHERE u.email = $1`, [next]);
-      expect(left).toEqual([]);
+      expect(await db.query(`${links} WHERE u.email = $1`, [next])).toHaveLength(1);
+      expect(mailsTo(email)).toEqual([]);
     });
 
-    it('US-USR-08-T34 a new email address and the end of the open links are one step', async () => {
-      const { email } = await signedInTraveler();
-      const token = await linkFor(email);
-      const users = app.get<UsersRepository>(USERS_REPOSITORY);
-      const user = (await users.findUserByEmail(email))!;
+    it('US-USR-08-T34 a new address and the end of the open links are one step: both or neither', async () => {
+      const { email, cookie } = await signedInTraveler();
+      await linkFor(email);
+      const next = newEmail();
+      const change = () =>
+        http()
+          .patch('/users/me')
+          .set('cookie', cookie)
+          .send({ email: next, currentPassword: PASSWORD });
+      const db = app.get(DataSource);
+      await db.query(`CREATE FUNCTION keep_test_links() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'injected fault'; END $$`);
+      await db.query(`CREATE TRIGGER keep_test_links BEFORE DELETE ON password_resets
+        FOR EACH ROW EXECUTE FUNCTION keep_test_links()`);
+      try {
+        await change().expect(500);
+      } finally {
+        await db.query('DROP FUNCTION keep_test_links CASCADE');
+      }
+      const me = await http().get('/users/me').set('cookie', cookie).expect(200);
+      expect(me.body.email).toBe(email);
 
-      await users.updateUser({ ...user, name: 'Same Mailbox' });
-      expect(await users.hasPasswordReset(hashToken(token), new Date())).toBe(true);
-      await users.updateUser({ ...user, email: newEmail() });
-      expect(await users.hasPasswordReset(hashToken(token), new Date())).toBe(false);
+      await change().expect(204);
+      const links = 'SELECT 1 FROM password_resets r JOIN users u ON u.id = r."userId"';
+      expect(await db.query(`${links} WHERE u.email = $1`, [next])).toEqual([]);
     });
 
     it('US-USR-08-T27 a form on another site cannot ask for an email', async () => {
