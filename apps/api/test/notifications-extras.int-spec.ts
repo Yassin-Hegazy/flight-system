@@ -47,7 +47,10 @@ describe('Notifications reminders and email', () => {
     const { AppModule } = await import('../src/app.module.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DEPARTURE_SOURCE)
-      .useValue({ ticketedDeparturesBetween: () => Promise.resolve(departures) })
+      .useValue({
+        ticketedDeparturesBetween: () => Promise.resolve(departures),
+        nextDepartureFrom: () => Promise.resolve(null),
+      })
       .overrideProvider(EMAIL_DIRECTORY)
       .useValue({ emailOf: (userId: string) => Promise.resolve(addresses.get(userId) ?? null) })
       .compile();

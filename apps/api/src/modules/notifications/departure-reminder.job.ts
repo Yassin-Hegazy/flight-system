@@ -1,23 +1,37 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { JobTimer, RecentWrites, type TimedJob } from '../../shared/job-timer';
 import { CLOCK, type Clock } from '../../shared/time';
 import { DEPARTURE_REMINDERS_API, type DepartureRemindersApi } from './notifications-api';
 
 /**
- * The scheduled trigger for departure reminders. Every 10 minutes is more often than the 15 the
- * story needs, so every ticketed booking passes through its 23-to-24-hour window while the job
- * runs. ScheduleModule is registered in app.module.ts and finds this class by its decorator.
+ * The scheduled trigger for departure reminders. It ticks every minute, and reaches the database
+ * when a departure enters its 23-to-24-hour window, every 10 minutes while one is inside it (the
+ * story needs 15), and after something was written (JobTimer). ScheduleModule is registered in
+ * config/jobs.module.ts and finds this class by its decorator.
  */
 @Injectable()
-export class DepartureReminderJob {
+export class DepartureReminderJob implements TimedJob {
   private readonly logger = new Logger(DepartureReminderJob.name);
+  private readonly timer: JobTimer;
 
   constructor(
     @Inject(DEPARTURE_REMINDERS_API) private readonly reminders: DepartureRemindersApi,
     @Inject(CLOCK) private readonly clock: Clock,
-  ) {}
+    writes: RecentWrites,
+  ) {
+    this.timer = new JobTimer(writes);
+  }
 
-  @Cron(CronExpression.EVERY_10_MINUTES, { name: 'departure-reminders' })
+  @Cron(CronExpression.EVERY_MINUTE, { name: 'departure-reminders', waitForCompletion: true })
+  tick(): Promise<void> {
+    return this.timer.runIfDue(this.clock.now(), this);
+  }
+
+  nextDue(): Promise<Date | null> {
+    return this.reminders.nextReminderAt(this.clock.now());
+  }
+
   async run(): Promise<void> {
     try {
       const sent = await this.reminders.sendDueReminders(this.clock.now());

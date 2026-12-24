@@ -43,7 +43,7 @@ import { PREFERENCES_REPOSITORY } from './preferences.repository';
     // The Observer. It subscribes itself to the app's global event emitter when the module starts,
     // so no other module needs to know it exists.
     NotificationEventHandler,
-    // The scheduled reminder job. ScheduleModule (in app.module.ts) finds it by its @Cron.
+    // The scheduled reminder job. ScheduleModule (in config/jobs.module.ts) finds it by its @Cron.
     DepartureReminderJob,
     DepartureReminderService,
     NotificationChannelDispatcher,

@@ -417,7 +417,10 @@ describe('Payments over HTTP', () => {
     await pay(reference, key).send({ token: 'tok_timeout' }).expect(202);
     await recovery.run();
     expect((await read(reference).expect(200)).body).toMatchObject({ status: 'PENDING_PAYMENT' });
+    // The job's cue: not yet, then now.
+    expect((await recovery.nextDue())!.getTime()).toBeGreaterThan(Date.now());
     await makeRecoveryDue(reference);
+    expect((await recovery.nextDue())!.getTime()).toBeLessThanOrEqual(Date.now());
     const restarted = await createTestApp(database.url);
     try {
       const anotherWorker = restarted.get(RecoverPayments);

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, LessThanOrEqual } from 'typeorm';
+import { DataSource, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { type BookingExpired, publishDomainEvent } from '../../shared/events';
 import { INVENTORY_API, type InventoryApi } from '../inventory/index';
 import { recordTransition } from './booking-history';
@@ -16,6 +16,8 @@ const MAX_BATCHES = 50;
 /** The scheduled-job port Booking exposes: `expireOverdue` of Booking pack section 2. */
 export interface BookingExpiry {
   expireOverdue(now: Date): Promise<number>;
+  /** When the next unpaid booking's hold ends (perhaps already past); null when there is none. */
+  nextExpiry(): Promise<Date | null>;
 }
 
 export const BOOKING_EXPIRY = Symbol('BOOKING_EXPIRY');
@@ -55,6 +57,15 @@ export class ExpireBookings implements BookingExpiry {
       }
     }
     return expired;
+  }
+
+  async nextExpiry(): Promise<Date | null> {
+    const next = await this.db.manager.findOne(BookingEntity, {
+      select: { id: true, expiresAt: true },
+      where: { status: 'PENDING_PAYMENT', expiresAt: Not(IsNull()) },
+      order: { expiresAt: 'ASC' },
+    });
+    return next?.expiresAt ?? null;
   }
 
   private expireOne(id: string, now: Date): Promise<BookingExpired | null> {

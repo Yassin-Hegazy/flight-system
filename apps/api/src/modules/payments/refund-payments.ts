@@ -67,6 +67,16 @@ export class RefundPayments {
     for (const refund of pending) await this.send(refund.id, now);
   }
 
+  /** When the next unconfirmed refund is due for another try; null when all are confirmed. */
+  async nextRetry(): Promise<Date | null> {
+    const next = await this.db.manager.findOne(RefundEntity, {
+      select: { id: true, retryAt: true },
+      where: { status: 'PENDING' },
+      order: { retryAt: 'ASC' },
+    });
+    return next?.retryAt ?? null;
+  }
+
   private async send(id: string, now: Date): Promise<void> {
     // Claim in one short SQL statement. An interrupted worker's lease expires.
     const claimed = await this.db.manager.update(

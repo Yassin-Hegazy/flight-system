@@ -33,6 +33,7 @@ const freshEmail = () => `matrix${++unique}@example.com`;
 
 const ROUTES: RouteSpec[] = [
   { method: 'get', path: '/health', access: 'public' },
+  { method: 'get', path: '/health/live', access: 'public' },
   {
     method: 'post',
     path: '/admin/flights',

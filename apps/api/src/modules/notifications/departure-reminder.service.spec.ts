@@ -40,6 +40,12 @@ class FakeSource implements DepartureSource {
     this.asked.push({ from, to });
     return Promise.resolve(this.departures);
   }
+
+  nextDepartureFrom(from: Date): Promise<Date | null> {
+    const times = this.departures.map(({ departureUtc }) => Date.parse(departureUtc));
+    const later = times.filter((at) => at >= from.getTime());
+    return Promise.resolve(later.length > 0 ? new Date(Math.min(...later)) : null);
+  }
 }
 
 class RecordingChannel implements NotificationChannel {
@@ -72,6 +78,20 @@ const remindersFor = (userId: string) =>
   repository.notifications.filter((n) => n.userId === userId);
 
 describe('US-NT-06 Get a departure reminder', () => {
+  it.each([
+    ['no departure is known', [], null],
+    ['the only one is past its window', [22 * HOUR], null],
+    ['one enters its window in 6 hours', [30 * HOUR, 50 * HOUR], 6 * HOUR],
+    ['one is inside its window: look again in 10 minutes', [23.5 * HOUR, 30 * HOUR], 10 * MINUTE],
+    ['one is at the very edge of its window', [24 * HOUR], 10 * MINUTE],
+  ])('US-NT-06-T12 when reminders are next due: %s', async (_label, offsets, expected) => {
+    source.departures = offsets.map((offset) => departure(offset));
+
+    const next = await service.nextReminderAt(NOW);
+
+    expect(next?.getTime() ?? null).toBe(expected === null ? null : NOW.getTime() + expected);
+  });
+
   it.each([
     ['24 h 01 min away: too early', 24 * HOUR + MINUTE, 0],
     ['24 h 00 min away: the edge of the window', 24 * HOUR, 1],

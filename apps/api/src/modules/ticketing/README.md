@@ -8,8 +8,8 @@ One valid ticket per passenger per flight, issued once (US-TK-01 to 04, NFR-REL-
 2. `IssueTickets` (after commit) checks, in this order: the booking exists, it has no tickets yet,
    it is CONFIRMED. Then one transaction marks the booking TICKETED through Booking's
    `markTicketed` and inserts the tickets. `TicketsIssued` is published after that commit.
-3. If issuance fails, the booking stays CONFIRMED. `TicketRepairJob` runs every five minutes and
-   issues any booking still CONFIRMED.
+3. If issuance fails, the booking stays CONFIRMED. `TicketRepairJob` tries again within a minute,
+   then every five minutes, and issues any booking still CONFIRMED.
 4. Cancelling a booking voids its tickets inside the cancellation's transaction (`VoidTickets`),
    so a cancelled booking never keeps a valid ticket, even briefly.
 
