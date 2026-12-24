@@ -339,10 +339,6 @@
   input[type='time']::-webkit-calendar-picker-indicator {
     background-image: url('/sketch/clock.webp');
   }
-  /* The arrow of a text field with suggestions: the text itself opens them. */
-  input[list]::-webkit-calendar-picker-indicator {
-    display: none !important;
-  }
 
   input[type='range'] {
     appearance: none;

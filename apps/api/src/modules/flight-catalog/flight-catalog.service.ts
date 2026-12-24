@@ -23,6 +23,7 @@ import {
   type CatalogRepository,
   type FareRecord,
 } from './catalog.repository';
+import { foldName } from './airport-match';
 import { Flight, isBookable, isPositiveFare, type NewFlight } from './flight';
 import { toFlightInfo } from './flight-info.mapper';
 import type { FlightStatus } from './flight-status';
@@ -95,9 +96,9 @@ export class FlightCatalogService implements CatalogApi {
   }
 
   async searchAirports(query: string): Promise<AirportSuggestion[]> {
-    const normalized = query.trim();
-    if (normalized.length < MIN_AIRPORT_QUERY) return [];
-    const airports = await this.repository.searchAirports(normalized, MAX_AIRPORT_SUGGESTIONS);
+    const name = foldName(query);
+    if (name.length < MIN_AIRPORT_QUERY) return [];
+    const airports = await this.repository.searchAirports(name, MAX_AIRPORT_SUGGESTIONS);
     return airports.map(({ code, name, city, country }) => ({ code, name, city, country }));
   }
 

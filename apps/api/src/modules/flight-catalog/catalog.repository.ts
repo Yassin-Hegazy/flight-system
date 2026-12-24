@@ -55,6 +55,7 @@ export interface CatalogRepository {
   updateFlight(tx: Tx, flight: Flight): Promise<void>;
 
   findAirports(codes: readonly string[], tx?: Tx): Promise<AirportRecord[]>;
+  /** The best matches for a query from foldName(), in the order of matchRank(), busiest first. */
   searchAirports(query: string, limit: number): Promise<AirportRecord[]>;
   /** One page of airports by code; a query matches a code prefix, or text in the city or name. */
   pageAirports(

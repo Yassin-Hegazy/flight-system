@@ -209,6 +209,35 @@ describe('Flight Catalog against PostgreSQL', () => {
     it('US-FL-03-T04 a query matching nothing is an empty list with a success status', async () => {
       expect(await suggest('zzzz')).toEqual([]);
     });
+
+    it('US-FL-03-T13 the city typed comes first, its busiest airport before the others', async () => {
+      await dataSource.transaction(async (tx) => {
+        for (const [code, city, name] of [
+          ['ELS', 'East London', 'King Phalo Airport'],
+          ['AAL', 'London, Essex', 'A quiet airport'],
+          ['LTN', 'Luton, Luton', 'London Luton Airport'],
+          ['GRU', 'São Paulo', 'Guarulhos International Airport'],
+          ['LCJ', 'Łódź', 'Łódź Władysław Reymont Airport'],
+          ['XIY', "Xi'an", "Xi'an Xianyang International Airport"],
+          ['SYD', 'Sydney (Mascot)', 'Kingsford Smith Airport'],
+        ] as const) {
+          await catalog.upsertAirport(tx, { code, city, name, country: 'X', timezone: 'UTC' });
+        }
+      });
+      await schedule({
+        ...ms777('2027-12-22T07:00:00Z', '2027-12-22T12:00:00Z'),
+        originCode: 'LHR',
+        destinationCode: 'CAI',
+      });
+
+      const codes = async (q: string) => (await suggest(q)).map((airport) => airport.code);
+      expect(await codes('London')).toEqual(['LHR', 'AAL', 'LGW', 'ELS', 'LTN']);
+      expect(await codes('sao paulo')).toEqual(['GRU']);
+      expect(await codes('LODZ')).toEqual(['LCJ']);
+      expect(await codes('xian')).toEqual(['XIY']);
+      expect(await codes('sydney mascot')).toEqual(['SYD']);
+      expect(await codes(' -- ')).toEqual([]);
+    });
   });
 
   describe('NFR-PERF-01 route search uses the composite index', () => {

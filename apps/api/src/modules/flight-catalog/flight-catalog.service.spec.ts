@@ -288,6 +288,65 @@ describe('US-FL-03 airport suggestions (Catalog service)', () => {
     expect(await service.searchAirports(' c ')).toEqual([]);
   });
 
+  /** The airports a visitor means, among others that only share some letters. */
+  function catalogWithSeveralCities() {
+    const { repository, service } = catalogWithReferenceData();
+    const add = (code: string, city: string, name: string) =>
+      repository.addAirport({ code, city, name, country: 'Somewhere', timezone: 'UTC' });
+    add('ELS', 'East London', 'King Phalo Airport');
+    add('LGW', 'London', 'Gatwick Airport');
+    add('STN', 'London, Essex', 'London Stansted Airport');
+    add('LTN', 'Luton, Luton', 'London Luton Airport');
+    add('SYD', 'Sydney (Mascot)', 'Sydney Kingsford Smith International Airport');
+    add('GRU', 'São Paulo', 'Guarulhos International Airport');
+    add('LCJ', 'Łódź', 'Łódź Władysław Reymont Airport');
+    add('XIY', "Xi'an", "Xi'an Xianyang International Airport");
+    add('FKI', 'Kisangani', 'Bangoka International Airport');
+    add('SFO', 'San Francisco', 'San Francisco International Airport');
+    add('SAN', 'San Diego', 'San Diego International Airport');
+    for (const [originCode, count] of [
+      ['LHR', 3],
+      ['LGW', 1],
+      ['SFO', 2],
+    ] as const) {
+      for (let day = 10; day < 10 + count; day += 1) {
+        repository.addFlight(
+          scheduled(
+            cairoToLondon({
+              originCode,
+              destinationCode: 'CAI',
+              scheduledDepartureUtc: new Date(`2026-12-${day}T07:00:00Z`),
+              scheduledArrivalUtc: new Date(`2026-12-${day}T12:00:00Z`),
+            }),
+          ),
+        );
+      }
+    }
+    return async (query: string) =>
+      (await service.searchAirports(query)).map((airport) => airport.code);
+  }
+
+  it('US-FL-03-T10 the city typed comes first, its busiest airport before the others', async () => {
+    const suggest = catalogWithSeveralCities();
+    expect(await suggest('London')).toEqual(['LHR', 'LGW', 'STN', 'ELS', 'LTN']);
+  });
+
+  it('US-FL-03-T11 cities that start with the text come before those that contain it', async () => {
+    const suggest = catalogWithSeveralCities();
+    expect(await suggest('san')).toEqual(['SAN', 'SFO', 'FKI']);
+    expect(await suggest('san f')).toEqual(['SFO']);
+  });
+
+  it('US-FL-03-T12 accents, apostrophes and what stands in brackets do not matter', async () => {
+    const suggest = catalogWithSeveralCities();
+    expect(await suggest('sao paulo')).toEqual(['GRU']);
+    expect(await suggest('São Paulo')).toEqual(['GRU']);
+    expect(await suggest('lodz')).toEqual(['LCJ']);
+    expect(await suggest('xian')).toEqual(['XIY']);
+    expect(await suggest('sydney mascot')).toEqual(['SYD']);
+    expect(await suggest(' -- ')).toEqual([]);
+  });
+
   it('US-FL-03-T08 getAirports returns the known airports with their time zones in one query', async () => {
     const { repository, service } = catalogWithReferenceData();
     const findAirports = vi.spyOn(repository, 'findAirports');

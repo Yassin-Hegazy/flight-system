@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, type MouseEvent as ClickEvent, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { POPOVER, TEXT_LINK } from '@/components/ui';
+import { formText } from '@/lib/api';
 import { AirportInput } from './search/airport-input';
 import {
   INPUT_CLASS,
@@ -15,21 +16,18 @@ import {
   RAIL_LABEL,
   RailCell,
 } from './search/field';
+import { useAirportCodes } from './search/use-airport-codes';
 
 type Trip = 'round' | 'oneway';
 type Party = { adults: number; children: number; infants: number };
 type Cabin = 'ECONOMY' | 'BUSINESS';
 
-const REQUIRED = [
-  ['origin', 'rail-origin', 'Choose where you are flying from.'],
-  ['destination', 'rail-destination', 'Choose where you are flying to.'],
-  ['date', 'rail-date', 'Choose a departure date.'],
-] as const;
-
-const textOf = (data: FormData, name: string) => {
-  const value = data.get(name);
-  return typeof value === 'string' ? value.trim() : '';
+const NO_AIRPORT = {
+  origin: 'Choose where you are flying from.',
+  destination: 'Choose where you are flying to.',
 };
+/** What a search needs, in the order of the page. */
+const REQUIRED = ['origin', 'destination', 'date'];
 
 /**
  * The landing page's search rail. It only collects the trip and hands it to /search as query
@@ -53,25 +51,23 @@ export function TripSearch() {
     }));
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const readAirports = useAirportCodes();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = (name: string) => textOf(data, name);
-
-    const missing = REQUIRED.filter(([name]) => !text(name));
-    setErrors(Object.fromEntries(missing.map(([name, , message]) => [name, message])));
-    const first = missing[0];
+    const { codes, problems } = await readAirports(data, NO_AIRPORT);
+    const date = formText(data, 'date');
+    if (!date) problems.date = 'Choose a departure date.';
+    setErrors(problems);
+    const first = REQUIRED.find((name) => problems[name]);
     if (first) {
-      document.getElementById(first[1])?.focus();
+      document.getElementById(`rail-${first}`)?.focus();
       return;
     }
 
-    const next = new URLSearchParams({
-      origin: text('origin').toUpperCase(),
-      destination: text('destination').toUpperCase(),
-      date: text('date'),
-    });
-    if (trip === 'round' && text('returnDate')) next.set('returnDate', text('returnDate'));
+    const next = new URLSearchParams({ ...codes, date });
+    const returnDate = formText(data, 'returnDate');
+    if (trip === 'round' && returnDate) next.set('returnDate', returnDate);
     go(next);
   };
 
@@ -82,15 +78,13 @@ export function TripSearch() {
   };
 
   /** The link opens the search with flexible dates on; what is already filled in goes along. */
-  const flexible = (event: ClickEvent) => {
+  const flexible = async (event: ClickEvent) => {
     if (!form.current || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const data = new FormData(form.current);
-    const next = new URLSearchParams({ dates: 'flexible' });
-    for (const name of ['origin', 'destination', 'date']) {
-      if (textOf(data, name)) next.set(name, textOf(data, name).toUpperCase());
-    }
-    go(next);
+    const { codes } = await readAirports(data, NO_AIRPORT);
+    const date = formText(data, 'date');
+    go(new URLSearchParams({ dates: 'flexible', ...codes, ...(date && { date }) }));
   };
 
   return (
@@ -108,7 +102,7 @@ export function TripSearch() {
       <form
         ref={form}
         noValidate
-        onSubmit={submit}
+        onSubmit={(event) => void submit(event)}
         aria-label="Find a flight"
         className={cn(RAIL, 'mt-8')}
       >
@@ -121,7 +115,7 @@ export function TripSearch() {
                   {...control}
                   name="origin"
                   defaultValue={route.origin}
-                  className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+                  className={RAIL_CONTROL}
                 />
                 <button
                   type="button"
@@ -145,7 +139,7 @@ export function TripSearch() {
                 {...control}
                 name="destination"
                 defaultValue={route.destination}
-                className={`${RAIL_CONTROL} uppercase placeholder:normal-case`}
+                className={RAIL_CONTROL}
               />
             )}
           </RailCell>
@@ -179,7 +173,11 @@ export function TripSearch() {
       </form>
       <p className="mt-7 text-lg text-ink-soft">
         Not sure of the day? John never knew it either.{' '}
-        <Link href="/search?dates=flexible" onClick={flexible} className={`${TEXT_LINK} text-ink`}>
+        <Link
+          href="/search?dates=flexible"
+          onClick={(event) => void flexible(event)}
+          className={`${TEXT_LINK} text-ink`}
+        >
           Search flights with flexible dates
         </Link>
       </p>

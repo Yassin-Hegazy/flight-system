@@ -6,6 +6,7 @@ import { money } from '../../shared/money';
 import { err, ok, type Result } from '../../shared/result';
 import { AirlineEntity } from './airline.entity';
 import { AirportEntity } from './airport.entity';
+import { LAST_CITY_RANK } from './airport-match';
 import type {
   AirlineRecord,
   AirportRecord,
@@ -18,6 +19,13 @@ import { FlightFareEntity } from './flight-fare.entity';
 import { parseFlightStatus } from './flight-status';
 import { FlightEntity } from './flight.entity';
 import { AirportCode, type Cabin, FlightNumber, Route } from './value-objects';
+
+/** The SQL twin of foldName(): a name as people type it, whatever its accents and punctuation. */
+const folded = (column: string) => {
+  const plain = `regexp_replace(normalize(${column}, NFD), '[\\u0300-\\u036f''’‘ʻ"]', '', 'g')`;
+  const lower = `replace(LOWER(translate(${plain}, 'ØøŁłĐđı', 'oollddi')), 'æ', 'ae')`;
+  return `btrim(regexp_replace(${lower}, '[[:space:]().,/–-]+', ' ', 'g'))`;
+};
 
 /** PostgreSQL implementation of CatalogRepository: the only file with SQL for Catalog tables. */
 @Injectable()
@@ -134,17 +142,33 @@ export class PgCatalogRepository implements CatalogRepository {
 
   async searchAirports(query: string, limit: number): Promise<AirportRecord[]> {
     // % and _ typed by the user are text, not LIKE wildcards.
-    const literal = query.toLowerCase().replace(/[\\%_]/g, (character) => `\\${character}`);
-    return this.db
-      .createQueryBuilder(AirportEntity, 'airport')
-      .where(`LOWER(airport.code) LIKE :prefix ESCAPE '\\'`, { prefix: `${literal}%` })
-      .orWhere(`LOWER(airport.city) LIKE :contains ESCAPE '\\'`, { contains: `%${literal}%` })
-      .orWhere(`LOWER(airport.name) LIKE :contains ESCAPE '\\'`, { contains: `%${literal}%` })
-      .orderBy('CASE WHEN LOWER(airport.code) = :exact THEN 0 ELSE 1 END', 'ASC')
-      .addOrderBy('airport.code', 'ASC')
-      .setParameters({ exact: query.toLowerCase() })
-      .take(limit)
-      .getMany();
+    const literal = query.replace(/[\\%_]/g, (character) => `\\${character}`);
+    // The ranks are those of matchRank(). Only airports matched by their city have their departures
+    // counted, which one index answers: a word like "international" is in most airport names.
+    return this.db.query<AirportRecord[]>(
+      `WITH known AS MATERIALIZED (
+         SELECT code, name, city, country, timezone, LOWER(code) AS "foldedCode",
+                ${folded(`split_part(split_part(city, '(', 1), ',', 1)`)} AS "foldedMain",
+                ${folded('city')} AS "foldedCity", ${folded('name')} AS "foldedName"
+         FROM airports
+       ), ranked AS MATERIALIZED (
+         SELECT *, CASE
+           WHEN "foldedCode" = $1 THEN 0
+           WHEN "foldedMain" = $1 THEN 1
+           WHEN "foldedMain" LIKE $2 || '%' THEN 2
+           WHEN ' ' || "foldedCity" LIKE '% ' || $2 || '%' THEN ${LAST_CITY_RANK}
+           WHEN "foldedCode" LIKE $2 || '%' OR ' ' || "foldedName" LIKE '% ' || $2 || '%' THEN 4
+           WHEN "foldedCity" LIKE '%' || $2 || '%' OR "foldedName" LIKE '%' || $2 || '%' THEN 5
+         END AS rank
+         FROM known
+       )
+       SELECT code, name, city, country, timezone FROM ranked
+       WHERE rank IS NOT NULL
+       ORDER BY rank, CASE WHEN rank <= ${LAST_CITY_RANK} THEN
+         (SELECT count(*) FROM flights WHERE flights."originCode" = ranked.code) ELSE 0 END DESC, code
+       LIMIT $3`,
+      [query, literal, limit],
+    );
   }
 
   async pageAirports(
