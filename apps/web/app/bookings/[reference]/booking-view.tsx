@@ -5,7 +5,18 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
-import { NAVY_LINK, PageHeading, Panel, PINK_LINK, StatusPill } from '@/components/page-parts';
+import { INK_LINK, MAIN_LINK, PAGE, Panel, Stamp } from '@/components/page-parts';
+import { PlacePicture } from '@/components/place-picture';
+import { Sky } from '@/components/sky';
+import {
+  BUTTON_DANGER,
+  BUTTON_QUIET,
+  BUTTON_SECONDARY,
+  FIGURE,
+  LABEL,
+  SIZE_LG,
+  SIZE_MD,
+} from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useSignInRedirect } from '@/lib/auth';
 import { getFlight } from '@/lib/flights-api';
@@ -30,15 +41,27 @@ export function BookingView() {
   });
   const signedOut = useSignInRedirect(booking.error);
 
-  if (booking.isPending || signedOut) return <p role="status">Loading your booking…</p>;
+  if (booking.isPending || signedOut) {
+    return (
+      <Sky
+        narrow
+        hour="dusk"
+        title="Your booking"
+        hint={<span role="status">Loading your booking…</span>}
+      />
+    );
+  }
   if (booking.isError) {
     return (
       <>
-        <FormAlert message={errorMessage(booking.error)} />
-        <div>
-          <Link href="/bookings" className={NAVY_LINK}>
-            Back to my trips
-          </Link>
+        <Sky narrow hour="dusk" title="Your booking" />
+        <div className={PAGE}>
+          <FormAlert message={errorMessage(booking.error)} />
+          <div>
+            <Link href="/bookings" className={INK_LINK}>
+              Back to my trips
+            </Link>
+          </div>
         </div>
       </>
     );
@@ -48,44 +71,48 @@ export function BookingView() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageHeading eyebrow="My trips" title={`Booking ${detail.reference}`} />
-        <StatusPill label={statusLabel(detail.status)} testId="booking-status" />
+      <Sky narrow hour="dusk" title={`Booking ${detail.reference}`} beside>
+        <div className="mt-5">
+          <Stamp label={statusLabel(detail.status)} testId="booking-status" />
+        </div>
+      </Sky>
+      <div className={PAGE}>
+        {!paid && <Actions booking={detail} />}
+        <Flights booking={detail} />
+        <Panel title="Passengers">
+          <ul className="flex flex-col gap-2 text-lg">
+            {detail.passengers.map((passenger, index) => (
+              <li key={index} className="flex justify-between gap-4">
+                <span>
+                  {passenger.firstName} {passenger.lastName} · {passenger.type.toLowerCase()}
+                </span>
+                <span>{formatMoney(passenger.fare)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="line-top flex items-baseline justify-between gap-4 pt-5">
+            <span className={LABEL}>Total</span>
+            <span data-testid="booking-total" className={`${FIGURE} text-[36px]`}>
+              {formatMoney(detail.amount)}
+            </span>
+          </p>
+        </Panel>
+        {paid && <ReceiptPanel reference={detail.reference} />}
+        {paid && <TicketsPanel reference={detail.reference} />}
+        <Panel title="History">
+          <ol className="flex flex-col gap-2 text-lg">
+            {detail.history.map((change) => (
+              <li key={change.at} className="flex flex-wrap justify-between gap-x-4">
+                <span>{statusLabel(change.to)}</span>
+                <time dateTime={change.at} className="text-ink-soft">
+                  {formatInstant(change.at)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+        {paid && <Actions booking={detail} />}
       </div>
-      <Actions booking={detail} />
-      <Flights booking={detail} />
-      <Panel title="Passengers">
-        <ul className="flex flex-col gap-2 text-sm font-medium">
-          {detail.passengers.map((passenger, index) => (
-            <li key={index} className="flex justify-between gap-4">
-              <span>
-                {passenger.firstName} {passenger.lastName} · {passenger.type.toLowerCase()}
-              </span>
-              <span>{formatMoney(passenger.fare)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="flex items-baseline justify-between gap-4 border-t border-line pt-4">
-          <span className="text-xs font-bold text-navy-soft">TOTAL</span>
-          <span data-testid="booking-total" className="text-2xl font-extrabold">
-            {formatMoney(detail.amount)}
-          </span>
-        </p>
-      </Panel>
-      {paid && <ReceiptPanel reference={detail.reference} />}
-      {paid && <TicketsPanel reference={detail.reference} />}
-      <Panel title="History">
-        <ol className="flex flex-col gap-2 text-sm font-medium">
-          {detail.history.map((change) => (
-            <li key={change.at} className="flex flex-wrap justify-between gap-x-4">
-              <span>{statusLabel(change.to)}</span>
-              <time dateTime={change.at} className="text-navy-soft">
-                {formatInstant(change.at)}
-              </time>
-            </li>
-          ))}
-        </ol>
-      </Panel>
     </>
   );
 }
@@ -111,9 +138,9 @@ function Actions({ booking }: { booking: BookingDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <FormAlert message={cancel.isError ? errorMessage(cancel.error) : null} />
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-4">
         {booking.status === 'PENDING_PAYMENT' && (
-          <Link href={`/bookings/${booking.reference}/pay`} className={PINK_LINK}>
+          <Link href={`/bookings/${booking.reference}/pay`} className={MAIN_LINK}>
             Pay now
           </Link>
         )}
@@ -121,31 +148,31 @@ function Actions({ booking }: { booking: BookingDetail }) {
           <button
             type="button"
             onClick={() => setAsking(true)}
-            className="h-[52px] cursor-pointer rounded-full border border-navy/25 px-6 text-[15px] font-bold hover:border-navy"
+            className={`${BUTTON_QUIET} ${SIZE_LG}`}
           >
             Cancel booking
           </button>
         )}
       </div>
       {asking && (
-        <div className="flex flex-col gap-4 rounded-card border-2 border-danger bg-white p-5">
-          <p className="text-base font-bold">
+        <div className="wash-blush flex flex-col gap-4 p-6">
+          <p className="text-lg leading-snug font-bold">
             Cancel booking {booking.reference}? Its tickets become void, and anything you paid is
             refunded to the card.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-x-5 gap-y-4">
             <button
               type="button"
               onClick={() => cancel.mutate()}
               disabled={cancel.isPending}
-              className="h-[52px] cursor-pointer rounded-full bg-danger px-6 text-[15px] font-bold text-white disabled:opacity-60"
+              className={`${BUTTON_DANGER} ${SIZE_LG}`}
             >
               {cancel.isPending ? 'Cancelling…' : 'Yes, cancel this booking'}
             </button>
             <button
               type="button"
               onClick={() => setAsking(false)}
-              className="h-[52px] cursor-pointer rounded-full border border-navy/25 px-6 text-[15px] font-bold hover:border-navy"
+              className={`${BUTTON_QUIET} ${SIZE_LG}`}
             >
               Keep it
             </button>
@@ -169,13 +196,19 @@ function Flights({ booking }: { booking: BookingDetail }) {
       <ul className="flex flex-col gap-4">
         {flights.map(({ data: flight }, index) =>
           flight ? (
-            <li key={flight.id} className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-2xl leading-tight font-extrabold">
+            <li key={flight.id} className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <PlacePicture
+                code={flight.destination.code}
+                sizes="140px"
+                cutOut
+                className="hidden w-[140px] sm:block"
+              />
+              <div className="min-w-0 flex-1 basis-[230px]">
+                <p className={`${FIGURE} text-[38px]`}>
                   {flight.origin.code} <span aria-hidden="true">→</span>
                   <span className="sr-only">to</span> {flight.destination.code}
                 </p>
-                <p className="text-sm font-medium text-navy-soft">
+                <p className="text-lg leading-snug text-ink-soft">
                   {flight.flightNumber} · {flight.airline.name} ·{' '}
                   {dayOf(flight.scheduledDepartureLocal)} · {timeOf(flight.scheduledDepartureLocal)}{' '}
                   to {timeOf(flight.scheduledArrivalLocal)} ·{' '}
@@ -185,13 +218,13 @@ function Flights({ booking }: { booking: BookingDetail }) {
               <Link
                 href={`/flights/${flight.id}`}
                 aria-label={`Flight status for ${flight.flightNumber}`}
-                className="inline-flex h-11 items-center rounded-full border border-navy/25 px-5 text-xs font-bold hover:border-navy"
+                className={`${BUTTON_QUIET} ${SIZE_MD}`}
               >
-                FLIGHT STATUS
+                Flight status
               </Link>
             </li>
           ) : (
-            <li key={index} role="status" className="text-sm font-medium text-navy-soft">
+            <li key={index} role="status" className="text-lg text-ink-soft">
               Loading the flight…
             </li>
           ),
@@ -214,21 +247,21 @@ function ReceiptPanel({ reference }: { reference: string }) {
   return (
     <Panel title="Receipt">
       <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="text-sm font-medium">
+        <span className="text-lg">
           Paid {formatInstant(createdAt)}
           {card && ` · ${card.brand} ending ${card.last4}`}
         </span>
-        <span data-testid="paid-amount" className="text-2xl font-extrabold">
+        <span data-testid="paid-amount" className={`${FIGURE} text-[36px]`}>
           {formatMoney(amount)}
         </span>
       </p>
       {refund && (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-4">
-          <span className="text-sm font-medium">
+        <p className="line-top flex flex-wrap items-baseline justify-between gap-x-4 pt-5">
+          <span className="text-lg">
             {refund.status === 'SUCCEEDED' ? 'Refunded' : `Refund ${refund.status.toLowerCase()}`}
             {refund.resolvedAt && ` ${formatInstant(refund.resolvedAt)}`}
           </span>
-          <span data-testid="refund-amount" className="text-2xl font-extrabold">
+          <span data-testid="refund-amount" className={`${FIGURE} text-[36px]`}>
             {formatMoney(refund.amount)}
           </span>
         </p>
@@ -250,19 +283,19 @@ function TicketsPanel({ reference }: { reference: string }) {
         {tickets.data.map((ticket) => (
           <li
             key={ticket.ticketNumber}
-            className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium"
+            className="flex flex-wrap items-center justify-between gap-3 text-lg"
           >
             <span>
               <span className="font-bold">{ticket.passengerName}</span> ·{' '}
               {ticket.flight.flightNumber} {ticket.flight.origin.code} to{' '}
               {ticket.flight.destination.code} · ticket {ticket.ticketNumber}
             </span>
-            <span className="flex items-center gap-3">
-              <StatusPill label={statusLabel(ticket.status)} />
+            <span className="flex items-center gap-4">
+              <Stamp label={statusLabel(ticket.status)} />
               <Link
                 href={`/tickets/${ticket.ticketNumber}`}
                 aria-label={`Open ticket ${ticket.ticketNumber}`}
-                className="inline-flex h-11 items-center rounded-full bg-navy px-5 text-[13px] font-bold text-white hover:bg-navy-soft"
+                className={`${BUTTON_SECONDARY} ${SIZE_MD}`}
               >
                 E-ticket
               </Link>

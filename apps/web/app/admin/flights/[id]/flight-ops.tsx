@@ -4,7 +4,7 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormAlert } from '@/components/auth-card';
-import { StatusPill } from '@/components/page-parts';
+import { Stamp } from '@/components/page-parts';
 import {
   CABIN_LABEL,
   type CabinLoad,
@@ -18,7 +18,7 @@ import {
 import { errorMessage } from '@/lib/api';
 import { type Flight, getFlight, STATUS_LABEL } from '@/lib/flights-api';
 import { dayOf, timeOf } from '@/lib/format';
-import { AdminTable, ADMIN_CARD, CardHeading, QUIET_BUTTON } from '../../admin-parts';
+import { AdminTable, CardHeading, NOTE, QUIET_BUTTON } from '../../admin-parts';
 import { CabinForm, CancelForm, StatusForm } from './flight-forms';
 
 /** One flight for an administrator: what it is, how full, who is on it, and what can change. */
@@ -75,7 +75,7 @@ export function FlightOps() {
         </div>
       )}
       {f.status === 'CANCELLED' && (
-        <p className={`${ADMIN_CARD} font-semibold`}>
+        <p className={NOTE}>
           This flight is cancelled; its bookings were cancelled and refunded. Nothing more can
           change.
         </p>
@@ -89,21 +89,19 @@ function FlightHeader({ flight: f }: { flight: Flight }) {
   const departs = f.estimatedDepartureLocal ?? f.scheduledDepartureLocal;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs leading-none font-bold text-navy-soft uppercase">
-        Administration · {f.airline.name}
-      </p>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-[clamp(2.25rem,5vw,56px)] leading-none font-extrabold">
+        <h1 className="font-title text-[clamp(3rem,5vw,68px)] leading-[0.95] font-bold">
           {f.flightNumber} · {f.origin.code} → {f.destination.code}
         </h1>
-        <StatusPill label={STATUS_LABEL[f.status]} testId="flight-status" />
+        <Stamp label={STATUS_LABEL[f.status]} testId="flight-status" />
       </div>
-      <p className="text-[17px] font-medium text-navy-soft">
-        {f.origin.city} to {f.destination.city} · {dayOf(departs)} · departs {timeOf(departs)} local
+      <p className="text-lg text-ink-soft">
+        {f.airline.name} · {f.origin.city} to {f.destination.city} · {dayOf(departs)} · departs{' '}
+        {timeOf(departs)} local
         {f.estimatedDepartureLocal && ` (scheduled ${timeOf(f.scheduledDepartureLocal)})`} · arrives{' '}
         {timeOf(f.scheduledArrivalLocal)} local
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-4">
         <Link href="/admin/flights" className={QUIET_BUTTON}>
           Back to flights
         </Link>
@@ -118,9 +116,7 @@ function FlightHeader({ flight: f }: { flight: Flight }) {
 function LoadSection({ load }: { load: UseQueryResult<CabinLoad[]> }) {
   return (
     <section aria-labelledby="load-title" className="flex flex-col gap-4">
-      <h2 id="load-title" className="text-2xl font-extrabold">
-        Seats
-      </h2>
+      <CardHeading title="Seats" id="load-title" />
       <FormAlert message={load.isError ? errorMessage(load.error) : null} />
       {load.data && (
         <AdminTable name="Seats by cabin" head={['Cabin', 'Capacity', 'Sold', 'Held', 'Available']}>
@@ -144,13 +140,9 @@ function LoadSection({ load }: { load: UseQueryResult<CabinLoad[]> }) {
 function ManifestSection({ manifest }: { manifest: UseQueryResult<ManifestEntry[]> }) {
   return (
     <section aria-labelledby="manifest-title" className="flex flex-col gap-4">
-      <CardHeading kicker="Paid passengers" title="Manifest" id="manifest-title" />
+      <CardHeading title="Manifest" id="manifest-title" />
       <FormAlert message={manifest.isError ? errorMessage(manifest.error) : null} />
-      {manifest.data?.length === 0 && (
-        <p className="rounded-card border border-line bg-white p-5 font-semibold">
-          No confirmed passengers yet.
-        </p>
-      )}
+      {manifest.data?.length === 0 && <p className={NOTE}>No confirmed passengers yet.</p>}
       {!!manifest.data?.length && (
         <AdminTable name="Passenger manifest" head={['Passenger', 'Booking', 'Ticket', 'Status']}>
           {manifest.data.map((entry) => (

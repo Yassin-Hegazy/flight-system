@@ -223,6 +223,17 @@ describe('US-FS-02 compare results through the pipeline', () => {
     });
     expect(getAirports).not.toHaveBeenCalled();
   });
+
+  it('FR-2 a result carries the seats Inventory reported for the party', async () => {
+    const { search } = searchWith({
+      flights: [flight({ id: 'f1', number: 'MS777', departs: '2026-12-10T07:00:00Z' })],
+      seats: { f1: 7 },
+    });
+
+    const page = await expectOk(search.execute(criteria({ passengers: { adults: 2 } })));
+
+    expect(page.items[0].availableSeats).toBe(7);
+  });
 });
 
 describe('US-FS-04 the party total shown in results', () => {

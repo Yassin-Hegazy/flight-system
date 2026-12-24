@@ -1,38 +1,34 @@
 import type { ReactNode } from 'react';
-import { BUTTON_PRIMARY, CARD, OVERLINE, SIZE_LG } from './ui';
+import { Sky } from './sky';
+import { BUTTON_PRIMARY, CARD, SIZE_LG } from './ui';
 
 /** A form's submit button: the view's one primary action, full width. */
 export const SUBMIT_CLASS = `${BUTTON_PRIMARY} ${SIZE_LG} w-full`;
 
-/** The frame shared by the sign-in and register pages: heading on the page, form in a card. */
+/** The frame shared by the sign-in and register pages: the title and the form, beside his drawing. */
 export function AuthCard({
-  eyebrow,
   title,
+  hint,
   children,
 }: {
-  eyebrow: string;
   title: string;
+  hint: string;
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-8 px-5 py-12">
-      <div className="flex flex-col gap-4">
-        <p className={OVERLINE}>{eyebrow}</p>
-        <h1 className="text-[clamp(2.5rem,5vw,56px)] leading-none font-extrabold">{title}</h1>
-      </div>
-      <div className={CARD}>{children}</div>
+    <main className="flex-1">
+      <Sky title={title} hint={hint} beside narrow className="pb-14">
+        <div className={`${CARD} mt-8 max-w-[520px]`}>{children}</div>
+      </Sky>
     </main>
   );
 }
 
-/** An error that belongs to no single field, announced when it appears. */
+/** A note in red pencil: an error that belongs to no single field, announced when it appears. */
 export function FormAlert({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p
-      role="alert"
-      className="rounded-field border border-danger p-3 text-sm font-semibold text-danger"
-    >
+    <p role="alert" className="drawn-alert p-3 px-4 text-base font-bold text-danger">
       {message}
     </p>
   );

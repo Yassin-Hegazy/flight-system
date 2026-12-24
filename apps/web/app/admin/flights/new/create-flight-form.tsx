@@ -8,7 +8,7 @@ import { FormAlert } from '@/components/auth-card';
 import { createFlight, type NewFlight, utcInstant } from '@/lib/admin-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 import { toMinorUnits } from '@/lib/format';
-import { ADMIN_CARD, CardHeading, PINK_BUTTON } from '../../admin-parts';
+import { ADMIN_CARD, BIG_BUTTON, CardHeading, LEGEND } from '../../admin-parts';
 
 export const CURRENCY = 'EGP';
 
@@ -87,14 +87,14 @@ export function CreateFlightForm() {
 
   return (
     <form onSubmit={submit} noValidate aria-labelledby="cf-title" className={ADMIN_CARD}>
-      <CardHeading kicker="Admin-only action" title="A new scheduled flight" id="cf-title" />
-      <p className="-mt-2 text-sm text-navy-soft">
+      <CardHeading title="A new scheduled flight" id="cf-title" />
+      <p className="-mt-2 text-lg leading-snug text-ink-soft">
         Times are in UTC (Cairo is UTC+2). Fares are adult fares in {CURRENCY}; children and infants
         are priced from them.
       </p>
       <FormAlert message={create.isError && !known ? errorMessage(create.error) : null} />
       <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <legend className="mb-3 text-sm font-extrabold">Flight</legend>
+        <legend className={LEGEND}>Flight</legend>
         <Text
           name="flightNumber"
           label="Flight number"
@@ -107,12 +107,12 @@ export function CreateFlightForm() {
         <Text name="destinationCode" label="To" placeholder="LHR" max={3} errors={errors} />
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-3 text-sm font-extrabold">Schedule</legend>
+        <legend className={LEGEND}>Schedule</legend>
         <Text name="departure" label="Departure (UTC)" type="datetime-local" errors={errors} />
         <Text name="arrival" label="Arrival (UTC)" type="datetime-local" errors={errors} />
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <legend className="mb-3 text-sm font-extrabold">Fares and seats</legend>
+        <legend className={LEGEND}>Fares and seats</legend>
         <Text
           name="economyFare"
           label={`Economy fare (${CURRENCY})`}
@@ -129,11 +129,7 @@ export function CreateFlightForm() {
         <Text name="businessSeats" label="Business seats" type="number" errors={errors} />
       </fieldset>
       <div>
-        <button
-          type="submit"
-          disabled={create.isPending}
-          className={`${PINK_BUTTON} h-[52px] px-8`}
-        >
+        <button type="submit" disabled={create.isPending} className={BIG_BUTTON}>
           {create.isPending ? 'Creating…' : 'Create flight'}
         </button>
       </div>

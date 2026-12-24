@@ -5,7 +5,7 @@ import { AuditView } from './audit-view';
 export default function AdminAuditPage() {
   return (
     <>
-      <PageHeading eyebrow="Administration · Accountability" title="Audit trail" />
+      <PageHeading title="Audit trail" />
       <Suspense fallback={<p role="status">Loading the audit trail…</p>}>
         <AuditView />
       </Suspense>

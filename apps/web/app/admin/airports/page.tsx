@@ -4,7 +4,7 @@ import { AirportsView } from './airports-view';
 export default function AdminAirportsPage() {
   return (
     <>
-      <PageHeading eyebrow="Administration · Airports" title="Airports" />
+      <PageHeading title="Airports" />
       <AirportsView />
     </>
   );

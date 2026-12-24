@@ -359,6 +359,8 @@ test('US-TK-04-T20 the e-ticket shows the passenger, flight and local times, and
   await expect(pass).toBeVisible();
   await expect(page.getByRole('banner')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Print e-ticket' })).toBeHidden();
+  // Browsers print no background colours, so the white words of a night card would be lost.
+  await expect(page.getByRole('heading', { name: 'Your document' })).toBeHidden();
 });
 
 test('US-TK-04-T22 the e-ticket page lays out the journey, the fare summary and the document', async ({
@@ -367,15 +369,12 @@ test('US-TK-04-T22 the e-ticket page lays out the journey, the fare summary and 
   await stub(page);
   await page.goto('/tickets/9990000000001');
 
-  await expect(page.getByRole('list', { name: 'Progress' }).getByText('E-ticket')).toHaveAttribute(
-    'aria-current',
-    'step',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ticket 9990000000001');
   const pass = page.getByRole('region', { name: 'E-ticket' });
   await expect(pass.getByRole('heading', { level: 2 })).toHaveText('Cairo → London');
   await expect(pass).toContainText('One way · Economy · 1 passenger');
   const leg = pass.getByRole('group', { name: /Outbound/ });
-  await expect(leg).toContainText('OUTBOUND · THU 10 DEC');
+  await expect(leg).toContainText('Outbound · Thu 10 Dec');
   await expect(leg).toContainText('5 h · Direct');
   await expect(leg).toContainText('CAI · Cairo');
   await expect(leg).toContainText('LHR · London');

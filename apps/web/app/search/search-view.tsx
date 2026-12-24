@@ -4,6 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { FormAlert } from '@/components/auth-card';
+import { MAIN_LINK, PAGE_WIDE } from '@/components/page-parts';
+import { PlacePicture } from '@/components/place-picture';
+import { Sky } from '@/components/sky';
+import { CARD_DARK } from '@/components/ui';
 import { dayOf } from '@/lib/format';
 import {
   type ApiErrorBody,
@@ -12,9 +17,10 @@ import {
   SearchRequestError,
   type SearchResult,
 } from '@/lib/search-api';
-import { FILTER_PARAMS, FiltersPanel } from './filters-panel';
+import { FILTER_PARAMS, FiltersPanel, rejectsFilter } from './filters-panel';
 import { FlexibleResultsSection, ResultsSection } from './results';
 import { SearchForm } from './search-form';
+import { StartPlaces } from './start-places';
 
 const PAGE_PARAMS = ['page', 'outboundPage', 'inboundPage'];
 /** Errors the form has a field for; any other one is shown above the form. */
@@ -71,41 +77,54 @@ export function SearchView() {
   const airlines = airlinesOf(useQueryClient());
 
   return (
-    <div className="flex flex-col gap-8">
-      <SearchForm
-        key={query}
-        params={new URLSearchParams(query)}
-        errors={errors}
-        pending={search.isFetching}
-        onSearch={navigate}
-      />
-      <ErrorBanner failed={search.isError} requestError={requestError} />
-      <Heading params={params} results={found} />
-      <PendingNote pending={search.isFetching} hasData={Boolean(search.data)} />
-      {search.data ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[252px_minmax(0,1fr)]">
-          <FiltersPanel
-            key={`filters-${query}`}
-            params={params}
+    <>
+      <Sky {...headingOf(params, found)}>
+        <div className="flex flex-col gap-5">
+          <ErrorBanner failed={search.isError} requestError={requestError} />
+          <SearchForm
+            key={query}
+            params={new URLSearchParams(query)}
             errors={errors}
-            airlines={airlines}
-            highestTotal={Math.max(0, ...found.map((result) => result.total.amountMinor))}
-            onChange={update}
-          />
-          <Results
-            key={`results-${query}`}
-            outcome={search.data}
-            update={update}
-            party={partyOf(params)}
+            pending={search.isFetching}
+            onSearch={navigate}
           />
         </div>
-      ) : null}
-    </div>
+      </Sky>
+      <div className={PAGE_WIDE}>
+        {!canSearch(params) && <StartPlaces />}
+        <PendingNote pending={search.isFetching} hasData={Boolean(search.data)} />
+        {search.data || rejectsFilter(errors) ? (
+          <div className="grid items-start gap-8 lg:grid-cols-[290px_minmax(0,1fr)]">
+            <div className="flex flex-col gap-6">
+              <PlacePicture code={params.get('destination')} className="hidden lg:block" />
+              <FiltersPanel
+                key={`filters-${query}`}
+                params={params}
+                errors={errors}
+                airlines={airlines}
+                highestTotal={Math.max(0, ...found.map((result) => result.total.amountMinor))}
+                onChange={update}
+              />
+            </div>
+            {search.data && (
+              <Results
+                key={`results-${query}`}
+                outcome={search.data}
+                update={update}
+                party={partyOf(params)}
+              />
+            )}
+          </div>
+        ) : null}
+      </div>
+    </>
   );
 }
 
 /** The form has enough to ask the API: a route and a date (or a flexible range). */
 function canSearch(params: URLSearchParams): boolean {
+  // Opened with flexible dates on, but no days chosen yet.
+  if (params.get('dates') === 'flexible') return false;
   return (
     Boolean(params.get('origin') && params.get('destination')) &&
     Boolean(params.get('date') || params.get('dateFrom'))
@@ -126,7 +145,7 @@ function airlinesOf(client: ReturnType<typeof useQueryClient>): Record<string, s
 function PendingNote({ pending, hasData }: { pending: boolean; hasData: boolean }) {
   if (!pending || hasData) return null;
   return (
-    <p role="status" className="text-sm text-muted-foreground">
+    <p role="status" className="text-xl text-ink-soft">
       Searching…
     </p>
   );
@@ -179,38 +198,20 @@ function tripKind(params: URLSearchParams): string {
 }
 
 /** "Cairo → London" once a route is searched, with the dates and the party under it. */
-function Heading({ params, results }: { params: URLSearchParams; results: SearchResult[] }) {
+function headingOf(params: URLSearchParams, results: SearchResult[]) {
   const origin = params.get('origin');
   const destination = params.get('destination');
-  const dates = headingDates(params);
+  const dates = canSearch(params) ? headingDates(params) : null;
   if (!origin || !destination || !dates) {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="text-xs leading-none font-bold text-navy-soft">01 / THE TAKEOFF</p>
-        <h1 className="text-[clamp(2.5rem,5vw,64px)] leading-none font-extrabold">
-          Search flights
-        </h1>
-      </div>
-    );
+    return { title: 'Search flights', hint: 'Tell us where from, where to and when.' };
   }
   const [from, to] = cities(results, origin, destination);
   const people = partySize(params);
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-[11px] leading-none font-bold text-navy-soft uppercase">
-        Flight search / results
-      </p>
-      <h1 className="text-[clamp(2.25rem,4.5vw,42px)] leading-none font-extrabold">
-        {from} → {to}
-      </h1>
-      <p className="text-base text-navy-soft">
-        {dates} · {people} {people === 1 ? 'passenger' : 'passengers'} · {tripKind(params)}
-      </p>
-    </div>
-  );
+  return {
+    title: `${from} → ${to}`,
+    hint: `${dates} · ${people} ${people === 1 ? 'passenger' : 'passengers'} · ${tripKind(params)}`,
+  };
 }
-
-const ALERT_CLASS = 'rounded-md border border-destructive p-3 text-sm text-destructive';
 
 /** Errors that belong to no form field (an unknown airport, a bad sort), or an outage. */
 function ErrorBanner({
@@ -222,19 +223,11 @@ function ErrorBanner({
 }) {
   if (!failed) return null;
   if (!requestError) {
-    return (
-      <p role="alert" className={ALERT_CLASS}>
-        Search is unavailable right now. Please try again.
-      </p>
-    );
+    return <FormAlert message="Search is unavailable right now. Please try again." />;
   }
   const placed = Object.keys(requestError.fieldErrors ?? {}).some((name) => FORM_FIELDS.has(name));
   if (placed) return null;
-  return (
-    <p role="alert" className={ALERT_CLASS}>
-      {requestError.message}
-    </p>
-  );
+  return <FormAlert message={requestError.message} />;
 }
 
 /** The party and cabin of this search, with the API's defaults filled in. */
@@ -273,6 +266,7 @@ function Results({ outcome, update, party }: ResultsProps) {
         onChange={update}
         onClearFilters={clearFilters}
         party={party}
+        onFlexible={() => update({ dates: 'flexible' })}
       />
     );
   }
@@ -316,16 +310,16 @@ function Results({ outcome, update, party }: ResultsProps) {
           onSelect: (inbound) => setPicked((current) => ({ ...current, inbound })),
         }}
       />
-      <div className="flex flex-wrap items-center gap-4 rounded-card bg-navy p-5 text-white">
+      <div className={`${CARD_DARK} flex flex-wrap items-center gap-4`}>
         {picked.outbound && picked.inbound ? (
           <Link
             href={`/book?flightId=${picked.outbound}&returnFlightId=${picked.inbound}&${party}`}
-            className="inline-flex h-[52px] items-center gap-2 rounded-full bg-pink px-8 text-[15px] font-bold text-navy hover:brightness-105 focus-visible:outline-teal"
+            className={`${MAIN_LINK} focus-visible:outline-white`}
           >
-            Continue to booking <span aria-hidden="true">↗</span>
+            Continue to booking
           </Link>
         ) : (
-          <p role="status" className="text-sm font-bold text-teal">
+          <p role="status" className="text-xl font-bold">
             Select an outbound and a return flight to book them together.
           </p>
         )}

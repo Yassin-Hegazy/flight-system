@@ -1,14 +1,22 @@
 import type { Metadata } from 'next';
-import { PAGE, PageHeading } from '@/components/page-parts';
+import { PAGE } from '@/components/page-parts';
+import { Sky } from '@/components/sky';
 import { BookingsList } from './bookings-list';
 
-export const metadata: Metadata = { title: 'My trips · aeron' };
+export const metadata: Metadata = { title: 'My trips · Aeron' };
 
 export default function BookingsPage() {
   return (
-    <main className={PAGE}>
-      <PageHeading eyebrow="Your account" title="My trips" />
-      <BookingsList />
+    <main className="flex-1">
+      <Sky
+        hour="dusk"
+        title="My trips"
+        hint="Where you are going, and everywhere you have been."
+        narrow
+      />
+      <div className={PAGE}>
+        <BookingsList />
+      </div>
     </main>
   );
 }

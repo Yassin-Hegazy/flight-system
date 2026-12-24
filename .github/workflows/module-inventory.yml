@@ -1,0 +1,55 @@
+name: Inventory
+
+# Inventory's own pipeline: its unit and integration tests, run when it, a module it depends on
+# (Flight Catalog) or the shared code changes. See module.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/inventory.int-spec.ts'
+      - 'apps/api/test/inventory-hold.int-spec.ts'
+      - 'apps/api/test/inventory-release.int-spec.ts'
+      - 'apps/api/test/inventory-payment.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-inventory.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/inventory.int-spec.ts'
+      - 'apps/api/test/inventory-hold.int-spec.ts'
+      - 'apps/api/test/inventory-release.int-spec.ts'
+      - 'apps/api/test/inventory-payment.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-inventory.yml'
+
+concurrency:
+  group: module-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    uses: ./.github/workflows/module.yml
+    with:
+      module: inventory
+      integration: test/inventory.int-spec.ts test/inventory-hold.int-spec.ts test/inventory-release.int-spec.ts test/inventory-payment.int-spec.ts

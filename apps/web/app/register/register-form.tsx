@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { safeNext } from '@/app/sign-in/sign-in-form';
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
+import { TEXT_LINK } from '@/components/ui';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 import { useRegister } from '@/lib/auth';
 
@@ -72,9 +73,9 @@ export function RegisterForm() {
       <button type="submit" disabled={register.isPending} className={SUBMIT_CLASS}>
         {register.isPending ? 'Creating…' : 'Create account'}
       </button>
-      <p className="text-sm font-medium">
+      <p className="text-lg">
         Already have an account?{' '}
-        <Link href="/sign-in" className="font-bold underline underline-offset-4">
+        <Link href="/sign-in" className={TEXT_LINK}>
           Sign in
         </Link>
       </p>

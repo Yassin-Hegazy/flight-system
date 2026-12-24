@@ -29,4 +29,8 @@ export const STATUS_LABEL: Record<FlightStatus, string> = {
   CANCELLED: 'Cancelled',
 };
 
+/** Every flight on a route departing on one day at the origin, whatever its status. */
+export const listRouteFlights = (origin: string, destination: string, date: string) =>
+  api<Flight[]>(`/flights?${new URLSearchParams({ origin, destination, date }).toString()}`);
+
 export const getFlight = (id: string) => api<Flight>(`/flights/${encodeURIComponent(id)}`);

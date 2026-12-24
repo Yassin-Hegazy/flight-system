@@ -60,6 +60,12 @@ export function plan({ exists, skipDocker = false }) {
         'dist/database/seed-demo.main.js',
       ],
     },
+    {
+      kind: 'run',
+      label: 'Seed flights to the places of the walk',
+      command: 'node',
+      args: ['--env-file-if-exists=apps/api/.env', 'scripts/seed-places.mjs'],
+    },
   );
   return steps;
 }

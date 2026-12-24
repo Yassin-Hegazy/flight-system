@@ -29,9 +29,11 @@
     "db:migrate": "pnpm --filter api run db:migrate",
     "db:migrate:revert": "pnpm --filter api run db:migrate:revert",
     "db:seed:admin": "pnpm --filter api run db:seed:admin",
+    "db:seed:places": "pnpm --filter api run build && node --env-file-if-exists=apps/api/.env scripts/seed-places.mjs",
+    "db:seed:remote": "node scripts/seed-remote.mjs",
     "bootstrap": "node scripts/bootstrap.mjs",
     "traceability": "node scripts/check-traceability.mjs",
-    "test:scripts": "node --test scripts/check-traceability.test.mjs scripts/bootstrap.test.mjs",
+    "test:scripts": "node --test scripts/check-traceability.test.mjs scripts/bootstrap.test.mjs scripts/seed-remote.test.mjs scripts/seed-places.test.mjs",
     "prepare": "husky"
   },
   "lint-staged": {

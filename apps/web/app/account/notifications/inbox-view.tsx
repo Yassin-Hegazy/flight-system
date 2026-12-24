@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
+import { BlankPage } from '@/components/page-parts';
+import { BUTTON_QUIET, CARD, HEADING, SIZE_MD, TEXT_LINK } from '@/components/ui';
 import {
   type EmailPreference,
   getPreferences,
@@ -18,9 +20,7 @@ import { errorMessage } from '@/lib/api';
 import { formatInstant } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const QUIET =
-  'h-11 cursor-pointer rounded-full border border-navy/25 px-5 text-xs font-bold hover:border-navy ' +
-  'disabled:cursor-not-allowed disabled:opacity-50';
+const QUIET = `${BUTTON_QUIET} ${SIZE_MD}`;
 
 /** The inbox: what happened, which of it is unread, mark one or all read (US-NT-03..05). */
 export function InboxView() {
@@ -42,12 +42,9 @@ export function InboxView() {
   const failure = one.error ?? all.error;
 
   return (
-    <section
-      aria-label="Inbox"
-      className="flex flex-col gap-4 rounded-card border border-line bg-white p-5 sm:p-7"
-    >
+    <section aria-label="Inbox" className={`${CARD} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p data-testid="unread-count" role="status" className="text-xl font-extrabold">
+        <p data-testid="unread-count" role="status" className={HEADING}>
           {unread} unread
         </p>
         <button
@@ -61,9 +58,9 @@ export function InboxView() {
       </div>
       <FormAlert message={failure ? errorMessage(failure) : null} />
       {items.length === 0 ? (
-        <p className="text-base font-bold">Nothing here yet.</p>
+        <BlankPage title="Nothing here yet." />
       ) : (
-        <ul aria-label="Notifications" className="flex flex-col gap-3">
+        <ul aria-label="Notifications" className="flex flex-col gap-4">
           {items.map((item) => (
             <Item
               key={item.id}
@@ -84,7 +81,7 @@ export function InboxView() {
           >
             Previous
           </button>
-          <span className="text-sm font-medium text-navy-soft">Page {page}</span>
+          <span className="text-base text-ink-soft">Page {page}</span>
           <button
             type="button"
             className={QUIET}
@@ -105,30 +102,35 @@ interface ItemProps {
   busy: boolean;
 }
 
-/** Unread is said in words and drawn with a filled marker and a border; colour is only extra. */
+/** Unread is said in words and marked with a red dot on a wash of colour; both are only extra. */
 function Item({ item, onRead, busy }: ItemProps) {
-  const title = <span className="text-base font-extrabold">{item.title}</span>;
+  const title = <span className="text-xl leading-tight font-bold">{item.title}</span>;
   return (
     <li
       className={cn(
-        'grid gap-3 rounded-inset border bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center',
-        item.read ? 'border-line' : 'border-2 border-navy',
+        'grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center',
+        item.read ? 'not-first:line-top' : 'wash-cream',
       )}
     >
       <div className="flex flex-col gap-1">
-        <p className="flex items-center gap-2 text-xs font-bold text-navy-soft">
-          <span aria-hidden="true">{item.read ? '○' : '●'}</span>
+        <p className="flex flex-wrap items-center gap-x-2 text-base text-ink-soft">
+          {!item.read && (
+            <span
+              aria-hidden="true"
+              className="size-4 bg-[url(/sketch/spot.webp)] bg-contain bg-center bg-no-repeat"
+            />
+          )}
           {item.read ? 'Read' : 'Unread'} · {typeLabel(item.type)} ·{' '}
           <time dateTime={item.createdAt}>{formatInstant(item.createdAt)}</time>
         </p>
         {item.link?.startsWith('/') ? (
-          <Link href={item.link} className="self-start underline underline-offset-4">
+          <Link href={item.link} className={`${TEXT_LINK} self-start`}>
             {title}
           </Link>
         ) : (
           title
         )}
-        <p className="text-sm font-medium">{item.body}</p>
+        <p className="text-lg leading-snug">{item.body}</p>
       </div>
       {!item.read && (
         <button
@@ -165,16 +167,16 @@ export function EmailPreferences() {
 
   if (!preferences.data) return null;
   return (
-    <fieldset className="flex flex-col gap-4 rounded-card border border-line bg-white p-5 sm:p-7">
-      <legend className="float-left w-full text-xl font-extrabold">Also send by email</legend>
-      <p className="text-sm font-medium text-navy-soft">
+    <fieldset className={`${CARD} flex flex-col gap-4`}>
+      <legend className={`${HEADING} float-left w-full`}>Also send by email</legend>
+      <p className="text-lg text-ink-soft">
         Every notification appears in this inbox. Tick a type to get it by email too.
       </p>
       <FormAlert message={save.isError ? errorMessage(save.error) : null} />
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {preferences.data.preferences.map(({ type, email }) => (
           <li key={type}>
-            <label className="flex items-center gap-3 rounded-field border border-input bg-white p-4 text-sm font-semibold">
+            <label className="flex cursor-pointer items-center gap-3 text-lg">
               <input
                 type="checkbox"
                 checked={chosen[type] ?? email}
@@ -183,7 +185,6 @@ export function EmailPreferences() {
                   setChosen((current) => ({ ...current, [type]: next }));
                   save.mutate({ type, email: next });
                 }}
-                className="size-4 accent-navy"
               />
               {typeLabel(type)}
             </label>
@@ -191,7 +192,7 @@ export function EmailPreferences() {
         ))}
       </ul>
       {save.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           Email preference saved.
         </p>
       )}

@@ -1,0 +1,57 @@
+name: Booking
+
+# Booking's own pipeline: its unit and integration tests, run when it, a module it depends on
+# (Flight Catalog, Inventory, Users and Access) or the shared code changes. See module.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/booking.int-spec.ts'
+      - 'apps/api/test/round-trip-booking.int-spec.ts'
+      - 'apps/api/test/connection-booking.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-booking.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/booking/**'
+      - 'apps/api/src/modules/flight-catalog/**'
+      - 'apps/api/src/modules/inventory/**'
+      - 'apps/api/src/modules/users-access/**'
+      - 'apps/api/src/shared/**'
+      - 'apps/api/src/database/**'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/test/support/**'
+      - 'apps/api/test/booking.int-spec.ts'
+      - 'apps/api/test/round-trip-booking.int-spec.ts'
+      - 'apps/api/test/connection-booking.int-spec.ts'
+      - 'apps/api/package.json'
+      - 'apps/api/vitest*.mts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/module.yml'
+      - '.github/workflows/module-booking.yml'
+
+concurrency:
+  group: module-booking-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  booking:
+    uses: ./.github/workflows/module.yml
+    with:
+      module: booking
+      integration: test/booking.int-spec.ts test/round-trip-booking.int-spec.ts test/connection-booking.int-spec.ts
