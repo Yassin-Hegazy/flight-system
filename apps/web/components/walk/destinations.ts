@@ -9,8 +9,6 @@ export interface Destination {
   country: string;
   /** The airport the search opens with. */
   code: string;
-  /** Set when the schedule flies there directly from Cairo, so the search can start there. */
-  fromCairo: boolean;
   /** Where on it the pin goes, from its left (0) to its right (1), when not the middle. */
   pin?: number;
 }
@@ -21,25 +19,27 @@ const place = (
   city: string,
   country: string,
   code: string,
-  fromCairo: boolean,
-): Destination => ({ name, landmark, city, country, code, fromCairo });
+): Destination => ({ name, landmark, city, country, code });
 
-// Search is for direct flights; the places reached from other hubs fill in only where to.
 export const DESTINATIONS: Destination[] = [
-  place('pyramids', 'Pyramids', 'Giza', 'Egypt', 'CAI', false),
-  place('colosseum', 'Colosseum', 'Rome', 'Italy', 'FCO', true),
-  place('eiffel', 'Eiffel Tower', 'Paris', 'France', 'CDG', true),
-  { ...place('greatwall', 'Great Wall', 'Beijing', 'China', 'PEK', true), pin: 0.2 },
-  place('torii', 'Red gates', 'Tokyo', 'Japan', 'HND', false),
-  place('palms', 'Palm trees', 'Los Angeles', 'USA', 'LAX', false),
-  place('bigben', 'Big Ben', 'London', 'England', 'LHR', true),
-  place('pisa', 'Leaning Tower', 'Pisa', 'Italy', 'PSA', false),
-  place('taj', 'Taj Mahal', 'Agra', 'India', 'DEL', true),
-  place('burj', 'Burj Khalifa', 'Dubai', 'UAE', 'DXB', true),
-  place('liberty', 'Statue of Liberty', 'New York', 'USA', 'JFK', false),
-  place('goldengate', 'Golden Gate', 'San Francisco', 'USA', 'SFO', false),
-  place('opera', 'Opera House', 'Sydney', 'Australia', 'SYD', false),
+  place('pyramids', 'Pyramids', 'Giza', 'Egypt', 'CAI'),
+  place('colosseum', 'Colosseum', 'Rome', 'Italy', 'FCO'),
+  place('eiffel', 'Eiffel Tower', 'Paris', 'France', 'CDG'),
+  { ...place('greatwall', 'Great Wall', 'Beijing', 'China', 'PEK'), pin: 0.2 },
+  place('torii', 'Red gates', 'Tokyo', 'Japan', 'HND'),
+  place('palms', 'Palm trees', 'Los Angeles', 'USA', 'LAX'),
+  place('bigben', 'Big Ben', 'London', 'England', 'LHR'),
+  place('pisa', 'Leaning Tower', 'Pisa', 'Italy', 'PSA'),
+  place('taj', 'Taj Mahal', 'Agra', 'India', 'DEL'),
+  place('burj', 'Burj Khalifa', 'Dubai', 'UAE', 'DXB'),
+  place('liberty', 'Statue of Liberty', 'New York', 'USA', 'JFK'),
+  place('goldengate', 'Golden Gate', 'San Francisco', 'USA', 'SFO'),
+  place('opera', 'Opera House', 'Sydney', 'Australia', 'SYD'),
 ];
 
-export const searchHref = ({ code, fromCairo }: Destination) =>
-  fromCairo ? `/search?origin=CAI&destination=${code}` : `/search?destination=${code}`;
+/** The airline's home airport. Every other place has flights from it: scripts/seed-places.mjs. */
+const HOME = 'CAI';
+
+/** The search for a place, from home; the traveler can change that. Home itself is only where to. */
+export const searchHref = ({ code }: Destination) =>
+  code === HOME ? `/search?destination=${code}` : `/search?origin=${HOME}&destination=${code}`;

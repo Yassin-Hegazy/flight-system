@@ -25,10 +25,10 @@ test('US-FS-01-T30 the destinations page shows thirteen painted places, each lea
   await expect(
     page.getByRole('link', { name: 'See flights to Paris, France: Eiffel Tower' }),
   ).toHaveAttribute('href', '/search?origin=CAI&destination=CDG');
-  // No direct flight from Cairo: only where to is filled in.
+  // Home itself: only where to is filled in.
   await expect(
-    page.getByRole('link', { name: 'See flights to Tokyo, Japan: Red gates' }),
-  ).toHaveAttribute('href', '/search?destination=HND');
+    page.getByRole('link', { name: 'See flights to Giza, Egypt: Pyramids' }),
+  ).toHaveAttribute('href', '/search?destination=CAI');
 });
 
 test('US-FS-06-T17 any other city can be searched from the destinations page', async ({ page }) => {

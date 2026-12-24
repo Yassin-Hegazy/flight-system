@@ -3,7 +3,7 @@ import { PlaceLink } from '@/components/place-link';
 import { HEADING, TEXT_LINK } from '@/components/ui';
 import { DESTINATIONS } from '@/components/walk/destinations';
 
-/** Four that Cairo flies to directly, so the search opens with both ends filled in. */
+/** Four near ones; the search opens with both ends filled in. */
 const START = ['eiffel', 'colosseum', 'burj', 'bigben'];
 const PLACES = DESTINATIONS.filter((place) => START.includes(place.name));
 

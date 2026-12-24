@@ -283,15 +283,18 @@ test('US-FS-01-T27 the places can be chosen from the keyboard', async ({ page })
   await expect(place(page, 'Sydney, Australia')).toHaveAttribute('aria-current', 'true');
 });
 
-test('US-FS-01-T28 a place with no direct flight from Cairo fills in only where to', async ({
+test('US-FS-01-T28 every place is searched from Cairo, and home itself fills in only where to', async ({
   page,
 }) => {
   await walkReady(page);
+  const link = (city: string) =>
+    places(page).getByRole('link', { name: `See flights to ${city}`, exact: true });
   await place(page, 'Giza, Egypt').focus();
+  await expect(link('Giza')).toHaveAttribute('href', '/search?destination=CAI');
+  await place(page, 'New York, USA').click();
+  await expect(link('New York')).toHaveAttribute('href', '/search?origin=CAI&destination=JFK');
   await place(page, 'Tokyo, Japan').click();
-  await expect(
-    places(page).getByRole('link', { name: 'See flights to Tokyo', exact: true }),
-  ).toHaveAttribute('href', '/search?destination=HND');
+  await expect(link('Tokyo')).toHaveAttribute('href', '/search?origin=CAI&destination=HND');
 });
 
 test('US-FS-01-T29 the search is one press away from the first screen', async ({ page }) => {
