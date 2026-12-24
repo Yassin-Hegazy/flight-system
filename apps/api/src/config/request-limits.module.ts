@@ -25,7 +25,7 @@ class RequestLimitGuard extends ThrottlerGuard {
 }
 
 /**
- * Limits per visitor and minute (NFR-SEC-05), counted in memory: one API runs at a time. "visitor"
+ * Limits per visitor and minute (NFR-SEC-05), counted in memory, so each copy of the API counts for itself. "visitor"
  * counts every route together, "route" each route on its own; AtMostPerMinute tightens the second
  * where a request costs an email, a password check or a large read.
  */

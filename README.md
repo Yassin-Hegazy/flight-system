@@ -488,6 +488,7 @@ apps/
     e2e/               Playwright tests
 .github/               CI workflow and CODEOWNERS
 docker-compose.yml     Local PostgreSQL 18
+Dockerfile.vercel      The API as a container, for Vercel
 .dependency-cruiser.cjs  Architecture rules
 ```
 
@@ -545,16 +546,16 @@ To use a hosted Neon database instead of Docker, set `DATABASE_URL` to the conne
 
 "Forgot password" and the notifications a traveler opts in to leave through
 [Brevo](https://www.brevo.com), whose free plan sends 300 emails a day. The API calls Brevo's web
-address, not SMTP, because Render's free plan blocks the SMTP ports. While `BREVO_API_KEY` is
-empty nothing is really sent: emails stay in the API's memory.
+address, not SMTP, so it works from any host that allows HTTPS. While `BREVO_API_KEY` is empty
+nothing is really sent: emails stay in the API's memory.
 
 1. Create a free Brevo account and verify the sender address in its settings, under
    Senders. Any mailbox you can read works; with a free mailbox (Gmail, Outlook) Brevo shows an
    address of its own as the sender, and more emails end up in spam than with your own domain.
 2. Create an API key: SMTP & API > API keys.
 3. Set `BREVO_API_KEY`, `MAIL_FROM` (the verified address) and `WEB_URL` (the website's address,
-   which the links in emails start with). In production the API does not start with a key but
-   without the other two.
+   which the links in emails start with), all three together: in production the API does not start
+   with a key but without the other two. On Vercel, redeploy the API afterwards.
 
 ## CI/CD
 
@@ -568,48 +569,69 @@ Every pull request and every push to `main` runs GitHub Actions workflows from
   [`module.yml`](.github/workflows/module.yml)): that module's unit and integration tests, shown
   as its own check on the pull request. Each runs only when its module, a module it depends on, or
   the shared code changes, so a change to Payments runs Payments but not Search.
-- **Delivery**: once deployed as described below, Render deploys the API
-  from `main` only after a commit's checks pass (`autoDeployTrigger: checksPass` in
-  [`render.yaml`](render.yaml)), and Vercel builds the web app on every push.
+- **Delivery**: once deployed as described below, Vercel builds the API and the web app on every
+  push. A push to `main` goes live, and any other branch gets a preview. Vercel does not wait for
+  the checks above; `main` is safe because only a green pull request can merge into it.
 
 ## Deploy
 
-Three free plans, and one place for each part: the database on [Neon](https://neon.com), the API on
-[Render](https://render.com), the web app on [Vercel](https://vercel.com), which is built for
-Next.js. The API is not on Vercel because it needs a process that stays up: its scheduled jobs
-(payment recovery, ticket repair, departure reminders) and its after-commit events would not run
-in short-lived serverless functions.
+The database is on [Neon](https://neon.com), and the API and the web app are two projects on
+[Vercel](https://vercel.com), all on free plans. The API runs there as a container, built from
+[`Dockerfile.vercel`](Dockerfile.vercel): NestJS 12 ships only ES modules, the API compiles to
+CommonJS, and plain Node 24 is what runs that combination reliably.
 
-1. **Neon (database).** Create a project in Frankfurt and copy its connection string, with
-   "Connection pooling" switched off. Fill it from a laptop with `pnpm db:seed:remote`, which asks
-   for that string and for the administrator's and demo traveler's emails and passwords, applies
-   the migrations and seeds the flights. That is slow over the internet: with a full local
-   database, `pg_dump` or `COPY` of `airports`, `flights`, `flight_fares` and `cabin_inventory`
-   takes a minute.
-2. **Render (API).** Sign in with GitHub, choose New > Blueprint and pick this repository.
-   [`render.yaml`](render.yaml) creates the `aeron-api` service in Frankfurt, next to the
-   database, and asks for the four values below. When the deploy finishes,
-   `https://<service>.onrender.com/health` answers `"database":"connected"`.
-3. **Vercel (web).** Import this repository, set the Root Directory to `apps/web` and Node.js to
-   24, and add one environment variable: `API_URL`, the Render service's URL. `API_URL` is read
-   when Next.js builds, so redeploy after changing it.
-4. Set `WEB_URL` in Render to the Vercel address, for the links in emails.
+1. **Neon (database).** Create a project in Frankfurt. Neon has two connection strings: the direct
+   one, with "Connection pooling" switched off, for filling and migrating the database from a
+   laptop, and the pooled one (`-pooler` in its address) for the API. Fill the database with
+   `pnpm db:seed:remote`, which asks for the direct string and for the administrator's and demo
+   traveler's emails and passwords, applies the migrations and seeds the flights. That is slow
+   over the internet: with a full local database, `pg_dump` or `COPY` of `airports`, `flights`,
+   `flight_fares` and `cabin_inventory` takes a minute.
+2. **Vercel (API).** Import this repository and leave the Root Directory at the root of the
+   repository; Vercel finds `Dockerfile.vercel` and picks the Container preset. Set the function
+   region to Frankfurt (`fra1`), next to the database: the default is in the US. Add the API's
+   variables from the table and deploy. `https://<api project>.vercel.app/health` then answers
+   `"database":"connected"`.
+3. **Vercel (web).** Import the repository a second time, with the Root Directory `apps/web` and
+   Node.js 24, and add the web app's two variables. `API_URL` is read when Next.js builds, so
+   redeploy after changing it.
+4. **Email, last.** The first deploy leaves it switched off. When the web app has its address, set
+   the three variables of [Email](#email) and redeploy the API.
 
-| Where  | Variable                                | Value                                                  |
-| ------ | --------------------------------------- | ------------------------------------------------------ |
-| Render | `NODE_ENV`, `LOG_LEVEL`, `NODE_VERSION` | set by `render.yaml`; nothing to type                  |
-| Render | `DATABASE_URL`                          | the Neon connection string, with `sslmode=verify-full` |
-| Render | `BREVO_API_KEY`, `MAIL_FROM`, `WEB_URL` | see [Email](#email)                                    |
-| Vercel | `API_URL`                               | `https://<service>.onrender.com`                       |
+| Project | Variable                                | Value                                                            |
+| ------- | --------------------------------------- | ---------------------------------------------------------------- |
+| API     | `PORT`                                  | `3001`: Vercel sends requests to this port, 80 without it        |
+| API     | `DATABASE_URL`                          | Neon's pooled string with `sslmode=verify-full`; Production only |
+| API     | `REQUEST_LIMITS`                        | `off` for now, see below                                         |
+| API     | `BREVO_API_KEY`, `MAIL_FROM`, `WEB_URL` | empty at first, then see [Email](#email)                         |
+| Web     | `API_URL`                               | `https://<api project>.vercel.app`                               |
+| Web     | `ENABLE_EXPERIMENTAL_COREPACK`          | `1`, so that Vercel uses the pnpm version of `package.json`      |
 
-Free-plan limits: the Render service sleeps after 15 minutes without a visitor, so the next
-request takes up to a minute, and a reminder that falls due while it sleeps is lost. Neon holds
-1 GB, sleeps after 5 idle minutes and wakes within a second, and sends out 5 GB a month: a search
-reads about 4 KB, one with one-stop trips 130 KB, a flexible week of them 900 KB.
+`DATABASE_URL` is for Production only, or the preview of an unmerged branch would write to the live
+database. The API never migrates it: run `pnpm db:migrate` with the direct string before a deploy
+that needs a new migration.
 
-In production one visitor may send 300 requests a minute, and fewer to sign in, register, reset a
-password or compare a week of dates (`REQUEST_LIMITS=off` switches this off). Beyond that the API
-answers 429.
+**Several copies.** Vercel starts more copies of the API when it is busy, hence the pooled string:
+many copies share few connections. Neon pools per transaction, which suits the API because it keeps
+nothing on a connection between transactions; its one advisory lock belongs to a transaction too.
+
+**Scheduled jobs only run while a copy is awake**, and Vercel stops a copy about 5 minutes after
+its last request. For a demo that is fine. Unpaid bookings, payment recovery and ticket repair
+catch up with the next visitor, and the seats of an unpaid booking are free again on time, because
+a hold that ran out no longer counts. A departure reminder whose hour passes while every copy
+sleeps is not sent.
+
+**Limits per visitor.** The API can limit one visitor to 300 requests a minute, and fewer to sign
+in, register, reset a password or compare a week of dates; beyond that it answers 429. It tells
+visitors apart by the first address in `X-Forwarded-For`. Vercel overwrites that header behind
+another proxy, and the web app is one, so every visitor could look the same and one busy visitor
+could block sign-in for all. `REQUEST_LIMITS` stays `off` until the live site shows which address
+arrives. Each copy counts for itself.
+
+**Free plans.** Vercel gives the API 4 hours of computing time and a million requests a month; the
+first request after a pause waits for a copy to start. Neon holds 1 GB, sleeps after 5 idle minutes
+and wakes within a second, and sends out 5 GB a month: a search reads about 4 KB, one with one-stop
+trips 130 KB, a flexible week of them 900 KB.
 
 ## Logging
 

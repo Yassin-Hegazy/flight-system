@@ -5,7 +5,7 @@ const SENDER_NAME = 'Aeron';
 const TIMEOUT_MS = 10_000;
 
 /**
- * Sends through Brevo's web API and not SMTP, because Render's free plan blocks the SMTP ports.
+ * Sends through Brevo's web API and not SMTP, whose ports many hosts block.
  * Its errors name the reason only: Brevo's own message may repeat the address, and errors are
  * logged (NFR-PRIV-01).
  */
