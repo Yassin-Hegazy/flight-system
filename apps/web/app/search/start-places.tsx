@@ -13,10 +13,10 @@ export function StartPlaces() {
     <section aria-labelledby="start-places" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 id="start-places" className={HEADING}>
-          Or start from a place
+          Or start from a place John drew
         </h2>
         <Link href="/destinations" className={`${TEXT_LINK} text-lg`}>
-          All thirteen places
+          All thirteen places from his sketchbook
         </Link>
       </div>
       <ul className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">

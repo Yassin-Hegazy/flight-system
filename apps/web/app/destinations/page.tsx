@@ -40,7 +40,7 @@ export default function DestinationsPage() {
       <Sky
         hour="valley"
         title="Where do you want to go?"
-        hint="Thirteen places from his sketchbook. Pick one to see its flights."
+        hint="Thirteen places from John's sketchbook, dreamed of since he was a child. Pick one to see its flights."
       />
       <div className={cn(PAGE_WIDE, 'gap-20')}>
         <ul

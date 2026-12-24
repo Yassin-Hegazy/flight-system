@@ -2,7 +2,7 @@
 
 This document defines how the Aeron web application looks and the rules every screen follows. The tokens are in `apps/web/app/globals.css`, the building blocks in `apps/web/components/ui.ts`, `components/sky.tsx` and `components/drawing/`.
 
-**The idea.** The landing page is a painting: a boy dreams of thirteen places, walks up a hill and has seen them all when he is old. This airline made that journey possible. Everything after the walk is **his sketchbook**: ink lines and watercolour on cream paper. The pictures, the boxes, the buttons and the ticks are all drawn by the same hand, and on two occasions you see that hand at work.
+**The idea.** The landing page is a painting: a boy called John dreams of thirteen places, walks up a hill and has seen them all when he is old. This airline made that journey possible. Everything after the walk is **his sketchbook**: ink lines and watercolour on cream paper. The pictures, the boxes, the buttons and the ticks are all drawn by the same hand, and on two occasions you see that hand at work.
 
 The motto is **Aeron makes dreams come true**. The name is written Aeron, with a capital A.
 
@@ -124,7 +124,9 @@ On the landing page the visitor's scroll is what moves: the traveler walks as fa
 
 ## 7. The landing page: the walk
 
-**The story.** Every journey starts with a dream. Through the clouds the visitor finds a boy on a sidewalk at night, the places he dreams of drawn in chalk in the sky. As he climbs the hill he grows up, day comes, and one by one the drawings turn into painted places. At the top he is an old man with a cane, smiling, and at sunset sees everywhere he has been. Then a brush writes in the sky: Aeron. Make dreams come true.
+**The story.** Every journey starts with a dream. Through the clouds the visitor finds John, a boy on a sidewalk at night, the places he dreams of drawn in chalk in the sky. As he climbs the hill he grows up, day comes, and one by one the drawings turn into painted places. At the top he is an old man with a cane, smiling, and at sunset sees everywhere he has been. Then a brush writes in the sky: Aeron makes dreams come true.
+
+**The voice.** The story is about John, in the third person and the past tense, from his name to "Look how far John went." The visitor is spoken to only where there is something to do: a place to click, a button, the search. A line never moves from "he" to "you".
 
 **The picture.**
 

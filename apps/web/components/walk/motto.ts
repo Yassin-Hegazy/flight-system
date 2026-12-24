@@ -21,7 +21,7 @@ interface Stroke {
   to: number;
 }
 
-export const WORDS = ['Aeron', 'Make', 'dreams', 'come', 'true.'];
+export const WORDS = ['Aeron', 'makes', 'dreams', 'come', 'true.'];
 const DEEP = 0.1;
 const FACE = [255, 246, 226, 205];
 const SIDE = [178, 32, 34, 4];

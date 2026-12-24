@@ -178,7 +178,7 @@ export function TripSearch() {
         </button>
       </form>
       <p className="mt-7 text-lg text-ink-soft">
-        Not sure of the day?{' '}
+        Not sure of the day? John never knew it either.{' '}
         <Link href="/search?dates=flexible" onClick={flexible} className={`${TEXT_LINK} text-ink`}>
           Search flights with flexible dates
         </Link>

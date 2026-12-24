@@ -162,7 +162,7 @@ export function TheWalk() {
         <canvas
           ref={canvas}
           role="img"
-          aria-label="A sea of painted clouds at night. Below them a boy in a red scarf climbs a path up a hill, with the places he dreams of drawn in chalk among the stars. As he climbs he grows up, day comes, and the drawings turn into real, painted places. At the top, an old man with a cane, he looks down at sunset on every place he has been. Over them a brush writes in the sky: Aeron, make dreams come true. A small plane flies round the words."
+          aria-label="A sea of painted clouds at night. Below them John, a boy in a red scarf, climbs a path up a hill, with the places he dreams of drawn in chalk among the stars. As he climbs he grows up, day comes, and the drawings turn into real, painted places. At the top, an old man with a cane, he looks down at sunset on every place he has been. Over them a brush writes in the sky: Aeron makes dreams come true. A small plane flies round the words."
           className={cn('absolute inset-0 size-full', state !== 'ready' && 'invisible')}
         />
         <div
@@ -204,16 +204,21 @@ export function TheWalk() {
             </p>
           </div>
           <div className={shown(1)}>
-            <h2 className={TITLE}>So he drew the whole world.</h2>
+            <h2 className={TITLE}>
+              His name is John. <br />
+              He drew the <span className="whitespace-nowrap">whole world.</span>
+            </h2>
             <p className={TEXT}>He had not seen any of it yet.</p>
           </div>
           <div className={shown(2)}>
-            <h2 className={TITLE}>Then, one day, you just go.</h2>
-            <p className={TEXT}>Trip by trip, the drawings turn real. Click one to fly there.</p>
+            <h2 className={TITLE}>Then, one day, John just went.</h2>
+            <p className={TEXT}>
+              Trip by trip, his drawings became real. Click one to see its flights.
+            </p>
           </div>
           <div className={shown(3)}>
-            <h2 className={TITLE}>Look how far you went.</h2>
-            <p className={TEXT}>Every place he ever drew. Pick one, and go.</p>
+            <h2 className={TITLE}>Look how far John went.</h2>
+            <p className={TEXT}>Every dream he drew became a place he traveled to with Aeron.</p>
             <a href="#search" className={`${BUTTON} mt-6`}>
               Plan my trip
             </a>
@@ -225,7 +230,7 @@ export function TheWalk() {
             )}
           >
             <h2 className={state === 'still' ? cn(TITLE, 'mb-4 md:sr-only') : 'sr-only'}>
-              Aeron. Make dreams come true.
+              Aeron makes dreams come true.
             </h2>
             <a href="#search" className={BUTTON}>
               Book a ticket
