@@ -1,8 +1,8 @@
 # Aeron: brand and interface rules
 
-This document defines how the Aeron web application looks and the rules every screen follows. The tokens are in `apps/web/app/globals.css`, the building blocks in `apps/web/components/ui.ts` and `components/sky.tsx`.
+This document defines how the Aeron web application looks and the rules every screen follows. The tokens are in `apps/web/app/globals.css`, the building blocks in `apps/web/components/ui.ts`, `components/sky.tsx` and `components/drawing/`.
 
-**The idea.** The landing page is a painting: a boy dreams of thirteen places, walks up a hill and has seen them all when he is old. The rest of the site is the paper that painting is on. Every page starts under a painted sky, which runs out in brushstrokes onto the paper where the work is done, and ends in the valley of the places at night.
+**The idea.** The landing page is a painting: a boy dreams of thirteen places, walks up a hill and has seen them all when he is old. This airline made that journey possible. Everything after the walk is **his sketchbook**: ink lines and watercolour on cream paper. The pictures, the boxes, the buttons and the ticks are all drawn by the same hand, and on two occasions you see that hand at work.
 
 The motto is **Aeron makes dreams come true**. The name is written Aeron, with a capital A.
 
@@ -11,81 +11,99 @@ The motto is **Aeron makes dreams come true**. The name is written Aeron, with a
 | Token      | Value     | Role                                                                        |
 | ---------- | --------- | --------------------------------------------------------------------------- |
 | Paper      | `#fff6e6` | The page.                                                                   |
-| Sheet      | `#fffdf8` | Cards, form fields and the search box: a sheet lying on the paper.          |
-| Cream      | `#fcefd9` | Surfaces inside a card, table headings.                                     |
-| Ink        | `#1d2142` | Text, headings, secondary buttons, status pills.                            |
+| Sheet      | `#fffdf8` | Inside a drawn box: cards, form fields, the search box.                     |
+| Cream      | `#fcefd9` | A wash inside a card: something new, something good to know.                |
+| Ink        | `#1d2142` | Text, headings, secondary buttons, night cards.                             |
 | Ink soft   | `#5a5470` | Secondary text.                                                             |
 | Haze       | `#d6cfe2` | Secondary text on a night card.                                             |
-| Line       | `#ead9bf` | Borders and dividers. Form fields have a darker one, `#a48d6f`.             |
+| Line       | `#ead9bf` | The thin lines between the rows of a table.                                 |
 | Scarf      | `#d8281f` | Action: the red of the traveler's scarf. Primary buttons, the current page. |
 | Scarf deep | `#b51d15` | The same under the pointer.                                                 |
 | Blush      | `#f9dfd8` | The soft background of an irreversible action (cancel a flight).            |
 | Danger     | `#8a1238` | Errors, and the confirm button of an irreversible action.                   |
 
+A stamp has the colour of its news: green `#1d5a3b`, ochre `#6f4a08`, or the danger wine.
+
 Rules:
 
-1. Red marks what can be done, where you are and what is new (the count beside Inbox), never decoration. Prices and headings are ink. The one exception is the small plane on a flight's line.
-2. One red button per view where possible. Further actions are ink or quiet (a sheet with a hairline).
+1. Red marks what can be done, where you are and what is new (the count beside Inbox), never decoration. Prices and headings are ink. In a picture red is free: the scarf, the balloon, the bus.
+2. One red button per view where possible. Further actions are ink or quiet (only the drawn line).
 3. An action repeated on every row of a list (View, Manage, Select flight, E-ticket) is ink or quiet, never red.
-4. Text on a sky or a night card is white or haze, never ink.
+4. Words stand on the paper, beside a picture and never on it. The one exception is the footer, whose sky is painted light enough for ink. Text on a night card is white or haze.
 5. A status is always a word. Colour alone never carries it.
 
 ## 2. Type
 
-| Typeface     | Used for                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| **Fraunces** | Headings, times and prices: the voice of the storybook.                                          |
-| **Inter**    | Everything that is read or filled in: text, labels, buttons, navigation.                         |
-| **Damion**   | Handwriting, in three places only: the logo, the motto in the footer, the city under a painting. |
+| Typeface     | Used for                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Caveat**   | What he writes large: titles, headings, times and prices.                                                                                                |
+| **Kalam**    | What he writes small: labels, buttons, navigation, answers in a form, short sentences.                                                                   |
+| **Inter**    | What has to be read closely: tables, small print, how a price is made up.                                                                                |
+| **Damion**   | The handwriting of the walk's last words, in four places only: the logo, the motto in the footer, the city under a picture, the red buttons on the walk. |
+| **Fraunces** | The headlines of the walk, and nowhere else.                                                                                                             |
 
-| Use                    | Size and weight                                   |
-| ---------------------- | ------------------------------------------------- |
-| Landing headline       | Fraunces, `clamp(2.9rem, 7vw, 108px)`, semi bold  |
-| Page title on the sky  | Fraunces, `clamp(2.5rem, 5.4vw, 76px)`, semi bold |
-| Title on the paper     | Fraunces, `clamp(2.25rem, 4vw, 52px)`, semi bold  |
-| Section heading        | Fraunces, 26px, semi bold                         |
-| Body                   | Inter, 15–18px                                    |
-| Label above a value    | Inter, 13px, medium                               |
-| Navigation and buttons | Inter, 14–16px, bold                              |
+| Use                    | Size and weight                            |
+| ---------------------- | ------------------------------------------ |
+| Landing headline       | Fraunces, `clamp(2.9rem, 7vw, 108px)`      |
+| Page title             | Caveat, `clamp(3.25rem, 6vw, 100px)`, bold |
+| Section heading        | Caveat, 34px, bold                         |
+| Body                   | Kalam, 16–20px                             |
+| Label above a value    | Kalam, 15px                                |
+| Navigation and buttons | Kalam, 16–18px, bold                       |
+| Tables, small print    | Inter, 13–16px                             |
 
-Everything is in sentence case. There are no small upper-case lines above headings.
+Everything is in sentence case. Handwriting is never smaller than 14px.
 
-## 3. Shape
+## 3. The drawn line
 
-| Element                | Corners                |
-| ---------------------- | ---------------------- |
-| Buttons, pills, badges | Pill (`rounded-full`)  |
-| Cards                  | 20px (`rounded-card`)  |
-| Surfaces inside a card | 14px (`rounded-inset`) |
-| Form fields            | 12px (`rounded-field`) |
-| The search box         | 26px, its cells 18px   |
-| Paintings              | None: a brushed edge   |
+Every shape is a drawing in `public/sketch/`, stretched to fit by the utilities in `globals.css`. Under each drawing lies a plain colour of the same shape: the words can be read before the drawing arrives, or without it.
 
-## 4. The paint
+| What                            | Utility                        | How it looks                                                |
+| ------------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| Card, search box, menu          | `drawn-box`                    | A box in ink; two drawings take turns, so neighbours differ |
+| The emphasis card of a screen   | `night`                        | A piece of the night sky with torn edges and stars          |
+| Something new or good to know   | `wash-cream`                   | A wash without a line                                       |
+| An irreversible action          | `wash-blush`                   | An apricot wash with a wine line                            |
+| Button                          | `drawn-button` and a `paint-*` | Coloured in by hand; it tilts under the pointer             |
+| Form field                      | `drawn-field`                  | A box in ink; in red pencil when the answer is wrong        |
+| Answer in the search box        | `dotted-line`                  | A dotted line to write on; red while it is written on       |
+| Error                           | `drawn-alert`                  | A note in red pencil                                        |
+| State of a flight, trip, ticket | `stamp`                        | A rubber stamp, a little crooked, always with its word      |
+| Page you are on                 | `red-line`                     | A red pencil line under the word                            |
+| Link inside words               | `drawn-link`                   | Underlined by hand                                          |
+| Chosen option                   | `ringed`                       | A red circle around the word                                |
+| Between two parts               | `line-top`                     | A pencil line                                               |
+| Tick, choice, list, date, price | on the browser's own controls  | A pencil tick, a red dot, an arrow, a calendar, a balloon   |
 
-- **Sky** (`Sky`): the top of every page, with its title in white. The hour says where in the journey the page is.
+The calendar and the list that open from a field are the browser's own and cannot be drawn.
 
-  | Hour     | Pages                                              |
-  | -------- | -------------------------------------------------- |
-  | `night`  | Setting out: search, flight status, sign in, admin |
-  | `late`   | On the way: a flight, passengers, payment, account |
-  | `dusk`   | Looking back: my trips, a booking, a ticket        |
-  | `valley` | Destinations                                       |
+## 4. The pictures
 
-- **Brushed edge** (`brushed-edge`, `PaintEdge`): where a painting meets the paper. A painting never ends in a straight line.
-- **Painted patch** (`painted-patch`, `painted-patch-2`): a picture of a place, painted straight onto the paper without a frame. Where a flight goes to one of the thirteen places, its picture is shown.
-- **Night card** (`CARD_DARK`): the one emphasis card of a screen, such as the price or the countdown.
-- **Brush line** (`brush-line`): one red stroke under the page you are on.
+- **Page top** (`Sky`): the title on the paper, and beside it a picture that says where in the journey the page is. On a phone the picture is above the title. The account and admin pages have work to do first, so theirs is small.
 
-Paintings are decoration for a screen reader unless they show the place a flight goes to. They are not printed.
+  | Hour     | Picture                                   | Pages                                              |
+  | -------- | ----------------------------------------- | -------------------------------------------------- |
+  | `night`  | The boy under the stars with his paper    | Setting out: search, flight status, sign in, admin |
+  | `late`   | Balloons and a paper plane between clouds | On the way: a flight, passengers, payment, account |
+  | `dusk`   | The old man before the places he has seen | Looking back: my trips, a booking, a ticket        |
+  | `valley` | The boy before the places he wants to see | Destinations                                       |
+
+- **Places** (`PlaceLink`, `PlacePicture`): the thirteen places, straight on the paper without a frame, each with the traveler in it. Where a flight goes to one of them, its picture is shown.
+- **Footer:** all the places in a row, with the motto in their sky.
+- **Nothing here** (`BlankPage`): a page he has not drawn on yet. An unknown address shows him before a map.
+- **Where the walk ends** (`PaintEdge`): the painting of the walk runs out in brushstrokes onto the paper.
+
+Pictures are decoration for a screen reader unless they show the place a flight goes to. They are not printed. Every picture is drawn from strokes; a render or a photograph with a filter does not belong in the sketchbook.
 
 ## 5. Components
 
-- **Search box** (`RAIL`): one sheet with a cell for each answer. It is the same on the landing page, the search and the flight status.
-- **Card** (`CARD`): a sheet with a hairline border and a soft shadow.
-- **Buttons:** primary (red), secondary (ink), quiet (hairline), danger (wine), in two heights: 44px inside cards and tables, 52px for a page's main action.
+- **Search box** (`RAIL`): one box with a dotted line for each answer. It is the same on the landing page, the search and the flight status.
+- **Card** (`CARD`), **night card** (`CARD_DARK`): see the drawn line.
+- **Route:** two times or two airports with a dotted line between them, and a paper plane on it.
+- **Buttons:** primary (red), secondary (ink), quiet (only a line), danger (wine), in two heights: 44px inside cards and tables, 54px for a page's main action.
 - **Navigation:** Flights, Destinations and Flight status are three different things and lead to three different pages. No two links with different names lead to the same place.
 - **Empty pages** say what to do next: places to start from, what the words mean, the days around a day without flights.
+- **Tables** stay plain inside their drawn box: straight thin lines and Inter, because they are there to be compared.
 - **On a phone** the flights come before the filters, which open with a button.
 
 Which page uses which part of the API is in [SCREENS.md](SCREENS.md).
@@ -95,6 +113,14 @@ Which page uses which part of the API is in [SCREENS.md](SCREENS.md).
 Movement explains a change and never only decorates. With reduced motion requested, every change is immediate.
 
 On the landing page the visitor's scroll is what moves: the traveler walks as far as the page is scrolled and stops when it stops. Nothing walks, falls or turns on its own. Three things do play by themselves, because the visitor has arrived somewhere: the clouds are brushed on once at the start, the closing words are written once at the end, and a small plane then flies round them. The plane can be taken and moved by hand.
+
+**His hand.** After the walk, one thing moves by itself: his hand draws the footer, and the places on Destinations, when you reach them. A picture starts small and grows while he works. The rules:
+
+1. He has one hand. Pictures are drawn one after another, in the order of the page; the one under the pointer goes first.
+2. A picture is drawn once in a visit. If it leaves the screen before half of it is drawn, he starts again when it is next reached: a page often grows while it loads, and pushes its footer down.
+3. The links in and on a picture work from the start. Nothing waits for the hand.
+4. The finished picture is shown at once with reduced motion, and also if the strokes do not load.
+5. What he draws is the picture itself: the strokes are the ones our scripts made it with (`public/sketch/*.json`).
 
 ## 7. The landing page: the walk
 
@@ -113,5 +139,6 @@ On the landing page the visitor's scroll is what moves: the traveler walks as fa
 2. "Skip to search" is on the first screen. Nobody has to walk to book a flight.
 3. The picture never holds up the page. Without a graphics card the story is told in five stills with the same words and links.
 4. The last picture runs out onto the paper, where the search box asks: Where to next?
+5. A red button on the painting (`BUTTON_BRUSHED`) is a stroke of the same brush: short dabs of scarf red that run dry at the ends, lettered in cream like the words in the sky. The pins and the plane's label are name tags, not buttons, and stay plain cream.
 
 Where the models, the paintings, the handwriting and the fonts come from is in [ASSETS.md](ASSETS.md).
