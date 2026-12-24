@@ -24,7 +24,7 @@ export function StartPlaces() {
           <li key={place.name}>
             <PlaceLink
               place={place}
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 75vw"
             />
           </li>
         ))}

@@ -7,7 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { Providers } from './providers';
 
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
-const story = Fraunces({ variable: '--font-fraunces', subsets: ['latin'], axes: ['SOFT', 'opsz'] });
+const story = Fraunces({ variable: '--font-fraunces', subsets: ['latin'], axes: ['opsz'] });
 const hand = Damion({ variable: '--font-damion', subsets: ['latin'], weight: '400' });
 const title = Caveat({ variable: '--font-caveat', subsets: ['latin'], weight: '700' });
 const pen = Kalam({ variable: '--font-kalam', subsets: ['latin'], weight: ['400', '700'] });
