@@ -1,9 +1,12 @@
 /**
  * One person-name rule for every module that stores a traveler's name: a booking passenger's
- * first or last name is 1 to 50 letters, spaces, hyphens or apostrophes (O'Neil and Abdel-Rahman
- * are real names; digits and markup are not).
+ * first or last name is 1 to 50 letters, spaces, hyphens or apostrophes, with at least one letter
+ * (O'Neil and Abdel-Rahman are real names; digits, markup and a lone space are not).
  */
-export const NAME_PART = /^[\p{L} '’-]{1,50}$/u;
+export const NAME_PART = /^(?=.*\p{L})[\p{L} '’-]{1,50}$/u;
+
+/** Nobody travelling today was born earlier; one limit for passengers and saved travelers. */
+export const EARLIEST_BIRTH_DATE = '1900-01-01';
 
 /**
  * A full name split the way a passenger form fills from it: the first word is the first name, the

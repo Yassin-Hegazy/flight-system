@@ -134,7 +134,7 @@ export class UsersAccessService implements UsersApi {
     await this.repository.updateUser({
       ...user,
       name: input.name !== undefined ? input.name.trim() : user.name,
-      phone: input.phone !== undefined ? input.phone.trim() : user.phone,
+      phone: input.phone !== undefined ? storedPhone(input.phone) : user.phone,
       email: newEmail ?? user.email,
     });
     return ok(undefined);
@@ -217,7 +217,7 @@ export class UsersAccessService implements UsersApi {
       email,
       passwordHash: await this.hasher.hash(input.password),
       name: input.name.trim(),
-      phone: input.phone?.trim() ?? null,
+      phone: storedPhone(input.phone),
       role,
     });
   }
@@ -237,6 +237,11 @@ export class UsersAccessService implements UsersApi {
 
 function invalid(field: string, message: string): ProfileError {
   return { code: 'VALIDATION_ERROR', fieldErrors: { [field]: message } };
+}
+
+/** A phone as the account keeps it; none, or an empty one, is null. */
+function storedPhone(phone: string | null | undefined): string | null {
+  return phone?.trim() || null;
 }
 
 function hashToken(token: string): string {

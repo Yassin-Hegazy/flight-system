@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsOptional,
@@ -6,10 +7,11 @@ import {
   Length,
   Matches,
   MinLength,
+  ValidateIf,
   type ValidationOptions,
   registerDecorator,
 } from 'class-validator';
-import { splitFullName } from '../../shared/person-name';
+import { EARLIEST_BIRTH_DATE, splitFullName } from '../../shared/person-name';
 import { isLocalDate } from '../../shared/time';
 import { passwordProblem } from './users-access.domain';
 
@@ -46,7 +48,7 @@ function IsBirthDate(options?: ValidationOptions): PropertyDecorator {
         validate: (value: unknown) =>
           typeof value === 'string' &&
           isLocalDate(value) &&
-          value >= '1900-01-01' &&
+          value >= EARLIEST_BIRTH_DATE &&
           value <= new Date().toISOString().slice(0, 10),
       },
     });
@@ -73,6 +75,16 @@ function IsPassengerName(options?: ValidationOptions): PropertyDecorator {
 
 const PHONE = /^[+0-9 ()-]{7,30}$/;
 
+/** Drops the spaces around a text, so a name of only spaces counts as empty. */
+const trimmed = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+/** An empty phone means "no phone", which is stored as null. */
+const phoneOrNull = ({ value }: { value: unknown }) => trimmed({ value }) || null;
+
+/** The field may be left out, but null is a mistake (IsOptional would let null through). */
+const IsGiven = () => ValidateIf((_, value: unknown) => value !== undefined);
+
 export class RegisterInput {
   @ApiProperty({ example: 'nour.hassan@example.com' })
   @IsEmail()
@@ -86,17 +98,21 @@ export class RegisterInput {
   password!: string;
 
   @ApiProperty({ example: 'Nour Hassan', minLength: 2, maxLength: 120 })
+  @Transform(trimmed)
   @IsString()
   @Length(2, 120)
   name!: string;
 
   @ApiPropertyOptional({
     example: '+20 100 000 0000',
+    type: String,
+    nullable: true,
     description: '7 to 30 digits, spaces, +, - or brackets.',
   })
+  @Transform(phoneOrNull)
   @IsOptional()
   @Matches(PHONE, { message: 'phone must be 7 to 30 digits, spaces, +, - or brackets' })
-  phone?: string;
+  phone?: string | null;
 }
 
 export class SignInInput {
@@ -112,18 +128,25 @@ export class SignInInput {
 
 export class ProfileInput {
   @ApiPropertyOptional({ example: 'Nour M. Hassan', minLength: 2, maxLength: 120 })
-  @IsOptional()
+  @Transform(trimmed)
+  @IsGiven()
   @IsString()
   @Length(2, 120)
   name?: string;
 
-  @ApiPropertyOptional({ example: '+20 100 000 0001' })
+  @ApiPropertyOptional({
+    example: '+20 100 000 0001',
+    type: String,
+    nullable: true,
+    description: 'Null or an empty text removes the phone on file.',
+  })
+  @Transform(phoneOrNull)
   @IsOptional()
   @Matches(PHONE, { message: 'phone must be 7 to 30 digits, spaces, +, - or brackets' })
-  phone?: string;
+  phone?: string | null;
 
   @ApiPropertyOptional({ example: 'nour.new@example.com' })
-  @IsOptional()
+  @IsGiven()
   @IsEmail()
   email?: string;
 
