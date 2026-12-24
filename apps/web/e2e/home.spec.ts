@@ -154,7 +154,7 @@ test('NFR-COMP-01-T04 the view from the top shows every place he has been', asyn
   await walkReady(page);
   await page.locator('#destinations').evaluate((spot) => spot.scrollIntoView());
 
-  await expect(page.getByRole('heading', { name: 'Look how far you went.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Look how far John went.' })).toBeVisible();
   await expect(
     places(page)
       .getByRole('link', { name: 'See flights to Paris, France: Eiffel Tower' })
@@ -183,7 +183,7 @@ test('US-FS-01-T24 choosing a place shows it from the top and opens its flights 
 
   await expect(place(page, 'Paris, France')).toHaveAttribute('aria-current', 'true');
   await expect(places(page).getByRole('status')).toHaveText('Now showing Paris, France');
-  await expect(page.getByRole('heading', { name: 'Look how far you went.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Look how far John went.' })).toBeVisible();
   const link = places(page).getByRole('link', { name: 'See flights to Paris', exact: true });
   await expect(link).toHaveAttribute('href', '/search?origin=CAI&destination=CDG');
   await link.click();
@@ -197,7 +197,10 @@ test('US-FS-01-T25 the walk ends in the sky with the words and a way to book', a
     if (walk) window.scrollTo({ top: walk.offsetHeight - window.innerHeight, behavior: 'instant' });
   });
 
-  await expect(page.getByRole('heading', { name: 'Aeron. Make dreams come true.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Aeron makes dreams come true.' })).toBeVisible();
+  // The brush has the strokes of the same words.
+  const strokes = (await (await page.request.get('/walk/motto.json')).json()) as object;
+  expect(Object.keys(strokes)).toEqual(['Aeron', 'makes', 'dreams', 'come', 'true.']);
   await page.getByRole('link', { name: 'Book a ticket', exact: true }).click();
   await expect(rail(page)).toBeInViewport();
 });
@@ -216,6 +219,39 @@ test('US-FS-01-T33 the red buttons of the walk are strokes of its brush, lettere
     // The words can be read before the paint has arrived: the same red lies under them.
     await expect(button).toHaveCSS('background-image', /rgb\(216, 40, 31\)/);
   }
+});
+
+test('US-FS-01-T34 a place in the picture opens its flights when it is clicked', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await walkReady(page);
+  await page.locator('#destinations').evaluate((spot) => spot.scrollIntoView());
+
+  const pin = places(page).getByRole('link', {
+    name: 'See flights to Paris, France: Eiffel Tower',
+  });
+  await expect(pin.getByText('Eiffel Tower')).toBeVisible();
+  // A real press of the mouse: it fails if anything lies over the picture and catches it.
+  await pin.getByText('Eiffel Tower').click({ timeout: 10_000 });
+  await expect(page).toHaveURL(/\/search\?origin=CAI&destination=CDG$/);
+});
+
+test('US-FS-01-T35 the walk tells the story of John, and never calls him you', async ({ page }) => {
+  await walkReady(page);
+  const walk = page.locator('section[aria-labelledby="hero-title"]');
+  // Each line is out of sight until the story gets there.
+  for (const line of [
+    'Every journey starts with a dream.',
+    'His name is John. He drew the whole world.',
+    'Then, one day, John just went.',
+    'Look how far John went.',
+    'Every dream he drew became a place he traveled to with Aeron.',
+  ])
+    await expect(walk.getByText(line, { exact: true })).toBeAttached();
+  await expect(page.getByText('Not sure of the day? John never knew it either.')).toBeVisible();
+  for (const heading of await walk.locator('h1, h2').allTextContents())
+    expect(heading).not.toMatch(/\byou\b/i);
 });
 
 test('US-FS-01-T26 with reduced motion a chosen place is there at once', async ({ page }) => {

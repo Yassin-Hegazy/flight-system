@@ -398,12 +398,11 @@ test('US-FS-01-T31 before a search, a few painted places to start from fill in t
   page,
 }) => {
   await page.goto('/search');
-  const places = page.getByRole('region', { name: 'Or start from a place' });
+  const places = page.getByRole('region', { name: 'Or start from a place John drew' });
   await expect(places.getByRole('listitem')).toHaveCount(4);
-  await expect(places.getByRole('link', { name: 'All thirteen places' })).toHaveAttribute(
-    'href',
-    '/destinations',
-  );
+  await expect(
+    places.getByRole('link', { name: 'All thirteen places from his sketchbook' }),
+  ).toHaveAttribute('href', '/destinations');
 
   await places.getByRole('link', { name: /See flights to Paris/ }).click();
   const form = page.getByRole('form', { name: 'Search flights' });

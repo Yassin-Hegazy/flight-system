@@ -19,6 +19,7 @@ test('US-FS-01-T30 the destinations page shows thirteen painted places, each lea
   page,
 }) => {
   await open(page);
+  await expect(page.getByText(/^Thirteen places from John's sketchbook/)).toBeVisible();
   const places = page.getByRole('list', { name: 'Places' }).getByRole('listitem');
   await expect(places).toHaveCount(13);
   await expect(
