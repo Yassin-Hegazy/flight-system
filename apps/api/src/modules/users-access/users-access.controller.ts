@@ -23,6 +23,7 @@ import {
 import { ApiErrors, ApiSession } from '../../shared/api-docs';
 import type { Request, Response } from 'express';
 import { AppError, validationError } from '../../shared/errors';
+import { AtMostPerMinute } from '../../shared/request-limit';
 import type { Result } from '../../shared/result';
 import {
   Action,
@@ -88,9 +89,10 @@ export class UsersAccessController {
   ) {}
 
   @Post('register')
+  @AtMostPerMinute(10)
   @ApiOperation({ summary: 'Register a traveler account' })
   @ApiCreatedResponse({ description: "The new account's ID." })
-  @ApiErrors(400, 409)
+  @ApiErrors(400, 409, 429)
   async register(@Body() input: RegisterInput): Promise<{ id: string }> {
     return created(await this.users.register(input));
   }
@@ -116,9 +118,10 @@ export class UsersAccessController {
    * same response as a wrong password (US-USR-05 AC-1).
    */
   @Post('sign-in')
+  @AtMostPerMinute(20)
   @ApiOperation({ summary: 'Sign in; sets the HttpOnly session cookie' })
   @ApiOkResponse({ description: 'Who signed in. The session token is only in the cookie.' })
-  @ApiErrors(400, 401)
+  @ApiErrors(400, 401, 429)
   @HttpCode(200)
   async signIn(
     @Body() input: SignInInput,
@@ -156,20 +159,22 @@ export class UsersAccessController {
    * service keeps nobody waiting (US-USR-08).
    */
   @Post('password-reset')
+  @AtMostPerMinute(5)
   @ApiOperation({ summary: 'Ask for an email with a link to choose a new password' })
   @ApiNoContentResponse({
     description: 'Received. The same answer whether or not the address has an account.',
   })
-  @ApiErrors(400)
+  @ApiErrors(400, 429)
   @HttpCode(204)
   requestPasswordReset(@Body() input: PasswordResetRequestInput): void {
     void this.passwordReset.request(input.email);
   }
 
   @Post('password-reset/confirm')
+  @AtMostPerMinute(10)
   @ApiOperation({ summary: 'Choose a new password with the link from the email' })
   @ApiNoContentResponse({ description: 'Changed. Every device is signed out.' })
-  @ApiErrors(400)
+  @ApiErrors(400, 429)
   @HttpCode(204)
   async confirmPasswordReset(@Body() input: PasswordResetInput): Promise<void> {
     const result = await this.passwordReset.confirm(input.token, input.password);

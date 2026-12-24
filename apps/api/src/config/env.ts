@@ -2,6 +2,7 @@ import { plainToInstance, Transform } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -54,6 +55,10 @@ export class Env {
   @IsEnum(LogLevel)
   LOG_LEVEL: LogLevel = LogLevel.Info;
 
+  /** Limits per visitor (config/request-limits.module.ts): on in production, off elsewhere. */
+  @IsIn(['on', 'off'])
+  REQUEST_LIMITS!: 'on' | 'off';
+
   /** Without it no email is really sent (mail/mail.module.ts). */
   @Transform(emptyAsUnset)
   @IsOptional()
@@ -77,6 +82,10 @@ export class Env {
   WEB_URL!: string;
 }
 
+function requestLimits(config: Record<string, unknown>): unknown {
+  return config.REQUEST_LIMITS || (config.NODE_ENV === NodeEnv.Production ? 'on' : 'off');
+}
+
 /** This laptop's website, unless emails leave for real from a server: then it has to be given. */
 function webUrl(config: Record<string, unknown>): unknown {
   const live = config.NODE_ENV === NodeEnv.Production && config.BREVO_API_KEY;
@@ -87,7 +96,7 @@ function webUrl(config: Record<string, unknown>): unknown {
 export function validateEnv(config: Record<string, unknown>): Env {
   const env = plainToInstance(
     Env,
-    { ...config, WEB_URL: webUrl(config) },
+    { ...config, REQUEST_LIMITS: requestLimits(config), WEB_URL: webUrl(config) },
     { enableImplicitConversion: true },
   );
   const errors = validateSync(env, { skipMissingProperties: false });
