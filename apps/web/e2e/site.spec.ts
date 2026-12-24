@@ -61,6 +61,25 @@ for (const path of PAGES) {
   });
 }
 
+test('US-FS-01-T42 a link to the site, shared somewhere, shows the painting and tells of John', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const said = (name: string) =>
+    page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
+  expect(await said('og:title')).toBe('Aeron makes dreams come true');
+  expect(await said('og:description')).toMatch(/^John drew the whole world/);
+  expect(await said('twitter:card')).toBe('summary_large_image');
+  expect(await said('og:image:alt')).toBeTruthy();
+  // LinkedIn wants 1200 points across, and an address with the name of the site in it.
+  expect([await said('og:image:width'), await said('og:image:height')]).toEqual(['1200', '630']);
+  const { pathname, search } = new URL((await said('og:image')) ?? '');
+  const picture = await request.get(pathname + search);
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()['content-type']).toBe('image/jpeg');
+});
+
 test('NFR-COMP-01-T12 an address that does not exist says so and leads back', async ({ page }) => {
   const response = await page.goto('/nowhere');
   expect(response?.status()).toBe(404);

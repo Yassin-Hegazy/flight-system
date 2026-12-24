@@ -13,6 +13,8 @@ Everything the painted walk on the landing page loads is in `apps/web/public/wal
 | `clouds`, `boy`, `man`, … `.webp` | Stills of the walk: shown while it loads and where it cannot be drawn.     |
 | `clouds-tall`, … `.webp`          | The same stills for upright screens. Project work, like the others.        |
 
+The picture that a shared link shows, `apps/web/app/opengraph-image.jpg`, is a photo of the end of the walk. Project work too.
+
 ## The sketchbook on the other pages
 
 All project work: drawn stroke by stroke by our own scripts, in ink and watercolour. No model, photograph or downloaded picture is used.
