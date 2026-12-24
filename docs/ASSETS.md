@@ -28,6 +28,8 @@ All project work: drawn stroke by stroke by our own scripts, in ink and watercol
 | `night-card.webp`, `night-inside.webp`              | The torn edge of a night card, and its stars.                                          |
 | All others                                          | Boxes, buttons, stamps, lines, ticks and icons; `globals.css` says where each is used. |
 
+`app/opengraph-image.jpg`, the picture of a shared link, is the still `motto.webp` cut to 1200 by 630.
+
 One file is left of the painting: `public/paint/edge.webp`, the brushstrokes in which the walk ends.
 
 ## The traveler

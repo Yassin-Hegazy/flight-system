@@ -22,6 +22,9 @@ export function PageHeading({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
+/** Said before anybody is asked for a name: nothing here can really be flown. */
+export const DEMO = 'This is a demo: the flights, the seats and the payments are not real.';
+
 /** A named card: the name is the region's accessible name and its visible heading. */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type MouseEvent as ClickEvent, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { DEMO } from '@/components/page-parts';
 import { POPOVER, TEXT_LINK } from '@/components/ui';
 import { formText } from '@/lib/api';
 import { AirportInput } from './search/airport-input';
@@ -181,6 +182,7 @@ export function TripSearch() {
           Search flights with flexible dates
         </Link>
       </p>
+      <p className="mt-3 text-lg text-ink-soft">{DEMO}</p>
     </section>
   );
 }
