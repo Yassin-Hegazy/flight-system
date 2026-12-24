@@ -317,10 +317,10 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     return { place, mesh, uniforms, seeds, box, dabs: brush(seeds, 0.0044, {}) };
   });
   const palms = [
-    [24, 60, 1.1],
-    [27.5, 66, 0.9],
-    [-33, 70, 1.2],
-    [3.5, 74, 0.9],
+    [-1.7, 68, 0.77],
+    [9, 70, 0.65],
+    [28.5, 135, 0.8],
+    [34.5, 105, 1.3],
   ].map(([angle, away, scale]) => {
     const a = (angle * Math.PI) / 180;
     const uniforms = { paint: { value: 0 }, tall: { value: models.palms.tall } };
@@ -332,15 +332,17 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const palmBox = new T.Box3().setFromBufferAttribute(
     models.palms.geometry.attributes.position as T.BufferAttribute,
   );
+  // Three places for each, all in free air: low over the hill while the places hang in the sky, high
+  // when those have landed, and out of the way of the words at the end.
   const flyers = [
-    { name: 'balloon', from: [-34, 30, -62], size: 1.25 },
-    { name: 'balloon2', from: [30, 36, -84], size: 1.3 },
-    { name: 'balloon3', from: [2, 45, -118], size: 1.4 },
-  ].map(({ name, from, size }) => {
+    { name: 'balloon', way: [-40, 30, -62, -34, 36, -84, -57, 30, -84], size: 1.15 },
+    { name: 'balloon2', way: [32, 46, -62, 23, 30, -62, 28, 29, -62], size: 1.4 },
+    { name: 'balloon3', way: [-13, 32, -110, 8, 36, -84, 8, 25, -84], size: 1.4 },
+  ].map(({ name, way, size }) => {
     const uniforms = { paint: { value: 0 }, tall: { value: models[name].tall } };
     const mesh = add(models[name].geometry, uniforms, { near: false, casts: false });
     mesh.scale.setScalar(size);
-    return { mesh, uniforms, from: from as Vec };
+    return { mesh, uniforms, way };
   });
   const jet = {
     paint: { value: 0 },
@@ -371,7 +373,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       'seat2',
       new T.InstancedBufferAttribute(new Float32Array(seeds.seat2), 3),
     );
-    return { one, dabs, density: seeds.density };
+    const cloth = build.drape(person);
+    const shawl = add(cloth.geometry, { ...uniforms, bones: { value: 1 } });
+    return { one, dabs, density: seeds.density, cloth, shawl };
   });
   const scarf = build.scarf();
   add(scarf.geometry);
@@ -609,12 +613,14 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       uniforms.paint.value = ease(climbed, 0.55, 0.85);
       mesh.visible = climbed > 0.5;
     }
-    flyers.forEach(({ mesh, uniforms, from }, i) => {
+    const rise = ease(climbed, 0.72, 1);
+    const leave = ease(ending, 0, 0.6);
+    flyers.forEach(({ mesh, uniforms, way }, i) => {
+      const [x, y, z] = [0, 1, 2].map((k) => mix(mix(way[k], way[k + 3], rise), way[k + 6], leave));
       mesh.position.set(
-        from[0] + Math.sin(seconds * 0.07 + i * 2) * 3,
-        // They sink a little at the end, to leave the sky to the words.
-        from[1] + Math.sin(seconds * 0.3 + i) * 0.8 - 11 * ease(ending, 0, 0.6),
-        from[2],
+        x + Math.sin(seconds * 0.07 + i * 2) * 3,
+        y + Math.sin(seconds * 0.3 + i) * 0.8,
+        z,
       );
       uniforms.paint.value = ease(climbed, 0.45 + i * 0.1, 0.65 + i * 0.1);
       mesh.visible = climbed > 0.42;
@@ -669,9 +675,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     cast.forEach(({ one }, i) => {
       if (shown[i] && !one.mesh.visible) one.walker.follow(cast[1 - i].one.walker);
     });
-    cast.forEach(({ one, dabs, density }, i) => {
+    cast.forEach(({ one, dabs, density, cloth, shawl }, i) => {
       one.fade.value = i ? coat : 1;
-      one.mesh.visible = shown[i];
+      one.mesh.visible = shawl.visible = shown[i];
       dabs.mesh.visible = i ? true : coat < 0.98;
       if (!shown[i]) return;
       one.grow.value = ages[i];
@@ -688,6 +694,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       one.mesh.position.set(...here);
       one.mesh.rotation.y = Math.PI - yaw;
       one.mesh.updateMatrixWorld();
+      cloth.sway(seconds, one.walker.go);
+      shawl.position.copy(one.mesh.position);
+      shawl.rotation.copy(one.mesh.rotation);
       dabs.mesh.matrix.copy(one.mesh.matrixWorld);
       dabs.dense.value = density * (one.person.head.shapes[0].height / one.tall) ** 2;
     });
@@ -697,15 +706,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     now.joint('Neck', spot);
     now.joint('Head', aim, 'Neck').sub(spot).normalize();
     foot.set(Math.sin(yaw), 0, -Math.cos(yaw)).addScaledVector(aim, -foot.dot(aim)).normalize();
-    scarf.blow(
-      spot,
-      aim,
-      foot,
-      tall / 1.8,
-      seconds,
-      -1,
-      0.8 + 0.2 * Math.max(walker.go, ease(scroll, 0.74, 0.9)) + Math.sin(seconds * 0.9) * 0.05,
-    );
+    scarf.wind(spot, aim, foot, tall / 1.8);
     caneFade.value = leaning;
     caseFade.value = Math.min(ease(climbed, 0.585, 0.62), 1 - ease(climbed, 0.74, 0.78));
     cane.visible = caneFade.value > 0;

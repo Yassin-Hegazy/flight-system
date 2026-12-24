@@ -132,8 +132,9 @@ On the landing page the visitor's scroll is what moves: the traveler walks as fa
 
 1. One look: brush strokes on canvas. What is still a dream is a chalk line; what has been reached is painted.
 2. The sidewalk is grey, with visible joints. The hours go from night through day to sunset.
-3. The traveler's red scarf (`#d8281f`) is the one accent, from the first step to the last. It flies clear of his shoulders.
+3. The traveler's red scarf (`#d8281f`) is the one accent, from the first step to the last. It lies over his left shoulder, in a deeper red than the buttons, and never flies: the eye should go to the places.
 4. During the walk the camera stays behind him at one distance and angle. It leaves that place only once he stands still.
+5. Every place stands free: none touches or covers another, in the sky, on the way down or at the end. A test measures it (`e2e/places.spec.ts`).
 
 **The interface on it.**
 
