@@ -36,7 +36,7 @@ function SkyPicture({
       height={picture === hour ? 680 : 930}
       loading="eager"
       fetchPriority="high"
-      sizes={small ? '440px' : '(min-width: 1024px) 56vw, (min-width: 600px) 560px, 100vw'}
+      sizes={small ? '440px' : '(min-width: 1024px) 56vw, (min-width: 600px) 560px, 75vw'}
       data-testid="sky"
       className={cn(
         'h-auto w-full justify-self-center lg:order-last',

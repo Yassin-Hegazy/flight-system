@@ -39,7 +39,7 @@ export function SiteFooter() {
           phone={{ score: '/sketch/footer-phone.json', hand: 0.62 }}
         >
           <picture>
-            <source media={PHONE} srcSet={tall} sizes="100vw" width={900} height={1240} />
+            <source media={PHONE} srcSet={tall} sizes="75vw" width={900} height={1240} />
             {/* Art direction needs <picture>; the attributes are next/image's own. */}
             <img {...wide} alt="" className="block h-auto w-full" />
           </picture>

@@ -71,7 +71,7 @@ export function BlankPage({ title, children }: { title: string; children?: React
         alt=""
         width={1000}
         height={620}
-        sizes="(min-width: 560px) 460px, 100vw"
+        sizes="(min-width: 560px) 460px, 75vw"
         className="h-auto w-full max-w-[460px]"
       />
       <p className="font-title text-[34px] leading-none font-bold">{title}</p>

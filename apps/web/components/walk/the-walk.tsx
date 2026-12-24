@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { BUTTON_BRUSHED } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { canDraw } from './can-draw';
-import { captionAt, ENDING } from './climb';
+import { captionAt, ENDING, pictureAt } from './climb';
 import { PlaceList, useMarkers } from './markers';
 import { useMotto } from './motto-link';
+import { LEVELS, Pace } from './pace';
 import { PlacePicker } from './place-picker';
 import type { Stage } from './stage';
+import { Stills } from './stills';
 
-/** How long the clouds take to be brushed on. */
-const OPENING_MS = 3600;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 const CAPTION =
@@ -22,21 +22,27 @@ const TEXT =
   'mt-4 max-w-[440px] text-lg leading-[1.45] font-medium text-white md:text-xl [text-shadow:0_1px_14px_rgb(8_10_44/0.8)]';
 const BUTTON = `${BUTTON_BRUSHED} pointer-events-auto text-[clamp(35px,2.3vw,58px)]`;
 
-/** The plain pictures for browsers that cannot draw the walk. */
-const POSTERS = ['clouds', 'boy', 'man', 'old', 'motto'];
 /** Screens to scroll through, after the first. */
 const LONG = 1240;
 /** The picture follows the scroll this fast, and jumps when it is left further behind than this. */
 const FOLLOW = 10;
 const JUMP = 0.2;
+/** What this computer turned out to manage, for when the traveler comes back to the page. */
+let level = 0;
+
+/** The page itself comes first: its words, its pictures and its search. */
+const pageLoaded = () =>
+  new Promise<void>((done) => {
+    if (document.readyState === 'complete') done();
+    else window.addEventListener('load', () => done(), { once: true });
+  });
 
 export function TheWalk() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<HTMLSpanElement>(null);
   const [caption, setCaption] = useState(0);
-  // Between two headlines the last picture stays.
-  const [poster, setPoster] = useState(0);
+  const [picture, setPicture] = useState(0);
   const scene = useRef<Stage | null>(null);
   const loading = useRef<Promise<void>>(Promise.resolve());
   const { node: markers, update } = useMarkers((name) => scene.current?.hover(name));
@@ -51,37 +57,43 @@ export function TheWalk() {
     let stage: Stage | null = null;
     let frame = 0;
     let gone = false;
-    let started = 0;
+    let pace = new Pace(level);
     let before = 0;
     let smooth = -1;
     const aim: [number, number] = [0, 0];
 
     const progress = () =>
       clamp(-box.getBoundingClientRect().top / (box.offsetHeight - window.innerHeight));
-    const resize = () =>
-      stage?.resize(
-        surface.clientWidth,
-        surface.clientHeight,
-        Math.min(window.devicePixelRatio, 1.5),
-      );
-    const paint = (now: number, step: number) => {
+    const resize = () => {
+      const { ratio, share, smooth: soft } = LEVELS[pace.level];
+      stage?.spare(share, soft);
+      // A screen with fewer pixels to a point has that much less to give up.
+      const most = Math.min(window.devicePixelRatio, LEVELS[0].ratio);
+      stage?.resize(surface.clientWidth, surface.clientHeight, most * (ratio / LEVELS[0].ratio));
+    };
+    const leave = () => {
+      stage?.dispose();
+      stage = null;
+      scene.current = null;
+    };
+    const paint = (now: number, step: number, took: number) => {
       if (!stage || box.getBoundingClientRect().bottom < 0) return;
-      started ||= now;
-      const opening = calm.matches ? 1 : clamp((now - started) / OPENING_MS);
-      const spots = stage.draw(
-        smooth,
-        calm.matches ? 0 : now / 1000,
-        step,
-        aim,
-        1 - (1 - opening) ** 2,
-      );
+      const spots = stage.draw(smooth, calm.matches ? 0 : now / 1000, step, aim);
       update(spots, captionAt(smooth) === 3, surface.clientWidth, surface.clientHeight);
       updateMotto(spots);
+      const word = pace.after(took);
+      level = pace.level;
+      if (word === 'less') resize();
+      if (word === 'stop') {
+        leave();
+        setState('still');
+      }
     };
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       // With reduced motion a "step" is long enough for every movement to have finished.
-      const step = calm.matches ? 10 : Math.min(0.05, (now - before) / 1000);
+      const took = now - before;
+      const step = calm.matches ? 10 : Math.min(0.05, took / 1000);
       before = now;
       const target = progress();
       // He walks while the page moves and stops when it stops: nothing is left to catch up with.
@@ -89,10 +101,9 @@ export function TheWalk() {
       if (smooth < 0 || calm.matches || Math.abs(gap) > JUMP) smooth = target;
       else smooth += gap * (1 - Math.exp(-FOLLOW * step));
       if (Math.abs(target - smooth) < 0.00004) smooth = target;
-      const next = captionAt(smooth);
-      setCaption(next);
-      if (next >= 0) setPoster(next);
-      paint(now, step);
+      setCaption(captionAt(smooth));
+      if (!stage) setPicture(pictureAt(smooth));
+      paint(now, step, took);
     };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || calm.matches) return;
@@ -104,6 +115,7 @@ export function TheWalk() {
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onMove);
     const begin = async () => {
+      await pageLoaded();
       if (gone) return;
       if (!canDraw()) throw new Error('no graphics card');
       const { createStage } = await import('./stage');
@@ -114,6 +126,7 @@ export function TheWalk() {
       }
       stage = made;
       scene.current = made;
+      pace = new Pace(level);
       resize();
       setState('ready');
     };
@@ -127,8 +140,7 @@ export function TheWalk() {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
-      scene.current = null;
-      stage?.dispose();
+      leave();
       setState('loading');
     };
   }, [update, updateMotto]);
@@ -151,19 +163,15 @@ export function TheWalk() {
       style={{ height: `${LONG + 100}svh` }}
     >
       <div className="sticky top-0 h-svh overflow-hidden">
-        {state === 'still' && (
-          // eslint-disable-next-line @next/next/no-img-element -- a full-bleed poster
-          <img
-            src={`/walk/${POSTERS[poster]}.webp`}
-            alt=""
-            className="absolute inset-0 size-full object-cover object-[65%_60%]"
-          />
-        )}
+        <Stills at={picture} ahead={state === 'still'} />
         <canvas
           ref={canvas}
           role="img"
           aria-label="A sea of painted clouds at night. Below them John, a boy in a red scarf, climbs a path up a hill, with the places he dreams of drawn in chalk among the stars. As he climbs he grows up, day comes, and the drawings turn into real, painted places. At the top, an old man with a cane, he looks down at sunset on every place he has been. Over them a brush writes in the sky: Aeron makes dreams come true. A small plane flies round the words."
-          className={cn('absolute inset-0 size-full', state !== 'ready' && 'invisible')}
+          className={cn(
+            'absolute inset-0 size-full transition-opacity duration-1000 motion-reduce:transition-none',
+            state !== 'ready' && 'invisible opacity-0',
+          )}
         />
         <div
           aria-hidden="true"
@@ -179,7 +187,7 @@ export function TheWalk() {
           className="contents"
         >
           <PlacePicker onShow={show} />
-          {state === 'still' ? poster === 3 && <PlaceList /> : markers}
+          {state === 'still' ? caption === 3 && <PlaceList /> : markers}
         </section>
         {state !== 'still' && motto}
 
@@ -229,9 +237,7 @@ export function TheWalk() {
               'inset-x-5 bottom-[max(5svh,104px)] mx-auto flex max-w-none flex-col items-center text-center md:bottom-[150px] xl:left-5',
             )}
           >
-            <h2 className={state === 'still' ? cn(TITLE, 'mb-4 md:sr-only') : 'sr-only'}>
-              Aeron makes dreams come true.
-            </h2>
+            <h2 className="sr-only">Aeron makes dreams come true.</h2>
             <a href="#search" className={BUTTON}>
               Book a ticket
             </a>
