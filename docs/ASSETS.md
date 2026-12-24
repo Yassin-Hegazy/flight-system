@@ -10,7 +10,8 @@ Everything the painted walk on the landing page loads is in `apps/web/public/wal
 | `motto.json`                      | The closing words, as the strokes of a hand.                               |
 | `brushes.png`, `canvas.png`       | Brush marks and canvas weave, from the author's portfolio. Project work.   |
 | `stroke.webp`                     | The brush stroke under the red buttons, painted by our own script.         |
-| `clouds`, `boy`, `man`, … `.webp` | Stills of the walk, for browsers that cannot draw it. Project work.        |
+| `clouds`, `boy`, `man`, … `.webp` | Stills of the walk: shown while it loads and where it cannot be drawn.     |
+| `clouds-tall`, … `.webp`          | The same stills for upright screens. Project work, like the others.        |
 
 ## The sketchbook on the other pages
 

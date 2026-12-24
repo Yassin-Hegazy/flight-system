@@ -43,17 +43,10 @@ export interface Spot {
 }
 export interface Stage {
   resize(width: number, height: number, ratio: number): void;
-  /**
-   * `scroll` runs from 0 to 1, `pointer` from -1 to 1, `opening` from 0 to 1 as the clouds are
-   * brushed on. Answers with where the places are.
-   */
-  draw(
-    scroll: number,
-    seconds: number,
-    step: number,
-    pointer: [number, number],
-    opening: number,
-  ): Spot[];
+  /** Asks less of a slow computer: a share of the brushstrokes, and edges smoothed or not. */
+  spare(share: number, smooth: boolean): void;
+  /** `scroll` runs from 0 to 1, `pointer` from -1 to 1. Answers with where the places are. */
+  draw(scroll: number, seconds: number, step: number, pointer: [number, number]): Spot[];
   /** Lights up one place, the words (`motto`), or nothing. */
   hover(name: string): void;
   /** Takes hold of the plane: `at` is on the screen, from -1 to 1. `null` lets it go. */
@@ -89,6 +82,8 @@ const LIGHT_AT: Vec[] = [
   [-0.86, 0.36, 0.2],
 ];
 const FAR = 3000;
+/** The far shadows are drawn once in this many pictures. */
+const FAR_SHADOWS = 4;
 /** His shoes stand this much above the path, in metres: the stones are not quite even. */
 const SOLE = 0.006;
 /** Where the camera looks above the clouds: at the horizon, a little down. */
@@ -164,6 +159,8 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const shades = [shadow(light ? 1024 : 2048), shadow(light ? 1024 : 2048)];
   const suns = [16, 150].map((r) => new T.OrthographicCamera(-r, r, r, -r, 1, 700));
 
+  const still = new T.DataTexture(new Float32Array(4), 1, 1, T.RGBAFormat, T.FloatType);
+  still.needsUpdate = true;
   const shared = {
     hours: { value: new T.Vector3(1, 0, 0) },
     sunAt: { value: new T.Vector3(0, 1, 0) },
@@ -195,13 +192,16 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     lens: { value: new T.Vector2() },
     reach: { value: 2 },
     thick: { value: 1 },
-    opening: { value: 0 },
     starry: { value: 1 },
     veil: { value: 0 },
     swept: { value: 0 },
     mist: { value: 0 },
     drop: { value: 0 },
-    share: { value: light ? 0.5 : 1 },
+    share: { value: 1 },
+    // Only bodies have a pose, and only handwriting is written; the others need something to read.
+    poses: { value: still as T.Texture },
+    grow: { value: 0 },
+    written: { value: 1 },
   } satisfies Uniforms;
 
   const raw = (vertexShader: string, fragmentShader: string, uniforms: Uniforms, options = {}) =>
@@ -219,7 +219,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const add = (
     geometry: T.BufferGeometry,
     uniforms: Uniforms = {},
-    { near = true, casts = true, defines = {} } = {},
+    { near = true, casts = true } = {},
   ) => {
     ids += 1;
     const own = {
@@ -230,9 +230,11 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       land: { value: 0 },
       aloft: { value: 0 },
       warm: { value: 0 },
+      bones: { value: 0 },
+      ink: { value: 0 },
       ...uniforms,
     };
-    const material = raw(shaders.solidVertex, shaders.solidFragment, own, { defines });
+    const material = raw(shaders.solidVertex, shaders.solidFragment, own);
     const mesh = new T.Mesh(geometry, material);
     mesh.frustumCulled = false;
     scene.add(mesh);
@@ -240,7 +242,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       casters.push({
         mesh,
         lit: material,
-        dark: raw(shaders.solidVertex, shaders.depthFragment, own, { defines }),
+        dark: raw(shaders.solidVertex, shaders.depthFragment, own),
         near,
       });
     return mesh;
@@ -353,7 +355,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const cast = people.map((person) => {
     const one = new Cast(person, motion);
     const uniforms = { poses: { value: one.poses }, fade: one.fade, grow: one.grow };
-    one.mesh = add(person.geometry, uniforms, { defines: { BONES: '' } });
+    one.mesh = add(person.geometry, { ...uniforms, bones: { value: 1 } });
     const seeds = build.sow(person.geometry, light ? 4500 : 10000);
     const dabs = brush(seeds, 0.0036, uniforms, { BONES: '' });
     for (const name of ['joint', 'weight']) {
@@ -383,13 +385,13 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const written = { value: 0 };
   const letters = writing.words.map(({ geometry }) => {
     const uniforms = { written, warm: { value: 0 } };
-    const defines = { WRITTEN: '' };
-    const mesh = add(geometry, uniforms, { near: false, casts: false, defines });
+    const ink = { value: 1 };
+    const mesh = add(geometry, { ...uniforms, ink }, { near: false, casts: false });
     const seeds = build.sow(geometry, light ? 2600 : 6500);
     const box = new T.Box3().setFromBufferAttribute(
       geometry.attributes.position as T.BufferAttribute,
     );
-    const dabs = brush(seeds, 0.0042, uniforms, defines);
+    const dabs = brush(seeds, 0.0042, uniforms, { WRITTEN: '' });
     const source = geometry.attributes.heading;
     dabs.mesh.geometry.setAttribute(
       'heading',
@@ -845,8 +847,13 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     ];
   };
 
+  let turn = 0;
   const castShadows = (here: Vec) => {
+    // The far shadows, of whole buildings, hardly move: one picture in four is enough for them.
+    const far = turn % FAR_SHADOWS === 0;
+    turn += 1;
     suns.forEach((eye, i) => {
+      if (i && !far) return;
       if (i) aim.set(0, 8, -110);
       else aim.set(here[0], here[1] + 1, here[2] - 4);
       eye.position.copy(shared.lightAt.value).multiplyScalar(320).add(aim);
@@ -860,6 +867,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     });
     const shown = scene.children.map((child) => child.visible);
     suns.forEach((eye, i) => {
+      if (i && !far) return;
       for (const child of scene.children) child.visible = false;
       casters.forEach(({ mesh, dark, near }) => {
         const k = scene.children.indexOf(mesh);
@@ -947,14 +955,20 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       shared.reach.value = Math.max(1.5, h * 0.0024);
       shared.thick.value = Math.max(0.8, h / 1150);
     },
-    draw(whole, seconds, step, pointer, opening) {
+    spare(share, smooth) {
+      shared.share.value = light ? share / 2 : share;
+      const samples = smooth && !light ? 4 : 0;
+      if (lit.samples === samples) return;
+      lit.samples = samples;
+      lit.dispose();
+    },
+    draw(whole, seconds, step, pointer) {
       const scroll = storyAt(whole);
       const fall = fallen(whole);
       const ending = endingAt(whole);
       const aloft = 1 - ease(fall);
       const { climbed, hours } = momentAt(scroll);
       shared.time.value = seconds;
-      shared.opening.value = opening;
       setLight(hours);
       setPlaces(climbed, seconds, scroll, ending);
       const here = setPerson(climbed, step, seconds, scroll);

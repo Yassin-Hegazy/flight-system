@@ -1,5 +1,5 @@
 // The dream at the start: a sea of clouds made of nothing but brushstrokes. Each stroke sits on a
-// round puff, is lit by which way it faces, and can be brushed on (the opening) or swept off.
+// round puff, is lit by which way it faces, and can be swept off.
 import { random } from './world';
 import { FROM, mix, pathX, pathY } from './climb';
 

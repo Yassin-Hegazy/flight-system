@@ -20,11 +20,15 @@ const TYPES = {
   f4: Float32Array,
 };
 
-/** Our own small file: a JSON head and the arrays behind it. */
+/**
+ * Our own small file: a JSON head and the arrays behind it, all of it gzipped. It is unpacked here
+ * because servers do not compress files of a kind they do not know.
+ */
 async function open<Head>(name: string) {
   const answer = await fetch(`/walk/${name}.bin`);
-  if (!answer.ok) throw new Error(`${name}.bin: ${answer.status}`);
-  const buffer = await answer.arrayBuffer();
+  if (!answer.ok || !answer.body) throw new Error(`${name}.bin: ${answer.status}`);
+  const unpacked = answer.body.pipeThrough(new DecompressionStream('gzip'));
+  const buffer = await new Response(unpacked).arrayBuffer();
   const length = new Uint32Array(buffer, 0, 1)[0];
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as Head;
   const read = ([at, size, type]: Slot) => new TYPES[type](buffer, 4 + length + at, size);

@@ -302,6 +302,14 @@ export const fallen = (whole: number) => clamp(whole / FALL);
 export const storyAt = (whole: number) => clamp((whole - FALL * 0.9) / STORY);
 export const endingAt = (whole: number) => clamp((whole - 1 + ENDING) / (ENDING * 0.86));
 
+/** Which of the five still pictures tells this part: it changes shortly before the headline does. */
+export function pictureAt(whole: number): number {
+  if (endingAt(whole) > 0.5) return 4;
+  const story = storyAt(whole);
+  if (story > 0.42) return story > 0.88 ? 3 : 2;
+  return fallen(whole) > 0.7 ? 1 : 0;
+}
+
 /** The headline on show, or -1 while the picture has the screen to itself. */
 export function captionAt(whole: number): number {
   const fall = fallen(whole);

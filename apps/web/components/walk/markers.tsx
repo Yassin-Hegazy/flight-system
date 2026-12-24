@@ -33,9 +33,33 @@ const sizeOf = (link: HTMLElement, open: boolean) => {
   const label = link.lastElementChild as HTMLElement;
   return open ? [label.offsetWidth, label.offsetHeight] : [22, 22];
 };
-const write = (link: HTMLElement, values: Record<string, number>) => {
-  for (const [name, value] of Object.entries(values))
-    link.style.setProperty(`--${name}`, `${value.toFixed(1)}px`);
+interface Hung {
+  /** The middle of the label. */
+  x: number;
+  y: number;
+  /** The place itself, which can be clicked too: its middle, its top and its size. */
+  pin: number;
+  top: number;
+  w: number;
+  h: number;
+  /** From the label down to the place. */
+  stem: number;
+  /** How many places are nearer than this one. */
+  behind: number;
+}
+/**
+ * Moves the three parts of a tag. Only by their transforms, and each part by itself: then nothing
+ * is laid out or styled again, thirteen times for every picture.
+ */
+const write = (link: HTMLElement, { x, y, pin, top, w, h, stem, behind }: Hung) => {
+  const px = (value: number) => `${value.toFixed(1)}px`;
+  const [area, line, label] = link.children as Iterable<HTMLElement>;
+  area.style.transform = `translate(${px(pin - w / 2)}, ${px(top)}) scale(${w.toFixed(1)}, ${h.toFixed(1)})`;
+  line.style.transform = `translate(${px(pin - 1)}, ${px(top - stem)}) scaleY(${stem.toFixed(1)})`;
+  // Nearer places lie over those behind them, and the names over all of the places.
+  area.style.zIndex = String(500 - behind);
+  line.style.zIndex = label.style.zIndex = String(1000 - behind);
+  label.style.transform = `translate(calc(${px(x)} - 50%), calc(${px(y)} - 50%))`;
 };
 
 const name = (trip: Destination) =>
@@ -74,21 +98,28 @@ export function useMarkers(hover: (name: string) => void) {
       born.current.set(place, since);
       return now - since < FRESH_MS;
     };
-    for (const spot of [...spots].sort((a, b) => a.far - b.far)) {
-      const link = links.current.get(spot.name);
-      if (!link) continue;
-      const [left, right] = [Math.max(spot.left, 0), Math.min(spot.right, 1)];
+    const seen = [...spots]
+      .sort((a, b) => a.far - b.far)
+      .flatMap((spot) => {
+        const link = links.current.get(spot.name);
+        if (!link) return [];
+        const [left, right] = [Math.max(spot.left, 0), Math.min(spot.right, 1)];
+        link.hidden = !(spot.shown && spot.top < 0.9 && (right - left) * wide > 24);
+        if (link.hidden) {
+          held.current.delete(spot.name);
+          return [];
+        }
+        const open = [named, isFresh(spot.name), link.matches(':hover, :focus-visible')].some(
+          Boolean,
+        );
+        if (link.dataset.open !== String(open)) link.dataset.open = String(open);
+        return [{ spot, link, left, right, open }];
+      });
+    // All are measured before any is moved: measuring after a move has the page laid out again.
+    const sizes = seen.map(({ link, open }) => sizeOf(link, open));
+    for (const [i, { spot, link, left, right }] of seen.entries()) {
       const middle = (left + (right - left) * pinOf(spot.name)) * wide;
-      link.hidden = !(spot.shown && spot.top < 0.9 && (right - left) * wide > 24);
-      if (link.hidden) {
-        held.current.delete(spot.name);
-        continue;
-      }
-      const open = [named, isFresh(spot.name), link.matches(':hover, :focus-visible')].some(
-        Boolean,
-      );
-      link.dataset.open = String(open);
-      const [w, h] = sizeOf(link, open);
+      const [w, h] = sizes[i];
       const top = Math.max(spot.top * high, 100);
       const tag = {
         x: Math.min(Math.max(middle, w / 2 + EDGE), wide - w / 2 - EDGE),
@@ -108,8 +139,8 @@ export function useMarkers(hover: (name: string) => void) {
         stem: Math.max(0, -lift - h / 2),
         w: Math.max(30, (right - left) * wide * 0.8),
         h: Math.max(30, Math.min(spot.bottom * high, high) - top),
+        behind: i,
       });
-      link.style.zIndex = String(1000 - Math.round(spot.far));
     }
   }, []);
 
@@ -131,9 +162,10 @@ export function useMarkers(hover: (name: string) => void) {
           onBlur={() => hover('')}
           className="group absolute top-0 left-0 outline-none"
         >
-          <span className="absolute h-(--h) w-(--w) translate-x-[calc(var(--pin)-50%)] translate-y-(--top)" />
-          <span className="absolute h-(--stem) w-[2px] translate-x-[calc(var(--pin)-1px)] translate-y-[calc(var(--top)-100%)] bg-[#fff6e6]/90" />
-          <span className="absolute flex translate-x-[calc(var(--x)-50%)] translate-y-[calc(var(--y)-50%)] items-center gap-2 rounded-full bg-[#fff6e6] p-[5px] whitespace-nowrap text-[#1d2142] shadow-[0_4px_16px_rgb(20_14_50/0.35)] transition-colors group-hover:bg-[#d8281f] group-hover:text-white group-focus-visible:bg-[#d8281f] group-focus-visible:text-white group-focus-visible:ring-3 group-focus-visible:ring-white group-data-[open=true]:pr-3">
+          <span className="absolute size-px origin-top-left" />
+          {/* Layers of their own: a tag that moves is slid, not painted again for every picture. */}
+          <span className="absolute h-px w-[2px] origin-top-left bg-[#fff6e6]/90 will-change-transform" />
+          <span className="absolute flex will-change-transform items-center gap-2 rounded-full bg-[#fff6e6] p-[5px] whitespace-nowrap text-[#1d2142] shadow-[0_4px_16px_rgb(20_14_50/0.35)] transition-colors group-hover:bg-[#d8281f] group-hover:text-white group-focus-visible:bg-[#d8281f] group-focus-visible:text-white group-focus-visible:ring-3 group-focus-visible:ring-white group-data-[open=true]:pr-3">
             <span
               aria-hidden="true"
               className="grid size-3 place-items-center rounded-full bg-[#d8281f] group-hover:bg-white group-focus-visible:bg-white"
