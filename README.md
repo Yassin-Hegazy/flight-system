@@ -69,7 +69,7 @@ integration and E2E tests, then the build ([`.github/workflows/ci.yml`](.github/
 
 | Criterion                              | Evidence                                                                                                                                                        |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend functionality                  | Nine modules, 57 user stories and 19 NFRs registered in [`docs/traceability.json`](docs/traceability.json), each with at least one test. CI is green on `main`. |
+| Backend functionality                  | Nine modules, 57 user stories and 20 NFRs registered in [`docs/traceability.json`](docs/traceability.json), each with at least one test. CI is green on `main`. |
 | API demonstration                      | Swagger UI at `/docs` documents every route with examples; a [Postman collection](docs/postman/) of 65 requests runs the whole journey with 78 assertions.      |
 | Architecture alignment                 | Modular monolith; each module's `index.ts` is its only public door, enforced in CI by dependency-cruiser. Modules talk through interfaces and domain events.    |
 | Code quality and programming paradigms | Six design patterns from the lecture (Topics 5 and 6), each with the lecture's roles; OOP, functional and declarative code; a complexity limit of 10.           |
@@ -536,7 +536,7 @@ Two conventions follow from the tooling:
 
 Each app reads its settings from a `.env` file, copied from the committed `.env.example`. Real `.env` files are not committed.
 
-- `apps/api/.env`: `NODE_ENV`, `PORT`, `DATABASE_URL`, `LOG_LEVEL`, and for email `BREVO_API_KEY`, `MAIL_FROM` and `WEB_URL` ([Email](#email)). The API validates them at startup and stops with a list of errors if any is missing or invalid. `pnpm db:seed:admin` also reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` from here.
+- `apps/api/.env`: `NODE_ENV`, `PORT`, `DATABASE_URL`, `LOG_LEVEL`, for email `BREVO_API_KEY`, `MAIL_FROM` and `WEB_URL` ([Email](#email)), and `REQUEST_LIMITS` (`on` or `off`; on in production). The API validates them at startup and stops with a list of errors if any is missing or invalid. `pnpm db:seed:admin` also reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` from here.
 - `apps/web/.env`: `API_URL`, the address of the API. The web app forwards every request for `/api/*` to this address, so the browser only talks to one origin.
 
 To use a hosted Neon database instead of Docker, set `DATABASE_URL` to the connection string from the Neon console.
@@ -568,41 +568,48 @@ Every pull request and every push to `main` runs GitHub Actions workflows from
   [`module.yml`](.github/workflows/module.yml)): that module's unit and integration tests, shown
   as its own check on the pull request. Each runs only when its module, a module it depends on, or
   the shared code changes, so a change to Payments runs Payments but not Search.
-- **Delivery** (configured, not live): once deployed as described below, Render deploys the API
+- **Delivery**: once deployed as described below, Render deploys the API
   from `main` only after a commit's checks pass (`autoDeployTrigger: checksPass` in
   [`render.yaml`](render.yaml)), and Vercel builds the web app on every push.
 
 ## Deploy
 
-The system is not deployed at present; this is how to deploy it. The API and its database run on
-Render; the web app runs on Vercel, which is built for Next.js.
-The API is not deployed on Vercel because it needs a process that stays up: its scheduled jobs
+Three free plans, and one place for each part: the database on [Neon](https://neon.com), the API on
+[Render](https://render.com), the web app on [Vercel](https://vercel.com), which is built for
+Next.js. The API is not on Vercel because it needs a process that stays up: its scheduled jobs
 (payment recovery, ticket repair, departure reminders) and its after-commit events would not run
 in short-lived serverless functions.
 
-1. **Render (API and database).** Sign in with GitHub, choose New > Blueprint, pick this
-   repository and apply. [`render.yaml`](render.yaml) creates the `aeron-db` PostgreSQL database
-   and the `aeron-api` service, already connected. When the deploy finishes,
-   `https://<service>.onrender.com/health` answers `ok`.
-2. **Seed the database once, from your laptop.** Copy the database's External Database URL from
-   Render, then run `pnpm db:seed:remote`. It asks for that URL and for the administrator's and
-   demo traveler's emails and passwords, applies the migrations and seeds the flights. Run it
-   again when the seeded flights run out, 14 days later.
+1. **Neon (database).** Create a project in Frankfurt and copy its connection string, with
+   "Connection pooling" switched off. Fill it from a laptop with `pnpm db:seed:remote`, which asks
+   for that string and for the administrator's and demo traveler's emails and passwords, applies
+   the migrations and seeds the flights. That is slow over the internet: with a full local
+   database, `pg_dump` or `COPY` of `airports`, `flights`, `flight_fares` and `cabin_inventory`
+   takes a minute.
+2. **Render (API).** Sign in with GitHub, choose New > Blueprint and pick this repository.
+   [`render.yaml`](render.yaml) creates the `aeron-api` service in Frankfurt, next to the
+   database, and asks for the four values below. When the deploy finishes,
+   `https://<service>.onrender.com/health` answers `"database":"connected"`.
 3. **Vercel (web).** Import this repository, set the Root Directory to `apps/web` and Node.js to
    24, and add one environment variable: `API_URL`, the Render service's URL. `API_URL` is read
    when Next.js builds, so redeploy after changing it.
+4. Set `WEB_URL` in Render to the Vercel address, for the links in emails.
 
-| Where  | Variable                                                | Value                                          |
-| ------ | ------------------------------------------------------- | ---------------------------------------------- |
-| Render | `DATABASE_URL`, `NODE_ENV`, `LOG_LEVEL`, `NODE_VERSION` | set by `render.yaml`; nothing to type          |
-| Render | `BREVO_API_KEY`, `MAIL_FROM`, `WEB_URL`                 | typed in Render; see [Email](#email)           |
-| Vercel | `API_URL`                                               | `https://<service>.onrender.com`               |
-| Laptop | prompted by `pnpm db:seed:remote`                       | the External Database URL and the two accounts |
+| Where  | Variable                                | Value                                                  |
+| ------ | --------------------------------------- | ------------------------------------------------------ |
+| Render | `NODE_ENV`, `LOG_LEVEL`, `NODE_VERSION` | set by `render.yaml`; nothing to type                  |
+| Render | `DATABASE_URL`                          | the Neon connection string, with `sslmode=verify-full` |
+| Render | `BREVO_API_KEY`, `MAIL_FROM`, `WEB_URL` | see [Email](#email)                                    |
+| Vercel | `API_URL`                               | `https://<service>.onrender.com`                       |
 
-Free-plan limits: the Render service sleeps when idle, so the first request after a pause takes
-up to a minute; a free Render database expires 30 days after it is created and is deleted 14 days
-later. For a longer-lived demo, create a free Neon database instead, set the service's
-`DATABASE_URL` to its connection string, and seed that one.
+Free-plan limits: the Render service sleeps after 15 minutes without a visitor, so the next
+request takes up to a minute, and a reminder that falls due while it sleeps is lost. Neon holds
+1 GB, sleeps after 5 idle minutes and wakes within a second, and sends out 5 GB a month: a search
+reads about 4 KB, one with one-stop trips 130 KB, a flexible week of them 900 KB.
+
+In production one visitor may send 300 requests a minute, and fewer to sign in, register, reset a
+password or compare a week of dates (`REQUEST_LIMITS=off` switches this off). Beyond that the API
+answers 429.
 
 ## Logging
 

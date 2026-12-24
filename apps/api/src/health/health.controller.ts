@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { DataSource } from 'typeorm';
 import { HealthResponseDto, LivenessResponseDto } from './health-response.dto';
 
@@ -20,6 +21,7 @@ export class HealthController {
   }
 
   @Get('live')
+  @SkipThrottle({ visitor: true, route: true })
   @ApiOperation({
     summary: 'Check that the API is up, without asking the database',
     description: 'For the host, which asks every few seconds and would keep the database awake.',

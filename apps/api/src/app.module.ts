@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { validateEnv } from './config/env';
 import { JobsModule } from './config/jobs.module';
 import { LoggingModule } from './config/logging.module';
+import { RequestLimitsModule } from './config/request-limits.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { MailModule } from './mail/mail.module';
@@ -31,6 +32,7 @@ import { UsersAccessModule } from './modules/users-access/index';
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
     LoggingModule,
+    RequestLimitsModule,
     EventEmitterModule.forRoot(),
     JobsModule,
     DatabaseModule,

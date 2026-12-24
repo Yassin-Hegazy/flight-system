@@ -222,6 +222,13 @@
       "verifiedBy": "test"
     },
     {
+      "id": "NFR-SEC-05",
+      "module": "users-access",
+      "title": "One visitor cannot use up the site",
+      "milestone": "final",
+      "verifiedBy": "test"
+    },
+    {
       "id": "US-AD-01",
       "module": "administration",
       "title": "Create a scheduled flight",

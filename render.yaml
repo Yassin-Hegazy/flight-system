@@ -1,39 +1,35 @@
-# Render Blueprint: the API and its PostgreSQL database. The web app is deployed on Vercel.
-# In Render: New > Blueprint, pick this repository, Apply. Then seed the database once from a
-# laptop with `pnpm db:seed:remote` (see "Deploy" in the README).
-databases:
-  - name: aeron-db
-    plan: free
-    postgresMajorVersion: '18'
-    databaseName: flights
-    user: flights
-
+# Render Blueprint: the API. Its database is on Neon and the web app on Vercel (see "Deploy" in the
+# README). In Render: New > Blueprint, pick this repository, type the four values it asks for, Apply.
 services:
   - type: web
     runtime: node
     name: aeron-api
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter api build
-    startCommand: pnpm --filter api run start:prod
+    # Next to the Neon database: every request asks it something, and the default is in the US.
+    region: frankfurt
+    # NODE_ENV below also holds for the build, and would leave out the tools that build it.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter api build
+    # Node itself and not pnpm, which would stay in memory beside it; the plan has 512 MB.
+    startCommand: node --max-old-space-size=256 apps/api/dist/main.js
     # Not /health: that asks the database, and Render checks so often that it could never sleep.
     healthCheckPath: /health/live
     # Deploy a new commit on main only after its GitHub checks (CI and the module pipelines) pass.
     autoDeployTrigger: checksPass
     envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: aeron-db
-          property: connectionString
       - key: NODE_ENV
         value: production
       - key: LOG_LEVEL
         value: info
       - key: NODE_VERSION
         value: '24'
-      # Email (see "Email" in the README). Typed in Render, never written here.
+      # Typed in Render, never written here. The Neon connection string, without "-pooler".
+      - key: DATABASE_URL
+        sync: false
+      # Email (see "Email" in the README).
       - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false
+      # The website's address on Vercel.
       - key: WEB_URL
         sync: false
