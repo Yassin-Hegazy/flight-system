@@ -45,7 +45,13 @@ export class PgUsersRepository implements UsersRepository {
   }
 
   async updateUser(user: UserRecord): Promise<void> {
-    await this.db.update(UserEntity, { id: user.id }, { ...user });
+    await this.dataSource.transaction(async (tx) => {
+      const before = await lockUser(tx, user.id);
+      if (before && before.email !== user.email) {
+        await tx.delete(PasswordResetEntity, { userId: user.id });
+      }
+      await tx.update(UserEntity, { id: user.id }, { ...user });
+    });
   }
 
   async failedAttemptsSince(email: string, since: Date): Promise<Date[]> {
@@ -96,11 +102,12 @@ export class PgUsersRepository implements UsersRepository {
 
   insertPasswordReset(
     reset: PasswordResetRecord,
+    email: string,
     limit: { since: Date; max: number },
   ): Promise<boolean> {
     const { userId } = reset;
     return this.dataSource.transaction(async (tx) => {
-      if (!(await lockUser(tx, userId))) return false;
+      if ((await lockUser(tx, userId))?.email !== email) return false;
       // Older ones have expired and no longer count, so an account never has more than `max` rows.
       await tx.delete(PasswordResetEntity, { userId, createdAt: LessThanOrEqual(limit.since) });
       if ((await tx.countBy(PasswordResetEntity, { userId })) >= limit.max) return false;
@@ -168,7 +175,7 @@ export class PgUsersRepository implements UsersRepository {
   }
 }
 
-/** The account, locked until the transaction ends, so changes to its reset links take turns. */
+/** The account, locked until the transaction ends: its address and its reset links change in turns. */
 function lockUser(tx: EntityManager, id: string): Promise<UserEntity | null> {
   return tx.findOne(UserEntity, { where: { id }, lock: { mode: 'pessimistic_write' } });
 }

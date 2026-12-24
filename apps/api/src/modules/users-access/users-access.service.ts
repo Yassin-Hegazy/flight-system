@@ -118,8 +118,7 @@ export class UsersAccessService implements UsersApi {
   async updateProfile(userId: string, input: ProfileInput): Promise<Result<void, ProfileError>> {
     const user = await this.requireUser(userId);
     const email = input.email !== undefined ? normalizeEmail(input.email) : user.email;
-    const newMailbox = email !== user.email;
-    if (newMailbox) {
+    if (email !== user.email) {
       const problem = await this.newEmailProblem(user, email, input.currentPassword);
       if (problem) return err(problem);
     }
@@ -129,8 +128,6 @@ export class UsersAccessService implements UsersApi {
       phone: input.phone !== undefined ? storedPhone(input.phone) : user.phone,
       email,
     });
-    // A reset link went to the old address, whose mailbox may no longer be this person's.
-    if (newMailbox) await this.repository.deletePasswordResetsOfUser(userId);
     return ok(undefined);
   }
 

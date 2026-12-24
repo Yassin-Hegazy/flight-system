@@ -45,6 +45,7 @@ export class PasswordReset {
           createdAt: now,
           expiresAt: new Date(now.getTime() + LINK_MS),
         },
+        user.email,
         { since: new Date(now.getTime() - HOUR_MS), max: LINKS_PER_HOUR },
       );
       if (added) await this.mail.send(this.email(user.email, token));
