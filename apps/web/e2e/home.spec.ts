@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { stubAirports } from './airports';
 
 /**
  * The landing page from the traveler's side: the hero, the search rail and the hand-off to
@@ -8,14 +9,7 @@ import { expect, type Page, test } from '@playwright/test';
  */
 
 async function stubApi(page: Page) {
-  await page.route('**/api/flights/airports/suggestions?**', (route) =>
-    route.fulfill({
-      json: [
-        { code: 'CAI', name: 'Cairo International', city: 'Cairo', country: 'Egypt' },
-        { code: 'LHR', name: 'Heathrow', city: 'London', country: 'United Kingdom' },
-      ],
-    }),
-  );
+  await stubAirports(page);
   const empty = { items: [], page: 1, pageSize: 20, total: 0, hasNext: false, sort: 'PRICE' };
   await page.route('**/api/search/flights?**', (route) =>
     route.fulfill({ json: { ...empty, filters: {} } }),
@@ -115,8 +109,8 @@ test('US-FS-01-T22 the swap button exchanges origin and destination', async ({ p
   await rail(page).getByLabel('To', { exact: true }).fill('LHR');
   await page.getByRole('button', { name: 'Swap origin and destination' }).click();
 
-  await expect(rail(page).getByLabel('From')).toHaveValue('LHR');
-  await expect(rail(page).getByLabel('To', { exact: true })).toHaveValue('CAI');
+  await expect(rail(page).getByLabel('From')).toHaveValue('London (LHR)');
+  await expect(rail(page).getByLabel('To', { exact: true })).toHaveValue('Cairo (CAI)');
 });
 
 test('US-FS-06-T16 typing in From on the landing page offers matching airports', async ({
@@ -124,7 +118,7 @@ test('US-FS-06-T16 typing in From on the landing page offers matching airports',
 }) => {
   await rail(page).getByLabel('From').fill('ca');
 
-  await expect(page.locator('#rail-origin-options option[value="CAI"]')).toBeAttached();
+  await expect(page.getByRole('option', { name: /Cairo, Egypt/ })).toBeVisible();
 });
 
 /** The places of the walk: the pins in the picture, and the same places as buttons. */

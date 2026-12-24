@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { stubAirports } from './airports';
 
 /** The destinations page: the thirteen painted places, each a link to its flights. */
 
@@ -7,11 +8,7 @@ async function open(page: Page) {
   await page.route('**/api/users/me', (route) =>
     route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED', message: 'Sign in.' } }),
   );
-  await page.route('**/api/flights/airports/suggestions?**', (route) =>
-    route.fulfill({
-      json: [{ code: 'NBO', name: 'Jomo Kenyatta', city: 'Nairobi', country: 'Kenya' }],
-    }),
-  );
+  await stubAirports(page);
   await page.goto('/destinations');
 }
 
@@ -42,7 +39,7 @@ test('US-FS-06-T17 any other city can be searched from the destinations page', a
   await form.getByRole('button', { name: 'See flights' }).click();
   await expect(page).toHaveURL(/\/search\?destination=NBO$/);
   const search = page.getByRole('form', { name: 'Search flights' });
-  await expect(search.getByLabel('To', { exact: true })).toHaveValue('NBO');
+  await expect(search.getByLabel('To', { exact: true })).toHaveValue('Nairobi (NBO)');
 });
 
 test('NFR-USAB-01-T12 the destinations page has no detectable accessibility violations', async ({
