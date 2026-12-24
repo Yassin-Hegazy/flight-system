@@ -11,8 +11,6 @@ import { TrackedDepartures } from './tracked-departures';
 import { EMAIL_DIRECTORY } from './email-directory';
 import { UsersEmailDirectoryAdapter } from './users-email-directory.adapter';
 import { EmailChannel } from './email.channel';
-import { LocalMailCatcher } from './local-mail-catcher';
-import { MAIL_TRANSPORT } from './mail';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_DISPATCHER } from './notification-channel';
 import { NotificationChannelDispatcher } from './notification-channel.dispatcher';
 import { NotificationEventHandler } from './notification-event.handler';
@@ -43,7 +41,7 @@ import { PREFERENCES_REPOSITORY } from './preferences.repository';
     // The Observer. It subscribes itself to the app's global event emitter when the module starts,
     // so no other module needs to know it exists.
     NotificationEventHandler,
-    // The scheduled reminder job. ScheduleModule (in app.module.ts) finds it by its @Cron.
+    // The scheduled reminder job. ScheduleModule (in config/jobs.module.ts) finds it by its @Cron.
     DepartureReminderJob,
     DepartureReminderService,
     NotificationChannelDispatcher,
@@ -55,8 +53,6 @@ import { PREFERENCES_REPOSITORY } from './preferences.repository';
       useFactory: (email: EmailChannel) => [email],
       inject: [EmailChannel],
     },
-    LocalMailCatcher,
-    { provide: MAIL_TRANSPORT, useExisting: LocalMailCatcher },
     { provide: NOTIFICATIONS_REPOSITORY, useClass: PgNotificationsRepository },
     { provide: PREFERENCES_REPOSITORY, useClass: PgPreferencesRepository },
     { provide: NOTIFICATIONS_API, useExisting: NotificationsService },

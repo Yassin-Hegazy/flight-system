@@ -149,7 +149,7 @@ function Ticket({ flight }: { flight: Flight }) {
               {delayed && ' The arrival time may change with the delay.'}
             </p>
           </section>
-          <PlacePicture code={flight.destination.code} sizes="(min-width: 1024px) 420px, 100vw" />
+          <PlacePicture code={flight.destination.code} sizes="(min-width: 1024px) 420px, 75vw" />
         </div>
 
         {cancelled && (

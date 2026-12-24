@@ -44,16 +44,28 @@ interface LocalParts {
   minute: number;
 }
 
+/** One formatter per zone: building one costs far more than using it, and a search uses thousands. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 function localParts(instant: Date, timeZone: string): LocalParts {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(instant);
+  const parts = formatterFor(timeZone).formatToParts(instant);
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value);
   return {
@@ -67,7 +79,10 @@ function localParts(instant: Date, timeZone: string): LocalParts {
 
 /** The zone's offset from UTC at that instant, in minutes (Cairo in December: 120). */
 function offsetMinutes(instant: Date, timeZone: string): number {
-  const local = localParts(instant, timeZone);
+  return offsetOf(localParts(instant, timeZone), instant);
+}
+
+function offsetOf(local: LocalParts, instant: Date): number {
   const asUtc = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute);
   const instantToMinute = Math.floor(instant.getTime() / MINUTE_MS) * MINUTE_MS;
   return Math.round((asUtc - instantToMinute) / MINUTE_MS);
@@ -80,7 +95,7 @@ function pad(value: number): string {
 /** An instant as local time with its UTC offset, e.g. 2026-12-10T09:00+02:00. */
 export function formatLocal(instant: Date, timeZone: string): string {
   const local = localParts(instant, timeZone);
-  const offset = offsetMinutes(instant, timeZone);
+  const offset = offsetOf(local, instant);
   const sign = offset < 0 ? '-' : '+';
   return (
     `${local.year}-${pad(local.month)}-${pad(local.day)}T${pad(local.hour)}:${pad(local.minute)}` +

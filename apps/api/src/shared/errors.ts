@@ -1,8 +1,8 @@
 import { HttpException, type ValidationError } from '@nestjs/common';
 
 /**
- * One JSON shape for every API error (NFR-ERR-01). Expected errors map to 400, 401, 403, 404 or
- * 409; anything else is a 500 with a generic message and no stack trace, SQL or file path.
+ * One JSON shape for every API error (NFR-ERR-01). Expected errors map to 400, 401, 403, 404,
+ * 409 or 429; anything else is a 500 with a generic message and no stack trace, SQL or file path.
  */
 export type FieldErrors = Record<string, string>;
 
@@ -13,7 +13,7 @@ export interface ErrorBody {
   requestId: string;
 }
 
-export type ExpectedStatus = 400 | 401 | 403 | 404 | 409;
+export type ExpectedStatus = 400 | 401 | 403 | 404 | 409 | 429;
 
 export class AppError extends Error {
   constructor(
@@ -47,6 +47,15 @@ export class AppError extends Error {
   }
 }
 
+/** A 429: this visitor sent too much in the last minute (NFR-SEC-05). */
+export function tooManyRequests(): AppError {
+  return new AppError(
+    429,
+    'TOO_MANY_REQUESTS',
+    'Too many requests. Please wait a minute and try again.',
+  );
+}
+
 /** A 400 listing the invalid fields, used by the global validation pipe. */
 export function validationError(fieldErrors: FieldErrors): AppError {
   return AppError.badRequest('VALIDATION_ERROR', 'Some fields are invalid.', fieldErrors);
@@ -70,6 +79,7 @@ const CODE_FOR_STATUS: Record<ExpectedStatus, string> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
+  429: 'TOO_MANY_REQUESTS',
 };
 
 const GENERIC_500: Omit<ErrorBody, 'requestId'> = {
@@ -78,9 +88,7 @@ const GENERIC_500: Omit<ErrorBody, 'requestId'> = {
 };
 
 function asExpected(status: number): ExpectedStatus | null {
-  return status === 400 || status === 401 || status === 403 || status === 404 || status === 409
-    ? status
-    : null;
+  return status in CODE_FOR_STATUS ? (status as ExpectedStatus) : null;
 }
 
 function messageOf(exception: HttpException): string {

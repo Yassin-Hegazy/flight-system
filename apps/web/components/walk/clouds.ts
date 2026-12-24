@@ -1,5 +1,5 @@
 // The dream at the start: a sea of clouds made of nothing but brushstrokes. Each stroke sits on a
-// round puff, is lit by which way it faces, and can be brushed on (the opening) or swept off.
+// round puff, is lit by which way it faces, and can be swept off.
 import { random } from './world';
 import { FROM, mix, pathX, pathY } from './climb';
 
@@ -8,6 +8,16 @@ export const SEA = 36;
 
 /** The sea was laid out for a path that began at 43: it keeps its place over wherever he starts. */
 const OVER_HIM = [pathX(FROM) - pathX(43), pathY(FROM) - pathY(43), FROM - 43];
+
+/** How far to a side the wind carries the sea, in metres, before it turns, and how fast. */
+const REACH = 4;
+const WIND = 0.12;
+
+/**
+ * Where the wind has the sea after so many seconds: slowly out and back. It must turn, because a
+ * page can stay open for hours, and a wind that never turns blows the whole sea off the screen.
+ */
+export const drift = (seconds: number) => REACH * Math.sin((seconds * WIND) / REACH);
 
 /** How many of everything: less on a phone. */
 const FULL = { strokes: 84, floor: 150, below: 24, towers: 54, spread: 1 };

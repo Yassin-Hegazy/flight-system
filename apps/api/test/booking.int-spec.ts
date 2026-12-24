@@ -588,7 +588,10 @@ describe('Booking over HTTP', () => {
     const stale = await created({ passengers: [adult()] });
     const fresh = await created({ passengers: [adult()] });
     await lapse(stale.reference);
+    // The job's cue: a hold that has ended is due now, the next one only when it ends.
+    expect((await expiry.nextExpiry())!.getTime()).toBeLessThanOrEqual(Date.now());
     expect(await expiry.expireOverdue(new Date())).toBeGreaterThanOrEqual(1);
+    expect((await expiry.nextExpiry())!.getTime()).toBeGreaterThan(Date.now());
     expect((await view(stale.reference)).status).toBe('EXPIRED');
     expect((await view(fresh.reference)).status).toBe('PENDING_PAYMENT');
   });

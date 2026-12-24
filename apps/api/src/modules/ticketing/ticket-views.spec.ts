@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RecentWrites } from '../../shared/job-timer';
 import { money } from '../../shared/money';
 import type { CatalogApi, FlightInfo } from '../flight-catalog/index';
 import { FlightStatus } from '../flight-catalog/index';
@@ -149,8 +150,21 @@ describe('NFR-REL-02 TicketRepairJob', () => {
       },
     } as unknown as IssueTickets;
 
-    await new TicketRepairJob(bookings, issue).run();
+    await new TicketRepairJob(bookings, issue, new RecentWrites()).run();
 
     expect(issued).toEqual(['b-1', 'b-3']);
+  });
+
+  it('NFR-REL-02-T14 a booking left without tickets is tried again in five minutes, otherwise nothing is due', async () => {
+    const bookings = new FakeBooking();
+    const job = new TicketRepairJob(bookings, {} as IssueTickets, new RecentWrites());
+
+    bookings.awaitingTickets = () => Promise.resolve([]);
+    expect(await job.nextDue()).toBeNull();
+
+    bookings.awaitingTickets = () => Promise.resolve(['b-1']);
+    const minutes = ((await job.nextDue())!.getTime() - Date.now()) / 60_000;
+    expect(minutes).toBeGreaterThan(4.9);
+    expect(minutes).toBeLessThanOrEqual(5);
   });
 });

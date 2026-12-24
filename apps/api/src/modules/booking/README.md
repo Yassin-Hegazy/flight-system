@@ -35,7 +35,8 @@ ticket per leg.
 - `BOOKING_PAYMENTS`: `getPayable` and `confirmPaid` for Payments.
 - `BOOKING_OWNERS`: `activeOwnersOf(tx, flightId)` for Administration's flight events.
 - `BOOKING_TICKETING`: `getForTicketing` and `markTicketed(tx, id)` for Ticketing (CONFIRMED to TICKETED).
-- `BOOKING_EXPIRY`: `expireOverdue(now)`, called every minute by `BookingExpiryJob`.
+- `BOOKING_EXPIRY`: `expireOverdue(now)`, called by `BookingExpiryJob` in the minute a hold ends,
+  and `nextExpiry()`, which tells the job when that is.
 - `FLIGHT_BOOKING_CANCELLATION`: `cancelForFlight(tx, flightId)` for an airline cancellation.
 - `BookingPassengers`: every passenger on the paid bookings of a flight, for the manifest.
 

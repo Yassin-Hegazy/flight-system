@@ -78,6 +78,25 @@ export function useSignOut() {
   });
 }
 
+/** Asks for an email with a link. The answer never says whether the address has an account. */
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api<null>('/users/password-reset', { method: 'POST', body: { email } }),
+  });
+}
+
+/** Sets a new password with the secret from the emailed link. */
+export function useResetPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) =>
+      api<null>('/users/password-reset/confirm', { method: 'POST', body: input }),
+    // Every device of the account is signed out, so ask again who is signed in on this one.
+    onSuccess: () => void client.resetQueries(),
+  });
+}
+
 export const isUnauthenticated = (error: unknown) =>
   error instanceof ApiError && error.status === 401;
 

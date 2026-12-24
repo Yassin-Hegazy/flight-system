@@ -55,14 +55,15 @@ each bad field (NFR-SEC-03).
 
 ### What Search uses from other modules
 
-| Module    | Call                            | When                                                                         |
-| --------- | ------------------------------- | ---------------------------------------------------------------------------- |
-| Catalog   | `getAirports(codes)`            | once per search: both airports exist, origin's time zone                     |
-| Catalog   | `findFlights(route, date)`      | once per search: the route's flights on that local day                       |
-| Catalog   | `findFlightsFrom(origin, date)` | only with `connections=true`: flights out of the origin that may reach a hub |
-| Catalog   | `isBookable(flight, now)`       | pure, per flight                                                             |
-| Catalog   | `priceParty(…)`                 | pure, per flight: the same price Booking charges                             |
-| Inventory | `checkAvailability(batch)`      | once per search, one request per bookable flight                             |
+| Module    | Call                             | When                                                                             |
+| --------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| Catalog   | `getAirports(codes)`             | once per search: both airports exist, origin's time zone                         |
+| Catalog   | `findFlights(route, date)`       | once per search: the route's flights on that local day                           |
+| Catalog   | `findFlightsFrom(origin, date)`  | only with `connections=true`: flights out of the origin that may reach a hub     |
+| Catalog   | `findFlightsInto(dest, hubs, …)` | only with `connections=true`: the flights leaving those hubs for the destination |
+| Catalog   | `isBookable(flight, now)`        | pure, per flight                                                                 |
+| Catalog   | `priceParty(…)`                  | pure, per flight: the same price Booking charges                                 |
+| Inventory | `checkAvailability(batch)`       | once per search, one request per bookable flight                                 |
 
 ## The pipeline
 
@@ -75,8 +76,9 @@ function of its own:
    airports exist and that the date is not before today **on the origin airport's clock**. Today
    itself is accepted (NFR-DATA-02).
 2. **Candidates.** `catalog.findFlights`: one route, one local day. With `connections=true`
-   (US-FS-08), also `catalog.findFlightsFrom` for the origin and one `findFlights` per hub
-   reached, so two-leg itineraries are built alongside the direct flights.
+   (US-FS-08), also `catalog.findFlightsFrom` for the origin and one `catalog.findFlightsInto`
+   for the onward flights from every hub reached, so two-leg itineraries are built alongside the
+   direct flights. Each first leg is offered with its three earliest onward flights.
 3. **Bookable.** `catalog.isBookable` (SCHEDULED or DELAYED, more than 2 h out). Pure. A
    connection needs both legs bookable and a layover of 45 minutes to 24 hours.
 4. **Seats.** **One** batched `inventory.checkAvailability` with every bookable flight and the
@@ -98,8 +100,8 @@ tie-break means consecutive pages have no duplicates and no gaps (US-FS-05 AC-2)
 Whatever the number of flights, a direct-only search makes **three reads**: one airport lookup (a
 small primary-key read by code), one `findFlights` and one `checkAvailability` (NFR-PERF-01). A
 round trip runs this pipeline once per leg, in parallel. Connections are opt-in, so they add the
-`findFlightsFrom` read and one `findFlights` per hub, but leave the default search's cost
-unchanged.
+`findFlightsFrom` read and one `findFlightsInto` read, however many hubs there are, and leave the
+default search's cost unchanged.
 
 ## Design patterns
 

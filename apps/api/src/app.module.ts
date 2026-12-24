@@ -2,11 +2,13 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ScheduleModule } from '@nestjs/schedule';
 import { validateEnv } from './config/env';
+import { JobsModule } from './config/jobs.module';
 import { LoggingModule } from './config/logging.module';
+import { RequestLimitsModule } from './config/request-limits.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 import { ErrorFilter } from './shared/error.filter';
 import { fieldErrorsFrom, validationError } from './shared/errors';
 // Domain modules are imported only through their index.ts (enforced by dependency-cruiser).
@@ -30,10 +32,12 @@ import { UsersAccessModule } from './modules/users-access/index';
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
     LoggingModule,
+    RequestLimitsModule,
     EventEmitterModule.forRoot(),
-    ScheduleModule.forRoot(),
+    JobsModule,
     DatabaseModule,
     HealthModule,
+    MailModule,
 
     FlightCatalogModule,
     SearchModule,

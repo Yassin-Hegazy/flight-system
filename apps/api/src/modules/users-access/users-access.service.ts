@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { err, ok, type Result } from '../../shared/result';
 import { CLOCK, type Clock } from '../../shared/time';
 import { PASSWORD_HASHER, type PasswordHasher } from './password-hasher';
+import { hashToken, newToken } from './secret-token';
 import {
   LOCKOUT_DURATION_MS,
   LOCKOUT_WINDOW_MS,
@@ -72,7 +73,7 @@ export class UsersAccessService implements UsersApi {
       return err('INVALID_CREDENTIALS');
     }
     await this.repository.deleteFailedAttempts(email);
-    const token = randomBytes(32).toString('base64url');
+    const token = newToken();
     await this.repository.insertSession({
       tokenHash: hashToken(token),
       userId: user.id,
@@ -116,27 +117,20 @@ export class UsersAccessService implements UsersApi {
   /** A new email needs the current password and must not belong to another account (US-USR-02). */
   async updateProfile(userId: string, input: ProfileInput): Promise<Result<void, ProfileError>> {
     const user = await this.requireUser(userId);
-    const newEmail = input.email !== undefined ? normalizeEmail(input.email) : undefined;
-    if (newEmail !== undefined && newEmail !== user.email) {
-      if (!input.currentPassword) {
-        return err(invalid('currentPassword', 'Current password is required to change email'));
-      }
-      if (!(await this.hasher.verify(user.passwordHash, input.currentPassword))) {
-        return err(invalid('currentPassword', 'Current password is incorrect'));
-      }
-      if (await this.repository.findUserByEmail(newEmail)) {
-        return err({
-          code: 'EMAIL_TAKEN',
-          fieldErrors: { email: 'Email address is already in use' },
-        });
-      }
+    const email = input.email !== undefined ? normalizeEmail(input.email) : user.email;
+    const newMailbox = email !== user.email;
+    if (newMailbox) {
+      const problem = await this.newEmailProblem(user, email, input.currentPassword);
+      if (problem) return err(problem);
     }
     await this.repository.updateUser({
       ...user,
       name: input.name !== undefined ? input.name.trim() : user.name,
-      phone: input.phone !== undefined ? input.phone.trim() : user.phone,
-      email: newEmail ?? user.email,
+      phone: input.phone !== undefined ? storedPhone(input.phone) : user.phone,
+      email,
     });
+    // A reset link went to the old address, whose mailbox may no longer be this person's.
+    if (newMailbox) await this.repository.deletePasswordResetsOfUser(userId);
     return ok(undefined);
   }
 
@@ -155,6 +149,7 @@ export class UsersAccessService implements UsersApi {
       userId,
       keepSession ? hashToken(keepSession) : undefined,
     );
+    await this.repository.deletePasswordResetsOfUser(userId);
     return ok(undefined);
   }
 
@@ -206,6 +201,24 @@ export class UsersAccessService implements UsersApi {
       : err('SAVED_TRAVELER_NOT_FOUND');
   }
 
+  /** Why this account may not move to that address, or null when it may. */
+  private async newEmailProblem(
+    user: UserRecord,
+    email: string,
+    currentPassword: string | undefined,
+  ): Promise<ProfileError | null> {
+    if (!currentPassword) {
+      return invalid('currentPassword', 'Current password is required to change email');
+    }
+    if (!(await this.hasher.verify(user.passwordHash, currentPassword))) {
+      return invalid('currentPassword', 'Current password is incorrect');
+    }
+    if (await this.repository.findUserByEmail(email)) {
+      return { code: 'EMAIL_TAKEN', fieldErrors: { email: 'Email address is already in use' } };
+    }
+    return null;
+  }
+
   private async createUser(
     input: RegisterInput,
     role: UserRole,
@@ -217,7 +230,7 @@ export class UsersAccessService implements UsersApi {
       email,
       passwordHash: await this.hasher.hash(input.password),
       name: input.name.trim(),
-      phone: input.phone?.trim() ?? null,
+      phone: storedPhone(input.phone),
       role,
     });
   }
@@ -239,6 +252,7 @@ function invalid(field: string, message: string): ProfileError {
   return { code: 'VALIDATION_ERROR', fieldErrors: { [field]: message } };
 }
 
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
+/** A phone as the account keeps it; none, or an empty one, is null. */
+function storedPhone(phone: string | null | undefined): string | null {
+  return phone?.trim() || null;
 }

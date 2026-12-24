@@ -57,44 +57,34 @@ uniform mat4 modelMatrix,viewMatrix,projectionMatrix;
 uniform vec3 cameraPosition;
 `;
 
+/**
+ * One shader for everything solid: bodies have bones and handwriting has marks, and `bones` and
+ * `ink` say so. With a shader for each kind, Windows would build the same long program three times.
+ */
 export const solidVertex = `${HEAD}
-in vec3 position; in vec4 tint;
-#ifdef BONES
-in vec3 position2; in vec4 tint2,joint,weight; uniform float grow;
+in vec3 position,position2; in vec4 tint,tint2,joint,weight,mark;
+uniform float grow,bones;
 ${BODY}
-#endif
-#ifdef WRITTEN
-in vec4 mark; out vec4 made;
-#endif
-out vec3 at,seat; out vec4 paintwork;
+out vec3 at,seat; out vec4 paintwork,made;
 void main(){
   vec4 p=vec4(position,1.); paintwork=tint;
-  #ifdef BONES
-  p=posed(joint,weight)*vec4(mix(position,position2,grow),1.); paintwork=mix(tint,tint2,grow);
-  #endif
-  seat=position;
-  #ifdef WRITTEN
-  made=mark;
-  #endif
+  if(bones>.5){p=posed(joint,weight)*vec4(mix(position,position2,grow),1.); paintwork=mix(tint,tint2,grow);}
+  seat=position; made=mark;
   vec4 w=modelMatrix*p; at=w.xyz;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 
 export const solidFragment = `${HEAD}
-in vec3 at,seat; in vec4 paintwork;
-uniform float veil,warm,aloft,id,paint,tall,lamps,fade,land;
+in vec3 at,seat; in vec4 paintwork,made;
+uniform float bones,ink,written,veil,warm,aloft,id,paint,tall,lamps,fade,land;
 uniform vec3 sunLight,shade,haze,lightAt;
 uniform vec4 lampAt[6];
 uniform vec4 treads[6]; // both shoes and the cane: from heel to toe, and how broad
 uniform mat4 nearSun,farSun;
 uniform highp sampler2D nearShade,farShade;
-#ifdef WRITTEN
-in vec4 made; uniform float written;
-#endif
 layout(location=0) out vec4 colour;
 layout(location=1) out vec4 info;
 ${NOISE}${SKY}
-#ifndef BONES
 // How much light is left under a shoe: little where it stands, more as it lifts.
 float underfoot(){
   float left=1.;
@@ -106,7 +96,6 @@ float underfoot(){
   }
   return left;
 }
-#endif
 float seen(highp sampler2D map,mat4 to,float bias){
   vec3 q=(to*vec4(at,1.)).xyz*.5+.5;
   if(any(lessThan(q.xy,vec2(.002)))||any(greaterThan(q.xy,vec2(.998))))return 1.;
@@ -115,36 +104,42 @@ float seen(highp sampler2D map,mat4 to,float bias){
   return s*.25;
 }
 void main(){
-  #ifdef BONES
-  // The coat goes on from the hat down.
-  if(fade<1.&&(1.-seat.y/1.85)*.86+noise3(seat*vec3(11.,5.,11.))*.14>fade)discard;
-  #else
-  if(fade<1.&&noise3(at*vec3(9.,5.,9.))*.7+hash3(floor(at*60.))*.3>fade)discard;
-  #endif
+  if(fade<1.){
+    // The coat goes on from the hat down.
+    float worn=noise3(bones>.5?seat*vec3(11.,5.,11.):at*vec3(9.,5.,9.));
+    if((bones>.5?(1.-seat.y/1.85)*.86+worn*.14:worn*.7+hash3(floor(at*60.))*.3)>fade)discard;
+  }
   vec3 n=normalize(cross(dFdx(at),dFdy(at))),away=at-cameraPosition;
   float far=length(away);vec3 d=away/far;
   if(dot(n,d)>0.)n=-n;
   vec3 c=paintwork.rgb;
   float wet=0.;
-  #ifdef WRITTEN
-  // Handwriting: when the brush was here, how far across it, how far along, how far from an end.
-  if(made.x>written)discard;
-  float hair=noise(vec2(made.y*5.5+3.,made.z*1.7)),thin=noise(vec2(made.y*15.,made.z*3.1));
-  float dry=(1.-smoothstep(.0,.20,made.w))*.52;
-  if(hair*.45+thin*.55<dry*smoothstep(.2,.9,abs(made.y)+.25))discard;
-  c*=.80+.30*hair+.14*thin;
-  wet=1.-smoothstep(0.,.022,written-made.x);
-  #endif
-  float grain=fbm3(at*(land>.5?.30:.55));
+  if(ink>.5){
+    // Handwriting: when the brush was here, how far across it, how far along, how far from an end.
+    if(made.x>written)discard;
+    float hair=noise(vec2(made.y*5.5+3.,made.z*1.7)),thin=noise(vec2(made.y*15.,made.z*3.1));
+    float dry=(1.-smoothstep(.0,.20,made.w))*.52;
+    if(hair*.45+thin*.55<dry*smoothstep(.2,.9,abs(made.y)+.25))discard;
+    c*=.80+.30*hair+.14*thin;
+    wet=1.-smoothstep(0.,.022,written-made.x);
+  }
+  float grain=fbm3(at*(land>.5?.30:.55)),river=0.;
+  vec3 toward=d;
   if(land>.5){
     // Grass, dry on the crown of the hill, deep in the hollows. A river crosses the far plain.
     float worn=noise(at.xz*.09)*.6+noise(at.xz*.6)*.4;
     c=mix(vec3(.27,.41,.21),vec3(.52,.55,.28),worn);
     c=mix(c,vec3(.37,.49,.28),smoothstep(.45,.75,noise(at.xz*.035+9.)));
     float bank=abs(at.z+178.+14.*sin(at.x*.021)+6.*sin(at.x*.05));
-    float river=1.-smoothstep(15.,17.,bank);
+    river=1.-smoothstep(15.,17.,bank);
     c=mix(c,vec3(.80,.72,.52),(1.-smoothstep(16.,24.,bank))*.8);
-    if(river>0.){vec3 r=reflect(d,normalize(vec3((noise(at.xz*.3+time*.3)-.5)*.16,1.,(noise(at.xz*.3+5.)-.5)*.16)));c=mix(c,sky(vec3(r.x,abs(r.y),r.z))*1.02,river);}
+    if(river>0.){vec3 r=reflect(d,normalize(vec3((noise(at.xz*.3+time*.3)-.5)*.16,1.,(noise(at.xz*.3+5.)-.5)*.16)));toward=vec3(r.x,abs(r.y),r.z);}
+  }
+  // The sky in the river, or behind a drawing: worked out in one place, as it is most of this shader.
+  vec3 air=vec3(0.);
+  if(river>0.||paint<1.)air=sky(toward);
+  if(land>.5){
+    c=mix(c,air*1.02,river);
     if(river>.5&&veil<.01){colour=vec4(mix(c,haze,1.-exp(-max(far-60.,0.)/420.)),1.);info=vec4(n*.5+.5,id);return;}
     n=normalize(mix(n,vec3(0.,1.,0.),.25));
   }
@@ -157,9 +152,7 @@ void main(){
   lit+=c*aloft*hours.y*vec3(.48,.46,.42); // full daylight on the places while they hang in the sky
   lit+=c*aloft*hours.x*vec3(.62,.60,.70); // and at night they are seen as one sees them in a dream
   if(land<.5)lit+=c*vec3(1.02,.66,.38)*hours.z*hours.z*smoothstep(.05,.85,dot(n,normalize(sunAt+vec3(.35,.25,0.)))); // the low sun on his face
-  #ifndef BONES
-  if(n.y>.5&&far<40.)lit*=underfoot();
-  #endif
+  if(bones<.5&&n.y>.5&&far<40.)lit*=underfoot();
   lit+=paintwork.rgb*paintwork.a*mix(vec3(.10),vec3(2.0,1.5,.9),lamps);
   float rim=pow(1.-max(dot(n,-d),0.),3.);
   lit+=(sunLight*.22+shade*.30)*rim*c;
@@ -171,7 +164,6 @@ void main(){
   if(paint<1.){
     float climb=clamp(seat.y/tall,0.,1.);
     body=smoothstep(-.02,.05,paint*1.35-climb*.8-noise3(seat*.7/max(tall*.05,.6))*.30-.01);
-    vec3 air=sky(d);
     float rule=abs(fract((gl_FragCoord.x*.8+gl_FragCoord.y)*.11)-.5)*2.;
     air+=mix(vec3(.55,.70,1.),paintwork.rgb,.45)*smoothstep(.45,.9,rule)*(.05+.13*max(sun,0.)+.05*dot(paintwork.rgb,vec3(.33)));
     lit=mix(air,lit,body);
@@ -239,6 +231,7 @@ vec2 onScreen(vec3 at){vec4 h=projectionMatrix*viewMatrix*vec4(at,1.);return (h.
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);uv=cell=vec2(0.);colour=vec3(0.);far=shoe=0.;
   float pick=fract(facing.w*255.37+seat.x*3.13+seat.y*7.71+seat.z*1.37),rank=facing.w*.5+.5;
+  if(rank>share)return; // first of all: a stroke that is left out costs next to nothing
   #ifdef DOME
   vec3 place=cameraPosition+seat*900.,normal=-seat;
   #else
@@ -264,7 +257,7 @@ void main(){
   float w=size.y*broadness*(.65+.7*hash(pick*91.))*(pick<.18?2.1:1.),l=w*mix(4.2,6.4,hash(pick*17.));
   #ifdef DOME
   l*=1.7;
-  if(!open(m)||rank>share)return;
+  if(!open(m))return;
   #else
   float need=2.7*focal*focal*tilt/(far*far*w*l),shown=1.-smoothstep(need*.7,need,rank*dense);
   if(shown<=0.)return;
@@ -273,7 +266,7 @@ void main(){
   #endif
   vec4 at=look(m);
   #ifndef DOME
-  if(at.a<.5||rank>share)return;
+  if(at.a<.5)return;
   #endif
   #ifdef DOME
   // The night turns slowly. By day and at dusk the brush runs level.
@@ -358,23 +351,23 @@ void main(){
 
 export const cloudVertex = `${HEAD}
 in vec2 position; in vec3 heart; in vec4 out4,make;
-uniform float time,opening,swept,drop;
+uniform float time,drift,swept,drop;
 uniform vec2 size;
 out vec2 uv; flat out vec3 colour; flat out vec2 cell; flat out float far,thin;
 ${NOISE}
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);uv=cell=vec2(0.);colour=vec3(0.);far=thin=0.;
   float pick=make.x,late=make.y,r=out4.w*(1.+.05*sin(time*.45+heart.x*.3+pick*2.));
-  vec3 n=out4.xyz,p=heart+vec3(sin(time*.05+heart.z*.1)*2.2+time*.12,sin(time*.21+heart.x*.2)*.5,0.)+n*r*(.72+.28*pick);
+  vec3 n=out4.xyz,p=heart+vec3(sin(time*.05+heart.z*.1)*2.2+drift,sin(time*.21+heart.x*.2)*.5,0.)+n*r*(.72+.28*pick);
   // Brushed on one by one; under them they only thin out.
-  float born=smoothstep(pick*.72,pick*.72+.28,opening),gone=smoothstep(pick*.3,pick*.3+.7,swept),keep=born*(1.-gone);
+  float gone=smoothstep(pick*.3,pick*.3+.7,swept),keep=1.-gone;
   if(keep<=0.)return;
   vec4 v=viewMatrix*vec4(p,1.);far=-v.z;
   if(far<1.5||dot(n,normalize(cameraPosition-p))<-.25)return;
   vec3 nv=mat3(viewMatrix)*n;
   vec2 dir=normalize(vec2(-nv.y,nv.x)*(nv.y<0.?-1.:1.)+vec2(-.22,0.));
   float a=(hash(pick*31.)-.5)*.34;dir=mat2(cos(a),sin(a),-sin(a),cos(a))*dir;
-  float l=make.z*out4.w*mix(.25,1.,born),w=make.w*out4.w*mix(.6,1.,born),t=position.x-.5;
+  float l=make.z*out4.w,w=make.w*out4.w,t=position.x-.5;
   vec2 o=dir*t*l+vec2(-dir.y,dir.x)*(position.y*w*.5+(.25-t*t)*l*.42);
   v.xy+=o;
   gl_Position=projectionMatrix*v;
@@ -388,7 +381,7 @@ void main(){
   float away=1.-exp(-max(far-35.,0.)/120.);
   c=mix(c,mix(vec3(.38,.45,.76),vec3(.88,.68,.70),.40+.35*n.y),away*.72);
   c*=1.+(vec3(hash(pick*11.),hash(pick*12.),hash(pick*13.))-.5)*.05;
-  colour=c;thin=smoothstep(4.,18.,far)*(1.-smoothstep(.0,.35,drop)*smoothstep(.22,.55,l*projectionMatrix[1][1]*.5/far))*min(1.,born*3.)*(1.-gone);
+  colour=c;thin=smoothstep(4.,18.,far)*(1.-smoothstep(.0,.35,drop)*smoothstep(.22,.55,l*projectionMatrix[1][1]*.5/far))*(1.-gone);
   uv=vec2(position.x,position.y*.5+.5);cell=vec2(floor(hash(pick*21.)*4.),floor(hash(pick*22.)*8.));
 }`;
 
@@ -416,7 +409,7 @@ void main(){
 export const finishFragment = `${HEAD}
 in vec2 uv;
 uniform sampler2D painted,beauty,info,canvasMap,glow; uniform highp sampler2D depthMap;
-uniform vec2 px,lens,size; uniform float thick,opening,mist,drop; uniform mat4 unproject;
+uniform vec2 px,lens,size; uniform float thick,mist,drop; uniform mat4 unproject;
 out vec4 o;
 ${NOISE}${SKY}
 float at(vec2 p){return min(lens.y/(texture(depthMap,p).r*2.-1.+lens.x),2000.);}
@@ -465,5 +458,5 @@ void main(){
   c*=1.+(weave-.5)*.11;
   vec2 v=(uv-.5)*vec2(1.05,1.);c*=1.-.32*smoothstep(.20,.62,dot(v,v)*1.5);
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.10);
-  o=vec4(c*smoothstep(0.,.30,opening),1.);
+  o=vec4(c,1.);
 }`;

@@ -4,7 +4,8 @@ import type { SavedTraveler } from './booking-api';
 /** Only the fields that change are sent; a new email also needs currentPassword. */
 export interface ProfilePatch {
   name?: string;
-  phone?: string;
+  /** Null removes the phone on file. */
+  phone?: string | null;
   email?: string;
   currentPassword?: string;
 }

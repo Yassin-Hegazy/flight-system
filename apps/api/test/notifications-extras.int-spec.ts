@@ -10,12 +10,11 @@ import {
   DEPARTURE_REMINDERS_API,
   DEPARTURE_SOURCE,
   EMAIL_DIRECTORY,
-  MAIL_TRANSPORT,
   type DepartureRemindersApi,
-  type MailTransport,
   type UpcomingDeparture,
 } from '../src/modules/notifications/index';
 import { publishDomainEvent } from '../src/shared/events';
+import { MAIL_TRANSPORT, type MailTransport } from '../src/shared/mail';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
 
 const PASSWORD = 'correct horse battery';
@@ -47,7 +46,10 @@ describe('Notifications reminders and email', () => {
     const { AppModule } = await import('../src/app.module.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DEPARTURE_SOURCE)
-      .useValue({ ticketedDeparturesBetween: () => Promise.resolve(departures) })
+      .useValue({
+        ticketedDeparturesBetween: () => Promise.resolve(departures),
+        nextDepartureFrom: () => Promise.resolve(null),
+      })
       .overrideProvider(EMAIL_DIRECTORY)
       .useValue({ emailOf: (userId: string) => Promise.resolve(addresses.get(userId) ?? null) })
       .compile();

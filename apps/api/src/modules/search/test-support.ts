@@ -235,6 +235,22 @@ export class CatalogStub implements CatalogApi {
     );
   }
 
+  findFlightsInto(
+    destination: AirportCode,
+    origins: readonly string[],
+    departing: { start: Date; end: Date },
+  ): Promise<FlightInfo[]> {
+    return Promise.resolve(
+      this.flights.filter(
+        (info) =>
+          info.destination.code === destination.value &&
+          origins.includes(info.origin.code) &&
+          info.scheduledDepartureUtc >= departing.start &&
+          info.scheduledDepartureUtc < departing.end,
+      ),
+    );
+  }
+
   isBookable(info: FlightInfo, now: Date): boolean {
     if (info.status !== FlightStatus.Scheduled && info.status !== FlightStatus.Delayed) {
       return false;

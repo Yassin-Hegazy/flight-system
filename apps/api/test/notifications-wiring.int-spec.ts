@@ -9,10 +9,9 @@ import { CATALOG_API, type CatalogApi } from '../src/modules/flight-catalog/inde
 import { INVENTORY_API, type InventoryApi } from '../src/modules/inventory/index';
 import {
   DEPARTURE_REMINDERS_API,
-  MAIL_TRANSPORT,
   type DepartureRemindersApi,
-  type MailTransport,
 } from '../src/modules/notifications/index';
+import { MAIL_TRANSPORT, type MailTransport } from '../src/shared/mail';
 import { money } from '../src/shared/money';
 import { createTestApp } from './support/app';
 import { startTestDatabase, type TestDatabase } from './support/postgres';

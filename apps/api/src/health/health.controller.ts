@@ -1,7 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { DataSource } from 'typeorm';
-import { HealthResponseDto } from './health-response.dto';
+import { HealthResponseDto, LivenessResponseDto } from './health-response.dto';
 
 @ApiTags('Health')
 @Controller('health')
@@ -17,6 +18,17 @@ export class HealthController {
   async check(): Promise<HealthResponseDto> {
     const connected = await this.isDatabaseConnected();
     return { status: 'ok', database: connected ? 'connected' : 'disconnected' };
+  }
+
+  @Get('live')
+  @SkipThrottle({ visitor: true, route: true })
+  @ApiOperation({
+    summary: 'Check that the API is up, without asking the database',
+    description: 'For the host, which asks every few seconds and would keep the database awake.',
+  })
+  @ApiOkResponse({ type: LivenessResponseDto })
+  live(): LivenessResponseDto {
+    return { status: 'ok' };
   }
 
   private async isDatabaseConnected(): Promise<boolean> {

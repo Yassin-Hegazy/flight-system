@@ -78,70 +78,126 @@ export interface Place {
   dream: Vec;
   /** The share of the climb at which it starts to take on colour. */
   from: number;
+  /** They come down in the order they were painted in, unless one would pass in front of another. */
+  lands?: number;
 }
 
+/**
+ * Worked out so that no place touches or covers another: not in the sky, not at the end, and not on
+ * the way down. e2e/places.spec.ts measures that; run it after moving one.
+ */
 export const PLACES: Place[] = [
-  { name: 'torii', angle: -9, away: 96, scale: 1.75, yaw: 0.5, dream: [23, 30, 1.6], from: 0.2 },
-  { name: 'eiffel', angle: 10, away: 112, scale: 1.6, yaw: 0.5, dream: [15, 17, 1.9], from: 0.08 },
+  {
+    name: 'torii',
+    angle: -2.3,
+    away: 117,
+    scale: 1.38,
+    yaw: 0.5,
+    dream: [31.6, 26.2, 1.42],
+    from: 0.2,
+    lands: 0,
+  },
+  {
+    name: 'eiffel',
+    angle: 28.7,
+    away: 262,
+    scale: 2.6,
+    yaw: 0.5,
+    dream: [34.7, 9.7, 1.61],
+    from: 0.08,
+  },
   {
     name: 'colosseum',
-    angle: -24,
-    away: 104,
-    scale: 1.75,
+    angle: -16.1,
+    away: 92,
+    scale: 1.02,
     yaw: 0.4,
-    dream: [-34, 10, 1.6],
+    dream: [-13.9, 10.8, 1.64],
     from: 0.14,
   },
   {
     name: 'pyramids',
-    angle: 28,
-    away: 150,
-    scale: 1.6,
+    angle: 23.1,
+    away: 96,
+    scale: 0.67,
     yaw: 0.4,
-    dream: [36, 9, 1.15],
+    dream: [9.7, 10.1, 0.99],
     from: 0.26,
+    lands: -0.5,
   },
-  { name: 'taj', angle: -6, away: 150, scale: 1.55, yaw: 0.1, dream: [2, 32, 1.35], from: 0.32 },
+  {
+    name: 'taj',
+    angle: -17.8,
+    away: 237,
+    scale: 2.08,
+    yaw: 0.1,
+    dream: [-19, 24.9, 1.35],
+    from: 0.32,
+  },
   {
     name: 'greatwall',
-    angle: -39,
-    away: 150,
-    scale: 1.75,
+    angle: -30.7,
+    away: 138,
+    scale: 0.87,
     yaw: 0.3,
-    sink: 2.2,
-    dream: [-33, 23, 0.8],
+    sink: 1.1,
+    dream: [-29.6, 9.3, 0.78],
     from: 0.38,
   },
-  { name: 'liberty', angle: 20, away: 96, scale: 1.4, yaw: 0.2, dream: [-8, 22, 1.35], from: 0.43 },
+  {
+    name: 'liberty',
+    angle: -6.9,
+    away: 262,
+    scale: 3.44,
+    yaw: 0.2,
+    dream: [-7.6, 21.5, 1.36],
+    from: 0.43,
+  },
   {
     name: 'bigben',
-    angle: -32,
-    away: 112,
-    scale: 1.35,
+    angle: -28,
+    away: 264,
+    scale: 2.57,
     yaw: 0.4,
-    dream: [-20, 18, 1.25],
+    dream: [-27.8, 16.8, 1.27],
     from: 0.48,
   },
   {
     name: 'pisa',
-    angle: -15.5,
-    away: 120,
-    scale: 1.45,
+    angle: -38.3,
+    away: 255,
+    scale: 3.15,
     yaw: 0.2,
-    dream: [-19, 32, 1.2],
+    dream: [-36.4, 21.6, 1.21],
     from: 0.53,
   },
-  { name: 'opera', angle: 32, away: 104, scale: 1.6, yaw: -0.2, dream: [-9, 37, 1.2], from: 0.57 },
+  {
+    name: 'opera',
+    angle: 7.1,
+    away: 120,
+    scale: 1.2,
+    yaw: -0.2,
+    dream: [7.2, 18.3, 1.03],
+    from: 0.57,
+  },
   {
     name: 'goldengate',
-    angle: 2,
-    away: 190,
-    scale: 1.8,
+    angle: 13.6,
+    away: 205,
+    scale: 1.33,
     yaw: 0.04,
-    dream: [31, 23, 0.8],
+    dream: [12.9, 28.4, 0.8],
     from: 0.61,
   },
-  { name: 'burj', angle: 18, away: 182, scale: 1.85, yaw: 0, dream: [28, 11, 1.0], from: 0.65 },
+  {
+    name: 'burj',
+    angle: 0,
+    away: 251,
+    scale: 1.9,
+    yaw: 0,
+    dream: [-1.4, 19.5, 0.99],
+    from: 0.65,
+  },
 ];
 
 /**
@@ -149,7 +205,8 @@ export const PLACES: Place[] = [
  * him, like the stars; it is painted there, and near the top the dream comes down to earth.
  */
 export function placeAt(place: Place, climbed: number, here: Vec) {
-  const settle = ease(climbed, 0.72 + place.from * 0.12, 0.88 + place.from * 0.14);
+  const { lands = place.from } = place;
+  const settle = ease(climbed, 0.72 + lands * 0.12, 0.88 + lands * 0.14);
   const [right, up, size] = place.dream;
   const a = (right * Math.PI) / 180;
   const b = (place.angle * Math.PI) / 180;
@@ -301,6 +358,14 @@ const STORY = 1 - ENDING - FALL * 0.9;
 export const fallen = (whole: number) => clamp(whole / FALL);
 export const storyAt = (whole: number) => clamp((whole - FALL * 0.9) / STORY);
 export const endingAt = (whole: number) => clamp((whole - 1 + ENDING) / (ENDING * 0.86));
+
+/** Which of the five still pictures tells this part: it changes shortly before the headline does. */
+export function pictureAt(whole: number): number {
+  if (endingAt(whole) > 0.5) return 4;
+  const story = storyAt(whole);
+  if (story > 0.42) return story > 0.88 ? 3 : 2;
+  return fallen(whole) > 0.7 ? 1 : 0;
+}
 
 /** The headline on show, or -1 while the picture has the screen to itself. */
 export function captionAt(whole: number): number {

@@ -237,6 +237,25 @@ test('US-FS-01-T34 a place in the picture opens its flights when it is clicked',
   await expect(page).toHaveURL(/\/search\?origin=CAI&destination=CDG$/);
 });
 
+test('US-FS-01-T36 the name of a place opens that place, also where a nearer one lies over it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await walkReady(page);
+  await page.locator('#destinations').evaluate((spot) => spot.scrollIntoView());
+  const tags = places(page).getByRole('link', { name: /^See flights to .+: / });
+  await expect(tags).toHaveCount(PLACES.length);
+
+  const caught = await tags.evaluateAll((links) =>
+    links.flatMap((link) => {
+      const { x, y, width, height } = (link.lastElementChild ?? link).getBoundingClientRect();
+      const under = document.elementFromPoint(x + width / 2, y + height / 2)?.closest('a');
+      return under === link ? [] : [`${link.ariaLabel}, not ${under?.ariaLabel}`];
+    }),
+  );
+  expect(caught).toEqual([]);
+});
+
 test('US-FS-01-T35 the walk tells the story of John, and never calls him you', async ({ page }) => {
   await walkReady(page);
   const walk = page.locator('section[aria-labelledby="hero-title"]');
@@ -310,7 +329,7 @@ test('NFR-COMP-01-T09 where 3D cannot be drawn the walk is told in still picture
   });
   await page.reload();
   await walkReady(page);
-  await expect(page.locator('[data-state="still"] img')).toBeVisible();
+  await expect(page.locator('[data-state="still"] img').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   await place(page, 'Giza, Egypt').focus();

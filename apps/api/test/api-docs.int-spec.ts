@@ -9,6 +9,7 @@ import { startTestDatabase, type TestDatabase } from './support/postgres';
 /** Routes anyone may call; every other route needs the session cookie. */
 const PUBLIC = [
   'GET /health',
+  'GET /health/live',
   'GET /flights',
   'GET /flights/airports/suggestions',
   'GET /flights/{id}',
@@ -18,6 +19,8 @@ const PUBLIC = [
   'POST /users/register',
   'POST /users/sign-in',
   'POST /users/sign-out',
+  'POST /users/password-reset',
+  'POST /users/password-reset/confirm',
 ];
 
 interface Operation {

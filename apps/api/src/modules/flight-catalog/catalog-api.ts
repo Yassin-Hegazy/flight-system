@@ -92,6 +92,12 @@ export interface CatalogApi {
   findFlights(route: Route, localDate: string): Promise<FlightInfo[]>;
   /** Every flight leaving this airport during one local day there; used to find connections. */
   findFlightsFrom(origin: AirportCode, localDate: string): Promise<FlightInfo[]>;
+  /** Flights from any of these airports to one destination, leaving in [start, end): second legs. */
+  findFlightsInto(
+    destination: AirportCode,
+    origins: readonly string[],
+    departing: { start: Date; end: Date },
+  ): Promise<FlightInfo[]>;
   searchAirports(query: string): Promise<AirportSuggestion[]>;
   /** Every flight, by scheduled departure, a page at a time (administration). */
   listFlights(filter: FlightListFilter, page: PageRequest): Promise<Page<FlightInfo>>;

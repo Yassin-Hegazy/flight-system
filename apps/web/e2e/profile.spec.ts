@@ -20,7 +20,7 @@ async function stub(page: Page, signedIn = true) {
       phone: '+20 111 222 3333' as string | null,
     },
     travelers: [{ id: 't-1', ownerId: 'u-1', name: 'Omar Hassan', dateOfBirth: '2015-06-01' }],
-    profilePatches: [] as Record<string, string>[],
+    profilePatches: [] as Record<string, string | null>[],
     passwordPatches: [] as Record<string, string>[],
   };
   await page.route('**/api/notifications**', (route) =>
@@ -33,7 +33,7 @@ async function stub(page: Page, signedIn = true) {
       );
     }
     if (route.request().method() === 'GET') return route.fulfill({ json: state.me });
-    const body = route.request().postDataJSON() as Record<string, string>;
+    const body = route.request().postDataJSON() as Record<string, string | null>;
     state.profilePatches.push(body);
     if (body.email && body.currentPassword !== 'Correct-Horse-2026') {
       return route.fulfill(invalid({ currentPassword: 'Current password is incorrect' }));
@@ -47,7 +47,7 @@ async function stub(page: Page, signedIn = true) {
       ...state.me,
       name: body.name ?? state.me.name,
       email: body.email ?? state.me.email,
-      phone: body.phone ?? state.me.phone,
+      phone: body.phone === undefined ? state.me.phone : body.phone,
     };
     return route.fulfill({ status: 204 });
   });
@@ -119,6 +119,18 @@ test('US-USR-02-T23 the profile shows the phone on file and sends it only when i
   await expect(saved(page)).toHaveText('Profile saved.');
 
   expect(state.profilePatches).toEqual([{ name: 'Sara M. Hassan' }]);
+});
+
+test('US-USR-02-T24 emptying the phone field removes the phone on file', async ({ page }) => {
+  const state = await stub(page);
+  await page.goto('/account');
+  await profile(page).getByLabel('Phone').fill('');
+  await profile(page).getByRole('button', { name: 'Save profile' }).click();
+  await expect(saved(page)).toHaveText('Profile saved.');
+
+  expect(state.profilePatches).toEqual([{ phone: null }]);
+  await page.reload();
+  await expect(profile(page).getByLabel('Phone')).toHaveValue('');
 });
 
 test('US-USR-02-T21 changing the email needs the current password, reported next to that field', async ({
