@@ -213,6 +213,20 @@ test('US-BK-01-T20 booking sends the passengers, the total the traveler saw and 
   });
 });
 
+test('NFR-PRIV-01-T06 the passengers page says that this is a demo before it asks for a name', async ({
+  page,
+}) => {
+  await stub(page);
+  await page.goto(BOOK);
+  const first = page.getByLabel('First name').first();
+  await expect(first).toBeVisible();
+  const note = page.getByText(
+    'This is a demo: the flights, the seats and the payments are not real.',
+  );
+  await expect(note).toContainText('Made-up names are fine.');
+  expect((await note.boundingBox())!.y).toBeLessThan((await first.boundingBox())!.y);
+});
+
 test('US-BK-01-T21 a passenger field the API rejects shows its message next to that field', async ({
   page,
 }) => {
