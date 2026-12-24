@@ -109,8 +109,8 @@ skipped in production unless `SEED_DEMO_ACCOUNTS=true`, because the passwords ar
 | Admin    | Tarek Nabil   | `tarek.admin@example.com` | `Tarek-Admin-2026!`  |
 | Admin    | Dina Fathy    | `dina.admin@example.com`  | `Dina-Admin-2026!`   |
 
-The first bootstrap seeds about 52,000 flights between 1,168 real airports and takes a few
-minutes ([Demo data](#demo-data)). Bootstrap once before presenting, or set `SEED_WORLD=false` for
+The first bootstrap seeds about 347,000 flights between 1,168 real airports, at least three a
+day on every route, and takes around half an hour ([Demo data](#demo-data)). Bootstrap once before presenting, or set `SEED_WORLD=false` for
 the 15 hand-written routes only.
 
 ## Backend functionality
@@ -411,11 +411,22 @@ Then open:
 ### Demo data
 
 `pnpm bootstrap` seeds an administrator, a demo traveler and a world flight network: 1,168 real
-airports in 233 countries and territories, and about 52,000 flights over the next 14 days. Hubs
-fly to each other daily; every other airport links to its three nearest hubs three times a week,
-with a return after each arrival. It goes through the Catalog and Inventory APIs and takes about
-2.5 minutes on a 2-core machine; a re-run only counts what is already there. Set
-`SEED_WORLD=false` to seed just the 15 hand-written demo routes.
+airports in 233 countries and territories, and about 347,000 flights over the next 14 days, so
+every route offers a choice of flights each day:
+
+- The 40 hubs fly nonstop to every other hub within 15,500 km (about the longest nonstop flown
+  today; Cairo to New York JFK included), three times a day, or four on routes under 3,000 km. The
+  two hubs' airlines take turns, so Cairo to New York has both EgyptAir and JetBlue.
+- Every other airport links to its three nearest hubs with three rotations a day: out from the
+  hub and back after a 75-minute turnaround, or the next morning when it lands late.
+- Departures are between 06:00 and 23:00 local time, at the same time every day, and fares differ
+  from flight to flight on a route.
+
+It goes through the Catalog and Inventory APIs and took 37 minutes on a Windows laptop with
+Docker Desktop (where the earlier 52,000-flight network took 5.5); a re-run only counts what is
+already there. A database seeded before the network had several flights a
+day keeps its flights and gains the rest on a re-run. Set `SEED_WORLD=false` to seed just the 15
+hand-written demo routes.
 
 It then runs `pnpm db:seed:places`: three flights a day from Cairo to each of the other twelve
 places of the landing page, and three back, for the next 30 days, all with economy and business
