@@ -4,9 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { scheduleRecurring, type RecurringSeries } from '@/lib/admin-api';
+import { FIGURE } from '@/components/ui';
 import { ApiError, fieldErrorsOf, formText } from '@/lib/api';
 import { dayOf, toMinorUnits } from '@/lib/format';
-import { ADMIN_CARD, CardHeading, PINK_BUTTON } from '../../admin-parts';
+import { ADMIN_CARD, BIG_BUTTON, CardHeading, LEGEND, QUIET_BUTTON } from '../../admin-parts';
 import { CURRENCY, Text } from '../new/create-flight-form';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -95,10 +96,10 @@ export function RecurringForm() {
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={submit} noValidate aria-labelledby="rf-title" className={ADMIN_CARD}>
-        <CardHeading kicker="Admin-only action" title="A series of flights" id="rf-title" />
+        <CardHeading title="A series of flights" id="rf-title" />
         <SeriesError error={schedule.error} />
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">Flight</legend>
+          <legend className={LEGEND}>Flight</legend>
           <Text
             name="flightNumber"
             label="Flight number"
@@ -111,7 +112,7 @@ export function RecurringForm() {
           <Text name="destinationCode" label="To" placeholder="LHR" max={3} errors={errors} />
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">When</legend>
+          <legend className={LEGEND}>When</legend>
           <Text name="from" label="First date" type="date" errors={errors} />
           <Text name="to" label="Last date" type="date" errors={errors} />
           <Text
@@ -126,26 +127,26 @@ export function RecurringForm() {
           aria-describedby={errors.weekdays ? 'weekdays-error' : undefined}
           className="flex flex-col gap-3"
         >
-          <legend className="mb-3 text-sm font-extrabold">On these weekdays</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className={LEGEND}>On these weekdays</legend>
+          <div className="flex flex-wrap gap-x-7 gap-y-4">
             {WEEKDAYS.map((day, index) => (
               <label
                 key={day}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-ice px-4 py-2 text-sm font-semibold has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white"
+                className="flex cursor-pointer items-center gap-2 text-lg has-checked:font-bold"
               >
-                <input type="checkbox" name="weekday" value={index + 1} className="accent-pink" />
+                <input type="checkbox" name="weekday" value={index + 1} />
                 {day}
               </label>
             ))}
           </div>
           {errors.weekdays && (
-            <p id="weekdays-error" className="text-sm text-destructive">
+            <p id="weekdays-error" className="text-base font-bold text-danger">
               {errors.weekdays}
             </p>
           )}
         </fieldset>
         <fieldset className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <legend className="mb-3 text-sm font-extrabold">Fares and seats, for every flight</legend>
+          <legend className={LEGEND}>Fares and seats, for every flight</legend>
           <Text
             name="economyFare"
             label={`Economy fare (${CURRENCY})`}
@@ -162,11 +163,7 @@ export function RecurringForm() {
           <Text name="businessSeats" label="Business seats" type="number" errors={errors} />
         </fieldset>
         <div>
-          <button
-            type="submit"
-            disabled={schedule.isPending}
-            className={`${PINK_BUTTON} h-[52px] px-8`}
-          >
+          <button type="submit" disabled={schedule.isPending} className={BIG_BUTTON}>
             {schedule.isPending ? 'Scheduling…' : 'Schedule flights'}
           </button>
         </div>
@@ -174,17 +171,14 @@ export function RecurringForm() {
 
       {schedule.data && (
         <section aria-labelledby="made-title" className={ADMIN_CARD}>
-          <p id="made-title" role="status" className="text-xl font-extrabold">
+          <p id="made-title" role="status" className={`${FIGURE} text-[34px]`}>
             {schedule.data.flights.length}{' '}
             {schedule.data.flights.length === 1 ? 'flight' : 'flights'} scheduled.
           </p>
           <ul aria-label="Scheduled flights" className="flex flex-wrap gap-2">
             {schedule.data.flights.map(({ date, id }) => (
               <li key={id}>
-                <Link
-                  href={`/admin/flights/${id}`}
-                  className="inline-flex h-10 items-center rounded-full border border-line bg-ice px-4 text-sm font-bold hover:border-navy"
-                >
+                <Link href={`/admin/flights/${id}`} className={QUIET_BUTTON}>
                   {dayOf(date)}
                 </Link>
               </li>
@@ -203,10 +197,7 @@ function SeriesError({ error }: { error: unknown }) {
   const dates = Object.entries(fieldErrors).filter(([key]) => /^\d{4}-\d{2}-\d{2}$/.test(key));
   if (code === 'VALIDATION_ERROR' && dates.length === 0) return null;
   return (
-    <div
-      role="alert"
-      className="flex flex-col gap-2 rounded-field border border-danger p-3 text-sm text-danger"
-    >
+    <div role="alert" className="drawn-alert flex flex-col gap-2 p-4 text-base text-danger">
       <p className="font-bold">No flights were scheduled. {SERIES_ERRORS[code] ?? message}</p>
       {dates.length > 0 && (
         <ul className="flex flex-col gap-1 font-mono text-xs">

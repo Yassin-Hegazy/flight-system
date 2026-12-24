@@ -7,8 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { listNotifications } from '@/lib/account-api';
 import { type Me, useMe, useSignOut } from '@/lib/auth';
 import { cn } from '@/lib/utils';
+import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_QUIET_ON_DARK, POPOVER, SIZE_MD } from './ui';
 
-// Only screens that exist are linked; account and trips links join as their screens are built.
 interface NavLink {
   href: string;
   label: string;
@@ -19,35 +19,15 @@ interface NavLink {
 }
 
 const LINKS: NavLink[] = [
-  { href: '/', label: 'Explore' },
   { href: '/search', label: 'Flights' },
-  { href: '/#destinations', label: 'Destinations' },
-  { href: '/#why', label: 'Why aeron' },
+  { href: '/destinations', label: 'Destinations' },
+  { href: '/status', label: 'Flight status' },
 ];
-
-export function Brand() {
-  return (
-    <span className="flex items-center">
-      <span aria-hidden="true" className="mr-2 flex gap-[5px]">
-        <span className="size-3 rounded-full bg-pink" />
-        <span className="size-3 rounded-full bg-navy" />
-        <span className="size-3 rounded-full bg-white" />
-      </span>
-      <span className="text-[30px] leading-none font-extrabold text-navy sm:text-[34px]">
-        aeron.
-      </span>
-      <span className="ml-7 hidden text-[10px] leading-none font-bold text-navy-soft min-[1400px]:inline">
-        FLY MORE. WORRY LESS.
-      </span>
-    </span>
-  );
-}
 
 /** The signed-in links: an administrator also gets the admin area. */
 function signedInLinks(me: Me, unread: number): NavLink[] {
   return [
-    LINKS[0],
-    LINKS[1],
+    ...LINKS,
     { href: '/bookings', label: 'My trips' },
     {
       href: '/account/notifications',
@@ -59,6 +39,8 @@ function signedInLinks(me: Me, unread: number): NavLink[] {
     { href: '/account', label: me.name, name: `Account, ${me.name}` },
   ];
 }
+
+const unreadOf = (page?: { unread: number }) => page?.unread ?? 0;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -73,7 +55,7 @@ export function SiteHeader() {
     enabled: Boolean(me),
     retry: false,
   });
-  const unread = inbox.data?.unread ?? 0;
+  const unread = unreadOf(inbox.data);
   const links = me ? signedInLinks(me, unread) : LINKS;
 
   useEffect(() => {
@@ -87,60 +69,56 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Over the walk the words are white; on his paper they are ink.
+  const night = pathname === '/';
+  const quiet = `${night ? `${BUTTON_QUIET_ON_DARK} bg-ink/40` : BUTTON_QUIET} ${SIZE_MD}`;
   const current = (href: string) => (href === pathname ? ('page' as const) : undefined);
 
   return (
-    <header className="relative z-30 print:hidden mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-[72px]">
-      <div className="flex h-[88px] items-center justify-between gap-6 xl:h-[106px]">
-        <Link href="/" aria-label="aeron home" className="rounded-lg">
-          <Brand />
+    <header
+      className={cn(
+        'relative z-30 mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-[72px] print:hidden',
+        night &&
+          'text-white [&_a]:[text-shadow:0_1px_12px_rgb(8_10_44/0.8)] [&_a]:focus-visible:outline-white',
+      )}
+    >
+      <div className="flex h-[89px] items-center justify-between gap-6 xl:h-[107px]">
+        <Link
+          href="/"
+          aria-label="Aeron home"
+          className="rounded-lg font-hand text-[42px] leading-none xl:text-[48px]"
+        >
+          Aeron
         </Link>
 
         <nav aria-label="Primary" className="hidden lg:block">
-          <ul className="flex items-center gap-[7px] rounded-full bg-navy px-3 py-[11px]">
+          <ul className="flex items-center gap-1 xl:gap-3">
             {links.map(({ href, label, name, badge }) => (
               <li key={href}>
                 <Link
                   href={href}
                   aria-label={name}
                   aria-current={current(href)}
-                  className="flex h-11 max-w-[170px] items-center gap-2 rounded-full px-5 text-[13px] font-bold text-teal transition-colors hover:text-white focus-visible:outline-teal aria-[current=page]:bg-white aria-[current=page]:text-navy"
+                  className="group flex h-11 max-w-[200px] items-center gap-2 rounded-field px-3 text-lg font-bold"
                 >
-                  <span className="truncate">{label}</span>
-                  {badge ? (
-                    <span
-                      data-testid="unread-badge"
-                      className="grid h-5 min-w-5 place-items-center rounded-full bg-pink px-1.5 text-[11px] leading-none text-navy"
-                    >
-                      {badge}
-                    </span>
-                  ) : null}
+                  <span className="truncate py-1 group-hover:overflow-visible group-hover:red-line group-aria-[current=page]:overflow-visible group-aria-[current=page]:red-line">
+                    {label}
+                  </span>
+                  {badge ? <Badge count={badge} testId="unread-badge" /> : null}
                 </Link>
               </li>
             ))}
-            {me ? (
-              <>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => signOut.mutate()}
-                    className="flex h-11 cursor-pointer items-center rounded-full bg-teal px-6 text-xs font-bold text-navy transition-colors hover:bg-white"
-                  >
-                    Sign out
-                  </button>
-                </li>
-              </>
-            ) : (
-              <li>
-                <Link
-                  href="/sign-in"
-                  className="flex h-11 items-center gap-2 rounded-full bg-teal px-7 text-xs font-bold text-navy transition-colors hover:bg-white"
-                >
+            <li className="ml-2">
+              {me ? (
+                <button type="button" onClick={() => signOut.mutate()} className={quiet}>
+                  Sign out
+                </button>
+              ) : (
+                <Link href="/sign-in" className={`${BUTTON_PRIMARY} ${SIZE_MD}`}>
                   Sign in
-                  <span aria-hidden="true">↗</span>
                 </Link>
-              </li>
-            )}
+              )}
+            </li>
           </ul>
         </nav>
 
@@ -150,21 +128,19 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="mobile-nav"
           onClick={() => setOpen((value) => !value)}
-          className="flex h-12 cursor-pointer items-center rounded-full bg-navy px-5 text-xs font-bold text-teal lg:hidden"
+          className={`${quiet} lg:hidden`}
         >
           {open ? 'Close' : 'Menu'}
         </button>
       </div>
 
-      <div aria-hidden="true" className="h-px bg-mist" />
-
       {open && (
         <nav
           id="mobile-nav"
           aria-label="Primary"
-          className="absolute inset-x-5 top-[80px] rounded-3xl bg-navy p-3 shadow-[0_24px_60px_-20px_rgb(7_45_80/0.6)] md:inset-x-10 lg:hidden"
+          className={`${POPOVER} absolute inset-x-5 top-[80px] [text-shadow:none] md:inset-x-10 lg:hidden [&_a]:[text-shadow:none] [&_a]:focus-visible:outline-scarf`}
         >
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {[...links, ...(me ? [] : [{ href: '/sign-in', label: 'Sign in' } as NavLink])].map(
               ({ href, label, name, badge }) => (
                 <li key={href}>
@@ -173,31 +149,25 @@ export function SiteHeader() {
                     aria-label={name}
                     aria-current={current(href)}
                     onClick={() => setOpen(false)}
-                    className={cn(
-                      'flex h-12 items-center rounded-2xl px-4 text-sm font-bold text-teal hover:bg-white/5',
-                      'aria-[current=page]:bg-white aria-[current=page]:text-navy',
-                    )}
+                    className="group flex h-12 items-center gap-2 rounded-field px-4 text-lg font-bold"
                   >
-                    {label}
-                    {badge ? (
-                      <span className="ml-2 rounded-full bg-pink px-2 text-xs text-navy">
-                        {badge}
-                      </span>
-                    ) : null}
+                    <span className="group-hover:red-line group-aria-[current=page]:red-line">
+                      {label}
+                    </span>
+                    {badge ? <Badge count={badge} /> : null}
                   </Link>
                 </li>
               ),
             )}
             {me && (
-              <li className="flex items-center justify-between gap-3 px-4 pt-2">
-                <span className="truncate text-sm font-bold text-mist">Signed in</span>
+              <li className="line-top mt-3 pt-4">
                 <button
                   type="button"
                   onClick={() => {
                     setOpen(false);
                     signOut.mutate();
                   }}
-                  className="h-11 cursor-pointer rounded-full bg-teal px-5 text-xs font-bold text-navy"
+                  className={`${BUTTON_QUIET} ${SIZE_MD} w-full`}
                 >
                   Sign out
                 </button>
@@ -207,5 +177,16 @@ export function SiteHeader() {
         </nav>
       )}
     </header>
+  );
+}
+
+function Badge({ count, testId }: { count: number; testId?: string }) {
+  return (
+    <span
+      data-testid={testId}
+      className="grid h-6 min-w-6 place-items-center rounded-full bg-scarf bg-[url(/sketch/spot.webp)] bg-size-[100%_100%] px-1.5 font-sans text-xs leading-none font-bold text-white [text-shadow:none]"
+    >
+      {count}
+    </span>
   );
 }

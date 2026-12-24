@@ -4,8 +4,20 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormAlert } from '@/components/auth-card';
-import { NAVY_LINK, StatusPill } from '@/components/page-parts';
-import { CARD, OVERLINE } from '@/components/ui';
+import { INK_LINK, PAGE_WIDE, Route, Stamp } from '@/components/page-parts';
+import { PlacePicture } from '@/components/place-picture';
+import { Sky } from '@/components/sky';
+import {
+  BUTTON_PRIMARY,
+  CARD,
+  CARD_DARK,
+  FIGURE,
+  HEADING,
+  LABEL,
+  LABEL_ON_DARK,
+  SIZE_LG,
+  TEXT_LINK,
+} from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useSignInRedirect } from '@/lib/auth';
 import { dayOf, formatDuration, formatInstant, formatMoney, timeOf } from '@/lib/format';
@@ -20,8 +32,6 @@ import {
 } from '@/lib/trips-api';
 
 const CABIN = { ECONOMY: 'Economy', BUSINESS: 'Business' } as const;
-
-const KICKER = OVERLINE;
 
 /** One ticket, laid out as Figma's e-ticket page (US-TK-02, US-TK-04). */
 export function TicketView() {
@@ -53,16 +63,21 @@ export function TicketView() {
   const failure = ticket.error ?? pass.error;
   const signedOut = useSignInRedirect(failure);
   if (signedOut || (!failure && (ticket.isPending || pass.isPending))) {
-    return <p role="status">Loading the ticket…</p>;
+    return (
+      <Sky hour="dusk" title="Your ticket" hint={<span role="status">Loading the ticket…</span>} />
+    );
   }
   if (!ticket.data || !pass.data) {
     return (
       <>
-        <FormAlert message={errorMessage(failure)} />
-        <div>
-          <Link href="/bookings" className={NAVY_LINK}>
-            Back to my trips
-          </Link>
+        <Sky hour="dusk" title="Your ticket" />
+        <div className={PAGE_WIDE}>
+          <FormAlert message={errorMessage(failure)} />
+          <div>
+            <Link href="/bookings" className={INK_LINK}>
+              Back to my trips
+            </Link>
+          </div>
         </div>
       </>
     );
@@ -72,45 +87,37 @@ export function TicketView() {
 
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Breadcrumb" className="text-xs font-bold text-navy-soft uppercase">
-            <Link href="/bookings" className="hover:underline">
+      <Sky hour="dusk" title={`Ticket ${t.ticketNumber}`} beside>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Stamp label={statusLabel(t.status)} testId="ticket-status" />
+          <nav aria-label="Breadcrumb" className="text-lg">
+            <Link href="/bookings" className={TEXT_LINK}>
               My trips
             </Link>
             <span aria-hidden="true"> / </span>
-            <Link href={`/bookings/${t.bookingReference}`} className="hover:underline">
+            <Link href={`/bookings/${t.bookingReference}`} className={TEXT_LINK}>
               Booking {t.bookingReference}
             </Link>
-            <span aria-hidden="true"> / </span>
-            <span>E-ticket</span>
           </nav>
-          <StatusPill label={statusLabel(t.status)} testId="ticket-status" />
         </div>
-        <h1 className="text-[clamp(2.25rem,5vw,55px)] leading-none font-extrabold">
-          Ticket {t.ticketNumber}
-        </h1>
-        <p className="text-lg text-navy-soft">
-          Your trip, all in one place: the journey, the fare and your document.
-        </p>
-      </div>
-
-      <Stepper />
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_382px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Journey
-            ticket={t}
-            legs={legs}
-            passengers={booking.data?.passengers.length}
-            voidMarking={pass.data.voidMarking}
-          />
-          <Essentials ticket={t} />
-        </div>
-        <div className="flex flex-col gap-6">
-          <FareSummary booking={booking.data} trip={tripLabel(legs)} />
-          <Document ticket={t} />
-          <Advisory void={pass.data.voidMarking !== null} />
+      </Sky>
+      <div className={PAGE_WIDE}>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_382px]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Journey
+              ticket={t}
+              legs={legs}
+              passengers={booking.data?.passengers.length}
+              voidMarking={pass.data.voidMarking}
+            />
+            <Essentials ticket={t} />
+            <Advisory void={pass.data.voidMarking !== null} />
+          </div>
+          <div className="flex flex-col gap-6">
+            <FareSummary booking={booking.data} trip={tripLabel(legs)} />
+            <Document ticket={t} />
+            <PlacePicture code={t.flight.destination.code} sizes="382px" />
+          </div>
         </div>
       </div>
     </>
@@ -134,42 +141,6 @@ const isRoundTrip = (legs: Ticket[]) =>
 const tripLabel = (legs: Ticket[]) =>
   isRoundTrip(legs) ? 'Round trip' : legs.length > 1 ? 'Multi-flight' : 'One way';
 
-function Stepper() {
-  const steps = ['Search', 'Select', 'E-ticket'];
-  return (
-    <ol
-      aria-label="Progress"
-      className="flex flex-wrap items-center justify-center gap-3 print:hidden"
-    >
-      {steps.map((step, index) => {
-        const current = index === steps.length - 1;
-        return (
-          <li key={step} className="flex items-center gap-3">
-            {index > 0 && (
-              <span
-                aria-hidden="true"
-                className="hidden h-[2px] w-[120px] rounded bg-line md:block"
-              />
-            )}
-            <span
-              aria-current={current ? 'step' : undefined}
-              className={`flex h-12 items-center gap-3 rounded-full px-5 text-sm font-bold ${current ? 'bg-navy text-white' : 'border border-line bg-white'}`}
-            >
-              <span
-                aria-hidden="true"
-                className={`text-[11px] ${current ? 'text-mist' : 'text-navy-soft'}`}
-              >
-                0{index + 1}
-              </span>
-              {step}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 interface JourneyProps {
   ticket: Ticket;
   legs: Ticket[];
@@ -189,22 +160,21 @@ function Journey({ ticket, legs, passengers, voidMarking }: JourneyProps) {
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className={KICKER}>
+          <h2 className={`${FIGURE} text-[clamp(2.25rem,4vw,52px)]`}>
+            {first.origin.city} {arrow} {first.destination.city}
+          </h2>
+          <p className={`mt-2 ${LABEL}`}>
             {tripLabel(legs)} · {CABIN[ticket.cabin]} · {people}{' '}
             {people === 1 ? 'passenger' : 'passengers'}
           </p>
-          <h2 className="mt-3 text-[clamp(1.75rem,3.5vw,37px)] leading-tight font-extrabold">
-            {first.origin.city} {arrow} {first.destination.city}
-          </h2>
-          <p className="mt-2 text-base font-semibold">
+          <p className="mt-2 text-lg font-bold">
             {ticket.passengerName} · {ticket.flight.airline.name}
           </p>
         </div>
-        <span className="rounded-full bg-teal px-4 py-2 text-[11px] font-bold text-navy-soft">
-          BOOKING {ticket.bookingReference}
+        <span className="wash-cream px-4 py-2 text-base font-bold">
+          Booking {ticket.bookingReference}
         </span>
       </div>
-      <hr className="border-line" />
       {legs.map((leg, index) => (
         <Leg
           key={leg.ticketNumber}
@@ -222,12 +192,12 @@ function Journey({ ticket, legs, passengers, voidMarking }: JourneyProps) {
       {voidMarking && (
         <p
           data-testid="void-marking"
-          className="rounded-inset border-2 border-danger bg-white px-5 py-4 text-center text-[40px] leading-none font-extrabold tracking-[0.3em] text-danger"
+          className={`${FIGURE} stamp stamp-wine px-5 py-4 text-center text-[56px] tracking-[0.2em]`}
         >
           {voidMarking}
         </p>
       )}
-      <p className="text-[11px] text-navy-soft">
+      <p className="font-sans text-[13px] text-ink-soft">
         Times are local to each airport. Booking {ticket.bookingReference} · ticket{' '}
         {ticket.ticketNumber}.
       </p>
@@ -253,45 +223,31 @@ function Leg({ leg, label, current }: { leg: Ticket; label: string; current: boo
     <div
       role="group"
       aria-label={`${label}, ${f.flightNumber}`}
-      className="relative flex flex-col gap-5 rounded-inset bg-ice p-5 sm:px-[22px]"
+      className="wash-cream relative flex flex-col gap-5 p-5 sm:px-7"
     >
-      <span
-        aria-hidden="true"
-        className={`absolute top-[23px] left-0 h-[66px] w-1 rounded-sm ${label === 'Return' ? 'bg-navy-soft' : 'bg-navy'}`}
-      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-bold text-navy-soft">
-          {`${label} · ${dayOf(departs)}`.toUpperCase()}
+        <p className="text-lg font-bold">
+          {label} · {dayOf(departs)}
         </p>
-        <span className="rounded-full bg-teal px-4 py-1.5 text-[10px] font-bold text-navy-soft">
-          Nonstop
-        </span>
+        <span className="text-base text-ink-soft">Nonstop</span>
       </div>
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
         <div>
           <time
             dateTime={departs}
             data-testid={current ? 'departs' : undefined}
-            className="block text-[clamp(2rem,4vw,41px)] leading-none font-extrabold"
+            className={`${FIGURE} block text-[clamp(2.25rem,5vw,54px)]`}
           >
             {timeOf(departs)}
           </time>
-          <p className="mt-2 text-sm font-bold">
+          <p className="mt-1 text-lg leading-tight font-bold">
             {f.origin.code} · {f.origin.city}
           </p>
         </div>
-        <div className="flex flex-col items-center gap-1 px-2">
-          <div aria-hidden="true" className="flex w-full max-w-[314px] items-center">
-            <span className="size-3 shrink-0 rounded-full border-2 border-navy bg-white" />
-            <span className="relative h-[2px] flex-1 bg-line">
-              <span className="absolute -top-[22px] left-1/2 -translate-x-1/2 text-[32px] leading-none text-navy">
-                →
-              </span>
-            </span>
-            <span className="size-3 shrink-0 rounded-full bg-navy" />
-          </div>
+        <div className="flex flex-col items-center gap-1 sm:px-2">
+          <Route />
           <span className="sr-only">to</span>
-          <p className="text-center text-xs font-medium text-navy-soft">
+          <p className="text-center text-base text-ink-soft">
             {formatDuration(minutesBetween(departs, arrives))} · Direct
           </p>
         </div>
@@ -299,19 +255,21 @@ function Leg({ leg, label, current }: { leg: Ticket; label: string; current: boo
           <time
             dateTime={arrives}
             data-testid={current ? 'arrives' : undefined}
-            className="block text-[clamp(2rem,4vw,41px)] leading-none font-extrabold"
+            className={`${FIGURE} block text-[clamp(2.25rem,5vw,54px)]`}
           >
             {timeOf(arrives)}
           </time>
-          <p className="mt-2 text-sm font-bold">
+          <p className="mt-1 text-lg leading-tight font-bold">
             {f.destination.code} · {f.destination.city}
           </p>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-3">
+      <dl className="line-top grid grid-cols-[minmax(0,1fr)_auto] gap-4 pt-5 sm:grid-cols-3">
         <Detail label="Flight">
           {f.flightNumber}
-          {current && <span className="ml-2 text-xs text-navy-soft">· this ticket</span>}
+          {current && (
+            <span className="ml-2 text-base font-normal text-ink-soft">· this ticket</span>
+          )}
         </Detail>
         <Detail label="Ticket">{leg.ticketNumber}</Detail>
         <Detail label="Arrives" className="sm:text-right">
@@ -333,8 +291,8 @@ function Detail({
 }) {
   return (
     <div className={className}>
-      <dt className="text-[10px] font-bold text-navy-soft uppercase">{label}</dt>
-      <dd className="mt-1 text-base font-bold">{children}</dd>
+      <dt className={LABEL}>{label}</dt>
+      <dd className="mt-1 text-lg leading-tight font-bold">{children}</dd>
     </div>
   );
 }
@@ -344,10 +302,9 @@ function FareSummary({ booking, trip }: { booking?: BookingDetail; trip: string 
   return (
     <section aria-label="Fare summary" className={`${CARD} flex flex-col gap-4`}>
       <div>
-        <p className={KICKER}>Fare summary</p>
-        <h2 className="mt-3 text-[28px] leading-tight font-extrabold">Price, clearly.</h2>
+        <h2 className={HEADING}>Fare summary</h2>
         {booking && (
-          <p className="mt-1 text-[13px] text-navy-soft">
+          <p className="mt-1 text-base text-ink-soft">
             {trip} · {booking.passengers.length}{' '}
             {booking.passengers.length === 1 ? 'passenger' : 'passengers'} ·{' '}
             {booking.amount.currency}
@@ -355,32 +312,27 @@ function FareSummary({ booking, trip }: { booking?: BookingDetail; trip: string 
         )}
       </div>
       {!booking ? (
-        <p role="status" className="text-sm text-navy-soft">
+        <p role="status" className="text-base text-ink-soft">
           Loading the fare…
         </p>
       ) : (
         <>
-          <ul className="flex flex-col gap-3 border-t border-line pt-4">
+          <ul className="line-top flex flex-col gap-3 pt-5">
             {booking.passengers.map((passenger) => (
               <li
                 key={`${passenger.firstName}-${passenger.lastName}-${passenger.birthDate}`}
-                className="flex items-baseline justify-between gap-4 text-sm"
+                className="flex items-baseline justify-between gap-4 text-lg"
               >
-                <span className="font-medium">
+                <span>
                   {passenger.firstName} {passenger.lastName}
                 </span>
-                <span className="font-semibold">{formatMoney(passenger.fare)}</span>
+                <span className="font-bold">{formatMoney(passenger.fare)}</span>
               </li>
             ))}
           </ul>
-          <div className="flex items-end justify-between gap-4 border-t border-line pt-4">
-            <span className="text-[11px] font-bold whitespace-nowrap text-navy-soft">
-              BOOKING TOTAL
-            </span>
-            <span
-              data-testid="fare-total"
-              className="text-[clamp(1.5rem,3vw,33px)] leading-none font-extrabold"
-            >
+          <div className="line-top flex items-end justify-between gap-4 pt-5">
+            <span className={LABEL}>Booking total</span>
+            <span data-testid="fare-total" className={`${FIGURE} text-[clamp(2rem,3vw,44px)]`}>
               {formatMoney(booking.amount)}
             </span>
           </div>
@@ -392,27 +344,27 @@ function FareSummary({ booking, trip }: { booking?: BookingDetail; trip: string 
 
 function Document({ ticket }: { ticket: Ticket }) {
   return (
-    <section
-      aria-label="Your document"
-      className="flex flex-col gap-4 rounded-card bg-navy p-6 text-white"
-    >
-      <p className="text-[11px] font-bold text-teal">YOUR DOCUMENT</p>
-      <p className="text-2xl font-bold">E-ticket {ticket.ticketNumber}</p>
-      <div className="border-t border-navy-soft pt-4">
-        <p className="text-[10px] font-bold text-teal">BOOKING REFERENCE</p>
-        <p className="mt-1 text-[21px] font-extrabold">{ticket.bookingReference}</p>
+    <section aria-label="Your document" className={`${CARD_DARK} flex flex-col gap-4 print:hidden`}>
+      <h2 className={HEADING}>Your document</h2>
+      <div>
+        <p className={LABEL_ON_DARK}>E-ticket</p>
+        <p className="mt-1 text-xl font-bold">{ticket.ticketNumber}</p>
       </div>
-      <div className="flex flex-col gap-3 print:hidden">
+      <div>
+        <p className={LABEL_ON_DARK}>Booking reference</p>
+        <p className="mt-1 text-xl font-bold">{ticket.bookingReference}</p>
+      </div>
+      <div className="flex flex-col gap-3">
         <button
           type="button"
           onClick={() => window.print()}
-          className="h-[51px] cursor-pointer rounded-full bg-teal text-[13px] font-bold text-navy hover:bg-white focus-visible:outline-pink"
+          className={`${BUTTON_PRIMARY} ${SIZE_LG} focus-visible:outline-white`}
         >
-          Print e-ticket <span aria-hidden="true">↗</span>
+          Print e-ticket
         </button>
         <Link
           href={`/bookings/${ticket.bookingReference}`}
-          className="text-center text-sm font-bold text-teal underline"
+          className={`${TEXT_LINK} self-center text-lg hover:text-white focus-visible:outline-white`}
         >
           Back to booking {ticket.bookingReference}
         </Link>
@@ -425,10 +377,9 @@ function Essentials({ ticket }: { ticket: Ticket }) {
   return (
     <section aria-label="Passenger and travel essentials" className={`${CARD} flex flex-col gap-5`}>
       <div>
-        <p className={KICKER}>Passenger &amp; travel essentials</p>
-        <h2 className="mt-3 text-[27px] leading-tight font-extrabold">The details that matter.</h2>
+        <h2 className={HEADING}>Passenger and travel details</h2>
       </div>
-      <dl className="grid gap-5 border-t border-line pt-5 sm:grid-cols-3">
+      <dl className="line-top grid gap-5 pt-6 sm:grid-cols-3">
         <Detail label="Passenger">{ticket.passengerName}</Detail>
         <Detail label="Cabin">{CABIN[ticket.cabin]}</Detail>
         <Detail label="Ticket number">{ticket.ticketNumber}</Detail>
@@ -442,16 +393,14 @@ function Essentials({ ticket }: { ticket: Ticket }) {
 
 function Advisory({ void: isVoid }: { void: boolean }) {
   return (
-    <aside className="flex flex-col gap-4 rounded-card border border-line bg-ice p-6 print:hidden">
-      <p className="text-[23px] leading-tight font-bold">
-        {isVoid ? 'This ticket is void.' : 'Good to know.'}
-      </p>
-      <p className="text-[15px]">
+    <aside className="wash-cream flex flex-col gap-3 p-7 print:hidden">
+      <p className={HEADING}>{isVoid ? 'This ticket is void.' : 'Good to know.'}</p>
+      <p className="text-lg leading-snug">
         {isVoid
           ? 'It no longer entitles anyone to travel. Any refund is shown on the booking’s receipt.'
           : 'Times are local to each airport. Bring a photo ID matching the passenger name, and arrive early for check-in.'}
       </p>
-      <p className="text-[11px] font-medium text-navy-soft">
+      <p className="text-base text-ink-soft">
         Delays and changes to this flight also reach your inbox.
       </p>
     </aside>

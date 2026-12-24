@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
-import { StatusPill } from '@/components/page-parts';
+import { Stamp } from '@/components/page-parts';
 import { type AdminFlight, type FlightFilter, listFlights, utcDay } from '@/lib/admin-api';
 import { errorMessage, formText } from '@/lib/api';
 import { type FlightStatus, STATUS_LABEL } from '@/lib/flights-api';
@@ -14,9 +14,10 @@ import { dayOf, timeOf } from '@/lib/format';
 import {
   ADMIN_CARD,
   AdminTable,
-  NAVY_BUTTON,
+  INK_BUTTON,
   Pager,
-  PINK_BUTTON,
+  MAIN_BUTTON,
+  NOTE,
   QUIET_BUTTON,
 } from '../admin-parts';
 
@@ -138,7 +139,7 @@ export function FlightsView() {
           )}
         </Field>
         <div className="flex flex-wrap gap-3 sm:col-span-2 xl:col-span-5">
-          <button type="submit" className={PINK_BUTTON}>
+          <button type="submit" className={MAIN_BUTTON}>
             Apply filters
           </button>
           <Link href={pathname} className={QUIET_BUTTON}>
@@ -151,14 +152,12 @@ export function FlightsView() {
       {flights.isPending && <p role="status">Loading flights…</p>}
       {data && (
         <section aria-label="Results" className="flex flex-col gap-4">
-          <p className="text-sm font-bold">
+          <p className="text-lg font-bold">
             {data.total} {data.total === 1 ? 'flight' : 'flights'}
             {data.total > 0 && ` · page ${data.page} of ${pages}`}
           </p>
           {data.items.length === 0 ? (
-            <p className="rounded-card border border-line bg-white p-5 font-semibold">
-              No flight matches these filters.
-            </p>
+            <p className={NOTE}>No flight matches these filters.</p>
           ) : (
             <AdminTable name="Flights" head={['Flight', 'Route', 'Departs (local)', 'Status', '']}>
               {data.items.map((flight) => (
@@ -182,15 +181,15 @@ function FlightRow({ flight }: { flight: AdminFlight }) {
   return (
     <tr>
       <td>
-        <p className="font-extrabold">{flight.flightNumber}</p>
-        <p className="text-xs text-navy-soft">{flight.airline.name}</p>
+        <p className="text-base font-bold">{flight.flightNumber}</p>
+        <p className="text-xs text-ink-soft">{flight.airline.name}</p>
       </td>
       <td>
         <p className="font-bold">
           {flight.origin.code} <span aria-hidden="true">→</span>
           <span className="sr-only">to</span> {flight.destination.code}
         </p>
-        <p className="text-xs text-navy-soft">
+        <p className="text-xs text-ink-soft">
           {flight.origin.city} to {flight.destination.city}
         </p>
       </td>
@@ -198,13 +197,13 @@ function FlightRow({ flight }: { flight: AdminFlight }) {
         {dayOf(departs)} · {timeOf(departs)}
       </td>
       <td>
-        <StatusPill label={STATUS_LABEL[flight.status]} />
+        <Stamp label={STATUS_LABEL[flight.status]} />
       </td>
       <td className="text-right">
         <Link
           href={`/admin/flights/${flight.id}`}
           aria-label={`Manage ${flight.flightNumber} on ${dayOf(departs)}`}
-          className={NAVY_BUTTON}
+          className={INK_BUTTON}
         >
           Manage
         </Link>

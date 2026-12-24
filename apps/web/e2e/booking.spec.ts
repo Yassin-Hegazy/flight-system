@@ -296,6 +296,28 @@ test('US-BK-02-T20 the payment page counts down the 15-minute hold', async ({ pa
   await expect(page.getByRole('button', { name: 'Pay EGP 26,250.00' })).toBeEnabled();
 });
 
+test('US-BK-02-T22 the time left and the total can be read against their cards', async ({
+  page,
+}) => {
+  await stub(page);
+  for (const [path, shown] of [
+    [BOOK, page.getByTestId('booking-total')],
+    [PAY, page.getByRole('timer')],
+  ] as const) {
+    await page.goto(path);
+    await expect(shown).toBeVisible();
+    // Text in exactly its card's colour is skipped by the accessibility scan, so it is checked here.
+    const [ink, card] = await shown.evaluate((element) => {
+      const solid = (from: Element | null): string => {
+        const colour = from ? getComputedStyle(from).backgroundColor : 'none';
+        return from && /, 0\)$|transparent/.test(colour) ? solid(from.parentElement) : colour;
+      };
+      return [getComputedStyle(element).color, solid(element)];
+    });
+    expect(ink, path).not.toBe(card);
+  }
+});
+
 test('US-BK-02-T21 a hold that ran out says so and cannot be paid', async ({ page }) => {
   await stub(page, { booking: booking('PENDING_PAYMENT', inMinutes(-1)) });
   await page.goto(PAY);

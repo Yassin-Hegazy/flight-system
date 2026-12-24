@@ -30,12 +30,21 @@ describe('NFR-PORT-01 the setup plan', () => {
 
   it('NFR-PORT-01-T08 starts the database, migrates, then seeds, in that order', () => {
     const labels = plan({ exists: everythingExists }).map((step) => step.label);
-    assert.deepEqual(labels, ['Start PostgreSQL', 'Apply migrations', 'Seed demo data']);
+    assert.deepEqual(labels, [
+      'Start PostgreSQL',
+      'Apply migrations',
+      'Seed demo data',
+      'Seed flights to the places of the walk',
+    ]);
   });
 
   it('NFR-PORT-01-T08 can skip Docker when PostgreSQL already runs elsewhere', () => {
     const labels = plan({ exists: everythingExists, skipDocker: true }).map((step) => step.label);
-    assert.deepEqual(labels, ['Apply migrations', 'Seed demo data']);
+    assert.deepEqual(labels, [
+      'Apply migrations',
+      'Seed demo data',
+      'Seed flights to the places of the walk',
+    ]);
   });
 });
 
@@ -58,7 +67,12 @@ describe('NFR-PORT-01 running the setup', () => {
   it('NFR-PORT-01-T09 runs every step and says how to start the app', () => {
     const { code, ran, output } = run([]);
     assert.equal(code, 0);
-    assert.deepEqual(ran, ['Start PostgreSQL', 'Apply migrations', 'Seed demo data']);
+    assert.deepEqual(ran, [
+      'Start PostgreSQL',
+      'Apply migrations',
+      'Seed demo data',
+      'Seed flights to the places of the walk',
+    ]);
     assert.match(output, /pnpm dev/);
   });
 

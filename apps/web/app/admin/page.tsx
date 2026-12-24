@@ -4,7 +4,7 @@ import { Dashboard } from './dashboard';
 export default function AdminDashboardPage() {
   return (
     <>
-      <PageHeading eyebrow="Administration · Operations" title="Today in the air." />
+      <PageHeading title="Today in the air" />
       <Dashboard />
     </>
   );

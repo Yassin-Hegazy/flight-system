@@ -22,8 +22,8 @@ import {
   ADMIN_CARD,
   CardHeading,
   DANGER_BUTTON,
-  NAVY_BUTTON,
-  PINK_BUTTON,
+  INK_BUTTON,
+  MAIN_BUTTON,
   QUIET_BUTTON,
 } from '../../admin-parts';
 
@@ -77,7 +77,7 @@ export function CabinForm({
 
   return (
     <section aria-label={`${label} cabin`} className={ADMIN_CARD}>
-      <CardHeading kicker="Seats and fare" title={`${label} cabin`} />
+      <CardHeading title={`${label} cabin`} />
       <form onSubmit={saveSeats} noValidate className="flex flex-wrap items-end gap-3">
         <Field
           id={`${id}-seats`}
@@ -97,7 +97,7 @@ export function CabinForm({
             />
           )}
         </Field>
-        <button type="submit" disabled={seats.isPending} className={NAVY_BUTTON}>
+        <button type="submit" disabled={seats.isPending} className={INK_BUTTON}>
           Save seats
         </button>
       </form>
@@ -124,13 +124,13 @@ export function CabinForm({
             />
           )}
         </Field>
-        <button type="submit" disabled={price.isPending} className={NAVY_BUTTON}>
+        <button type="submit" disabled={price.isPending} className={INK_BUTTON}>
           Save fare
         </button>
       </form>
       <FormAlert message={price.isError ? errorMessage(price.error) : null} />
       {price.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           Fare saved: {formatMoney({ amountMinor: price.variables, currency })}
         </p>
       )}
@@ -165,8 +165,8 @@ export function StatusForm({ flight }: { flight: Flight }) {
       aria-labelledby="status-title"
       className={ADMIN_CARD}
     >
-      <CardHeading kicker="Operations" title="Change the status" id="status-title" />
-      <p className="-mt-2 text-sm text-navy-soft">
+      <CardHeading title="Change the status" id="status-title" />
+      <p className="-mt-2 text-lg leading-snug text-ink-soft">
         Now {STATUS_LABEL[flight.status].toLowerCase()}. A delay tells every traveler on board.
       </p>
       <Field id="next-status" label="New status" error={errors.status}>
@@ -200,7 +200,7 @@ export function StatusForm({ flight }: { flight: Flight }) {
         }
       />
       <div>
-        <button type="submit" disabled={update.isPending} className={PINK_BUTTON}>
+        <button type="submit" disabled={update.isPending} className={MAIN_BUTTON}>
           Update status
         </button>
       </div>
@@ -230,10 +230,10 @@ export function CancelForm({ flight }: { flight: Flight }) {
       onSubmit={submit}
       noValidate
       aria-labelledby="cancel-title"
-      className="flex flex-col gap-5 rounded-card bg-blush p-5 sm:p-6"
+      className="wash-blush flex flex-col gap-5 p-6 sm:p-7"
     >
-      <CardHeading kicker="Cannot be undone" title="Cancel the flight" id="cancel-title" />
-      <p className="-mt-2 text-sm">
+      <CardHeading title="Cancel the flight" id="cancel-title" />
+      <p className="-mt-2 text-lg leading-snug">
         Every booking on it is cancelled and refunded, and travelers are told why.
       </p>
       <Field id="cancel-reason" label="Reason for cancelling" error={errors.reason}>
@@ -253,8 +253,8 @@ export function CancelForm({ flight }: { flight: Flight }) {
       </Field>
       <FormAlert message={cancel.isError && !errors.reason ? errorMessage(cancel.error) : null} />
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-bold">Cancel {flight.flightNumber} for every traveler?</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+          <p className="text-lg font-bold">Cancel {flight.flightNumber} for every traveler?</p>
           <button type="submit" disabled={cancel.isPending} className={DANGER_BUTTON}>
             Yes, cancel {flight.flightNumber}
           </button>

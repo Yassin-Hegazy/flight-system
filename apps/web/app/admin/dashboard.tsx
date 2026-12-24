@@ -4,23 +4,26 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
-import { StatusPill } from '@/components/page-parts';
+import { Stamp } from '@/components/page-parts';
 import {
   actionLabel,
   changeLines,
   type FlightFilter,
+  getHealth,
   listAudit,
   listFlights,
   utcDay,
 } from '@/lib/admin-api';
 import { errorMessage } from '@/lib/api';
+import { CARD_DARK, HEADING, TEXT_LINK } from '@/components/ui';
 import { STATUS_LABEL } from '@/lib/flights-api';
 import { dayOf, formatInstant, timeOf } from '@/lib/format';
 import {
   AdminTable,
   CardHeading,
-  NAVY_BUTTON,
-  PINK_BUTTON,
+  INK_BUTTON,
+  MAIN_BUTTON,
+  NOTE,
   QUIET_BUTTON,
   Stat,
 } from './admin-parts';
@@ -63,9 +66,11 @@ export function Dashboard() {
         <Stat label="Cancelled today" value={cancelled.data ?? '…'} testId="stat-cancelled" />
       </section>
 
-      <div className="flex flex-wrap gap-3">
-        <Link href="/admin/flights/new" className={PINK_BUTTON}>
-          Create a flight <span aria-hidden="true">↗</span>
+      <ServiceHealth />
+
+      <div className="flex flex-wrap gap-x-5 gap-y-4">
+        <Link href="/admin/flights/new" className={MAIN_BUTTON}>
+          Create a flight
         </Link>
         <Link href="/admin/airports" className={QUIET_BUTTON}>
           Add an airport
@@ -77,12 +82,10 @@ export function Dashboard() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-labelledby="next-title" className="flex min-w-0 flex-col gap-4">
-          <CardHeading kicker="From now" title="Next departures" id="next-title" />
+          <CardHeading title="Next departures" id="next-title" />
           {next.data &&
             (next.data.items.length === 0 ? (
-              <p className="rounded-card border border-line bg-white p-5 font-semibold">
-                Nothing scheduled ahead.
-              </p>
+              <p className={NOTE}>Nothing scheduled ahead.</p>
             ) : (
               <AdminTable
                 name="Next departures"
@@ -90,7 +93,7 @@ export function Dashboard() {
               >
                 {next.data.items.slice(0, UPCOMING).map((flight) => (
                   <tr key={flight.id}>
-                    <td className="font-extrabold">{flight.flightNumber}</td>
+                    <td className="text-base font-bold">{flight.flightNumber}</td>
                     <td className="font-bold">
                       {flight.origin.code} <span aria-hidden="true">→</span>
                       <span className="sr-only">to</span> {flight.destination.code}
@@ -100,13 +103,13 @@ export function Dashboard() {
                       {timeOf(flight.scheduledDepartureLocal)}
                     </td>
                     <td>
-                      <StatusPill label={STATUS_LABEL[flight.status]} />
+                      <Stamp label={STATUS_LABEL[flight.status]} />
                     </td>
                     <td className="text-right">
                       <Link
                         href={`/admin/flights/${flight.id}`}
                         aria-label={`Manage ${flight.flightNumber}`}
-                        className={NAVY_BUTTON}
+                        className={INK_BUTTON}
                       >
                         Manage
                       </Link>
@@ -115,42 +118,70 @@ export function Dashboard() {
                 ))}
               </AdminTable>
             ))}
-          <Link href="/admin/flights" className="self-start text-sm font-bold underline">
+          <Link href="/admin/flights" className={`${TEXT_LINK} self-start text-lg`}>
             All flights
           </Link>
         </section>
 
         <section
           aria-labelledby="recent-title"
-          className="flex flex-col gap-5 rounded-card bg-navy p-5 text-white sm:p-6"
+          className={`${CARD_DARK} flex flex-col gap-5 sm:p-6`}
         >
-          <div>
-            <p className="text-[11px] leading-none font-bold text-mist uppercase">Audit trail</p>
-            <h2 id="recent-title" className="mt-3 text-2xl font-extrabold">
-              Recent changes
-            </h2>
-          </div>
+          <h2 id="recent-title" className={HEADING}>
+            Recent changes
+          </h2>
           {recent.data &&
             (recent.data.length === 0 ? (
-              <p className="text-sm text-mist">No changes yet.</p>
+              <p className="text-lg text-haze">No changes yet.</p>
             ) : (
               <ul aria-label="Recent changes" className="flex flex-col gap-4">
                 {recent.data.slice(0, RECENT).map((entry) => (
-                  <li key={entry.id} className="border-t border-navy-soft pt-3">
-                    <p className="text-sm font-bold">{actionLabel(entry.action)}</p>
-                    <p className="font-mono text-xs break-all text-teal">
+                  <li key={entry.id} className="line-top pt-4">
+                    <p className="text-lg leading-tight font-bold">{actionLabel(entry.action)}</p>
+                    <p className="mt-1 text-base break-all">
                       {changeLines(entry)[0] ?? entry.target}
                     </p>
-                    <p className="text-xs text-mist">{formatInstant(entry.createdAt)}</p>
+                    <p className="mt-1 text-[15px] text-haze">{formatInstant(entry.createdAt)}</p>
                   </li>
                 ))}
               </ul>
             ))}
-          <Link href="/admin/audit" className="self-start text-sm font-bold text-teal underline">
+          <Link
+            href="/admin/audit"
+            className={`${TEXT_LINK} self-start text-lg hover:text-white focus-visible:outline-white`}
+          >
             The whole audit trail
           </Link>
         </section>
       </div>
     </>
+  );
+}
+
+const HEALTH = {
+  connected: 'The service and its database are answering.',
+  disconnected: 'The service is up, but its database is not answering.',
+};
+
+/** One line on whether the API and its database answer (GET /health), asked again every minute. */
+function ServiceHealth() {
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: getHealth,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  if (health.isPending) return null;
+  const well = health.data?.database === 'connected';
+  return (
+    <p className="flex items-center gap-3 text-lg">
+      <span
+        aria-hidden="true"
+        className={`size-3 shrink-0 rounded-full ${well ? 'bg-[#3f7d4a]' : 'bg-danger'}`}
+      />
+      <span data-testid="service-health">
+        {health.data ? HEALTH[health.data.database] : 'The service is not answering.'}
+      </span>
+    </p>
   );
 }

@@ -4,9 +4,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { type FormEvent, useState } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
-import { type AirportRecord, deleteAirport, listAirports } from '@/lib/admin-api';
+import { type AirportRecord, deleteAirport, getAirport, listAirports } from '@/lib/admin-api';
 import { errorMessage, formText } from '@/lib/api';
-import { AdminTable, DANGER_BUTTON, NAVY_BUTTON, QUIET_BUTTON } from '../admin-parts';
+import { AdminTable, DANGER_BUTTON, INK_BUTTON, QUIET_BUTTON } from '../admin-parts';
 import { AirportForm } from './airport-form';
 
 /** Every airport by code, searchable, with one form to add or edit (US-AD-06). */
@@ -14,12 +14,19 @@ export function AirportsView() {
   const client = useQueryClient();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<AirportRecord | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const airports = useQuery({
     queryKey: ['admin-airports', q, page],
     queryFn: () => listAirports(q, page),
     placeholderData: keepPreviousData,
+  });
+  // Read again when it is opened: the list on screen may be older than what is saved.
+  const opened = useQuery({
+    queryKey: ['admin-airport', editing],
+    queryFn: () => getAirport(editing!),
+    enabled: editing !== null,
+    gcTime: 0,
   });
   const refresh = () => client.invalidateQueries({ queryKey: ['admin-airports'] });
   const remove = useMutation({
@@ -33,7 +40,7 @@ export function AirportsView() {
     setQ(formText(new FormData(event.currentTarget), 'q').trim());
     setPage(1);
   };
-  const failure = remove.error ?? airports.error;
+  const failure = remove.error ?? opened.error ?? airports.error;
   const data = airports.data;
 
   return (
@@ -51,14 +58,14 @@ export function AirportsView() {
               />
             )}
           </Field>
-          <button type="submit" className={NAVY_BUTTON}>
+          <button type="submit" className={INK_BUTTON}>
             Search
           </button>
         </form>
         <FormAlert message={failure ? errorMessage(failure) : null} />
         {data && (
           <>
-            <p className="text-sm font-bold">
+            <p className="text-lg font-bold">
               {data.total} {data.total === 1 ? 'airport' : 'airports'}
               {q && ` matching “${q}”`}
             </p>
@@ -69,7 +76,7 @@ export function AirportsView() {
                     key={airport.code}
                     airport={airport}
                     confirming={deleting === airport.code}
-                    onEdit={() => setEditing(airport)}
+                    onEdit={() => setEditing(airport.code)}
                     onDelete={() => {
                       remove.reset();
                       setDeleting(airport.code);
@@ -88,7 +95,11 @@ export function AirportsView() {
           </>
         )}
       </section>
-      <AirportForm editing={editing} onDone={() => setEditing(null)} onSaved={refresh} />
+      <AirportForm
+        editing={(editing && opened.data) || null}
+        onDone={() => setEditing(null)}
+        onSaved={refresh}
+      />
     </div>
   );
 }
@@ -105,15 +116,15 @@ interface RowProps {
 function AirportRow({ airport, confirming, onEdit, onDelete, onConfirm, onKeep }: RowProps) {
   return (
     <tr>
-      <td className="text-lg font-extrabold">{airport.code}</td>
+      <td className="font-pen text-xl font-bold">{airport.code}</td>
       <td>
         <p className="font-bold">{airport.name}</p>
-        <p className="text-xs text-navy-soft">{airport.city}</p>
+        <p className="text-xs text-ink-soft">{airport.city}</p>
       </td>
       <td>{airport.country}</td>
       <td className="whitespace-nowrap">{airport.timezone}</td>
       <td>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-4">
           {confirming ? (
             <>
               <button type="button" onClick={onConfirm} className={DANGER_BUTTON}>
@@ -129,7 +140,7 @@ function AirportRow({ airport, confirming, onEdit, onDelete, onConfirm, onKeep }
                 type="button"
                 aria-label={`Edit ${airport.code}`}
                 onClick={onEdit}
-                className={NAVY_BUTTON}
+                className={INK_BUTTON}
               >
                 Edit
               </button>
@@ -160,7 +171,7 @@ function ListPager({
 }) {
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center gap-3">
+    <nav aria-label="Pages" className="flex flex-wrap items-center gap-x-5 gap-y-4">
       <button
         type="button"
         disabled={page <= 1}
@@ -169,14 +180,14 @@ function ListPager({
       >
         Previous page
       </button>
-      <span className="text-sm font-medium text-navy-soft">
+      <span className="text-base text-ink-soft">
         Page {page} of {pages}
       </span>
       <button
         type="button"
         disabled={page >= pages}
         onClick={() => onPage(page + 1)}
-        className={NAVY_BUTTON}
+        className={INK_BUTTON}
       >
         Next page
       </button>

@@ -8,12 +8,21 @@ import {
   type SearchResult,
   SORT_OPTIONS,
 } from '@/lib/search-api';
+import { BlankPage, Route } from '@/components/page-parts';
+import {
+  BUTTON_PRIMARY,
+  BUTTON_QUIET,
+  BUTTON_SECONDARY,
+  CARD,
+  FIGURE,
+  HEADING,
+  LABEL,
+  SIZE_MD,
+} from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { INPUT_CLASS } from './field';
 
-const BUTTON_CLASS =
-  'h-11 cursor-pointer rounded-full border border-navy/25 px-5 text-sm font-bold hover:border-navy ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ' +
-  'disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_CLASS = `${BUTTON_QUIET} ${SIZE_MD}`;
 
 interface ResultsSectionProps {
   /** "outbound", "inbound" or "flights": used for headings and element IDs. */
@@ -28,6 +37,8 @@ interface ResultsSectionProps {
   party: string;
   /** Round trip only: this list's chosen flight, and how to choose one. One-way lists book directly. */
   selection?: { selectedId: string | null; onSelect: (flightId: string) => void };
+  /** One way only: asks for the same route on the days around it. */
+  onFlexible?: () => void;
 }
 
 /**
@@ -45,15 +56,15 @@ export function ResultsSection(props: ResultsSectionProps) {
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id={headingId} className="text-2xl font-extrabold">
+          <h2 id={headingId} className={HEADING}>
             {title}
           </h2>
-          <p role="status" className="text-[13px] font-semibold text-navy-soft">
+          <p role="status" className="mt-1 text-lg text-ink-soft">
             {page.total === 1 ? '1 flight' : `${page.total} flights`}
           </p>
         </div>
         <div className="flex flex-col gap-1 sm:w-56">
-          <label htmlFor={`${id}-sort`} className="text-sm font-medium">
+          <label htmlFor={`${id}-sort`} className={LABEL}>
             Sort by
           </label>
           <select
@@ -72,9 +83,13 @@ export function ResultsSection(props: ResultsSectionProps) {
       </div>
 
       {page.total === 0 ? (
-        <EmptyState filtered={filtered} onClearFilters={onClearFilters} />
+        <EmptyState
+          filtered={filtered}
+          onClearFilters={onClearFilters}
+          onFlexible={props.onFlexible}
+        />
       ) : (
-        <ol className="flex flex-col gap-3" aria-label={`${title} results`}>
+        <ol className="flex flex-col gap-6" aria-label={`${title} results`}>
           {page.items.map((result) => (
             <li key={result.flightId}>
               <ResultCard result={result} party={party} selection={selection} />
@@ -93,7 +108,7 @@ export function ResultsSection(props: ResultsSectionProps) {
           >
             Previous
           </button>
-          <span className="text-sm text-muted-foreground">Page {page.page}</span>
+          <span className="text-base text-ink-soft">Page {page.page}</span>
           <button
             type="button"
             className={BUTTON_CLASS}
@@ -111,33 +126,34 @@ export function ResultsSection(props: ResultsSectionProps) {
 function EmptyState({
   filtered,
   onClearFilters,
+  onFlexible,
 }: {
   filtered: boolean;
   onClearFilters: () => void;
+  onFlexible?: () => void;
 }) {
   if (!filtered) {
     return (
-      <div className="rounded-card border border-dashed border-line bg-white p-6 text-center">
-        <p className="font-medium">No flights on this day</p>
-        <p className="text-sm text-muted-foreground">Try another date or route.</p>
-      </div>
+      <BlankPage title="No flights on this day">
+        <p className="text-lg text-ink-soft">Try another date or route.</p>
+        {onFlexible && (
+          <button type="button" className={`${BUTTON_CLASS} mt-2`} onClick={onFlexible}>
+            Look at the days around it
+          </button>
+        )}
+      </BlankPage>
     );
   }
   return (
-    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line bg-white p-6 text-center">
-      <p className="font-medium">No flights match these filters</p>
-      <button type="button" className={BUTTON_CLASS} onClick={onClearFilters}>
+    <BlankPage title="No flights match these filters">
+      <button type="button" className={`${BUTTON_CLASS} mt-2`} onClick={onClearFilters}>
         Clear filters
       </button>
-    </div>
+    </BlankPage>
   );
 }
 
 const CABIN_LABEL = { ECONOMY: 'Economy', BUSINESS: 'Business' } as const;
-
-const ACTION =
-  'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[13px] font-bold ' +
-  'focus-visible:outline-navy';
 
 interface ResultCardProps {
   result: SearchResult;
@@ -168,7 +184,7 @@ function bookingHrefOf(result: SearchResult, party: string): string {
 function DelayNote({ estimated, scheduled }: { estimated?: string; scheduled: string }) {
   if (!estimated) return null;
   return (
-    <span className="font-bold text-navy">
+    <span className="font-bold text-danger">
       {' '}
       · Delayed: now departs <time dateTime={estimated}>{timeOf(estimated)}</time> (scheduled{' '}
       {timeOf(scheduled)})
@@ -179,23 +195,20 @@ function DelayNote({ estimated, scheduled }: { estimated?: string; scheduled: st
 /** US-FS-08: each leg, with the layover before it. */
 function ConnectionLegs({ legs }: { legs: SearchResult['legs'] }) {
   return (
-    <ol
-      className="col-span-3 flex flex-col gap-1 border-t border-line pt-2"
-      aria-label="Connection"
-    >
+    <ol className="line-top col-span-3 flex flex-col gap-1 pt-3" aria-label="Connection">
       {legs.map((leg, index) => (
         <li
           key={leg.flightId}
-          className="flex flex-wrap items-center gap-x-2 text-xs text-navy-soft"
+          className="flex flex-wrap items-center gap-x-2 text-base text-ink-soft"
         >
           {index > 0 && (
-            <span className="font-bold text-navy">
+            <span className="font-bold text-ink">
               Layover in {leg.origin.code} for{' '}
               {formatDuration(layoverMinutes(legs[index - 1].arrivalUtc, leg.departureUtc))}
               {' · '}
             </span>
           )}
-          <span className="font-bold text-navy">{leg.flightNumber}</span>
+          <span className="font-bold text-ink">{leg.flightNumber}</span>
           <span>
             {leg.origin.code} {timeOf(leg.departureLocal)} → {leg.destination.code}{' '}
             {timeOf(leg.arrivalLocal)}
@@ -216,66 +229,65 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
   return (
     <article
       aria-label={`${result.flightNumber}, ${result.airline.name}`}
-      className={`grid gap-5 rounded-card border bg-white p-5 sm:grid-cols-[160px_minmax(0,1fr)] xl:grid-cols-[160px_minmax(0,1fr)_auto] xl:items-center ${chosen ? 'border-navy shadow-[inset_0_0_0_2px_var(--color-navy)]' : 'border-line'}`}
+      className={cn(
+        CARD,
+        'grid gap-6 sm:p-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-10',
+        chosen && 'outline-3 outline-offset-8 outline-scarf outline-dashed',
+      )}
       data-testid="search-result"
     >
-      <div className="flex flex-col justify-center gap-1 rounded-inset bg-navy px-[19px] py-3 text-white sm:min-h-[86px]">
-        <p className="text-lg leading-tight font-extrabold">{result.airline.name}</p>
-        <p className="text-[11px] font-bold text-teal uppercase">
-          {result.flightNumber} · {CABIN_LABEL[result.cabin]}
+      <div className="flex min-w-0 flex-col gap-5">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <span className={`${FIGURE} text-[28px]`}>{result.airline.name}</span>
+          <span className={LABEL}>
+            {result.flightNumber} · {CABIN_LABEL[result.cabin]}
+          </span>
         </p>
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+          <p className="flex flex-col">
+            <time dateTime={result.departureLocal} className={`${FIGURE} text-[46px]`}>
+              {timeOf(result.departureLocal)}
+            </time>
+            <span className="mt-1 text-lg font-bold text-ink-soft">{result.origin.code}</span>
+          </p>
+          <p className="flex flex-col items-center text-center">
+            <Route />
+            <span className="sr-only">to</span>
+            <span className="text-base text-ink-soft">
+              {stops} · {formatDuration(result.durationMinutes)}
+            </span>
+          </p>
+          <p className="flex flex-col items-end sm:items-start">
+            <time dateTime={result.arrivalLocal} className={`${FIGURE} text-[46px]`}>
+              {timeOf(result.arrivalLocal)}
+            </time>
+            <span className="mt-1 text-lg font-bold text-ink-soft">{result.destination.code}</span>
+          </p>
+          <p className="col-span-3 text-base text-ink-soft">
+            {dayOf(result.departureLocal)}
+            <DelayNote
+              estimated={result.estimatedDepartureLocal}
+              scheduled={result.departureLocal}
+            />
+            {' · '}
+            {/* FR 2: the seats left for the party, so a flight that cannot take everyone is obvious. */}
+            <span className="font-bold text-ink" data-testid="result-seats">
+              {seatsLabel(result.availableSeats)}
+            </span>
+          </p>
+          {result.stops > 0 && <ConnectionLegs legs={result.legs} />}
+        </div>
       </div>
 
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
-        <p className="flex flex-col">
-          <time
-            dateTime={result.departureLocal}
-            className="text-[28px] leading-none font-extrabold"
-          >
-            {timeOf(result.departureLocal)}
-          </time>
-          <span className="mt-2 pl-1 text-[13px] font-bold text-navy-soft">
-            {result.origin.code}
-          </span>
-        </p>
-        <p className="flex flex-col items-center text-center">
-          <span aria-hidden="true" className="text-[30px] leading-none font-bold text-navy-soft">
-            →
-          </span>
-          <span className="sr-only">to</span>
-          <span className="mt-1 text-xs font-medium text-navy-soft">
-            {stops} · {formatDuration(result.durationMinutes)}
-          </span>
-        </p>
-        <p className="flex flex-col items-end sm:items-start">
-          <time dateTime={result.arrivalLocal} className="text-[28px] leading-none font-extrabold">
-            {timeOf(result.arrivalLocal)}
-          </time>
-          <span className="mt-2 pl-1 text-[13px] font-bold text-navy-soft">
-            {result.destination.code}
-          </span>
-        </p>
-        <p className="col-span-3 text-xs font-medium text-navy-soft">
-          {dayOf(result.departureLocal)}
-          <DelayNote estimated={result.estimatedDepartureLocal} scheduled={result.departureLocal} />
-          {' · '}
-          {/* FR 2: the seats left for the party, so a flight that cannot take everyone is obvious. */}
-          <span className="font-bold text-navy" data-testid="result-seats">
-            {seatsLabel(result.availableSeats)}
-          </span>
-        </p>
-        {result.stops > 0 && <ConnectionLegs legs={result.legs} />}
-      </div>
-
-      <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between xl:col-span-1 xl:flex-col xl:items-end">
+      <div className="line-top flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-end xl:pt-0 xl:before:hidden">
         <div className="xl:text-right">
-          <p className="text-[28px] leading-none font-extrabold" data-testid="result-total">
+          <p className={`${FIGURE} text-[46px]`} data-testid="result-total">
             {formatMoney(result.total)}
           </p>
-          <p className="mt-1 text-xs text-navy-soft">
+          <p className="text-base text-ink-soft">
             Total · {formatMoney(result.adultFare)} per adult
           </p>
-          <ul className="text-xs text-navy-soft" aria-label="Price breakdown">
+          <ul className="font-sans text-[13px] text-ink-soft" aria-label="Price breakdown">
             {result.breakdown.map((line) => (
               <li key={line.passengerType}>
                 {describeLine(line)} = {formatMoney(line.amount)}
@@ -283,11 +295,11 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
             ))}
           </ul>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-5 gap-y-4">
           <Link
             href={detailsHref}
             aria-label={`View flight ${result.flightNumber}`}
-            className={`${ACTION} border border-line bg-white hover:border-navy`}
+            className={`${BUTTON_QUIET} ${SIZE_MD}`}
           >
             Details
           </Link>
@@ -297,7 +309,7 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
               aria-pressed={chosen}
               aria-label={`Select ${result.flightNumber}`}
               onClick={() => selection.onSelect(result.flightId)}
-              className={`${ACTION} ${chosen ? 'bg-teal text-navy shadow-[inset_0_0_0_2px_var(--color-navy)]' : 'bg-navy text-white hover:bg-navy-soft'}`}
+              className={`${chosen ? BUTTON_PRIMARY : BUTTON_SECONDARY} ${SIZE_MD}`}
             >
               {chosen ? 'Selected ✓' : 'Select flight'}
             </button>
@@ -305,9 +317,9 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
             <Link
               href={bookingHref}
               aria-label={`Book ${result.flightNumber}`}
-              className={`${ACTION} bg-navy text-white hover:bg-navy-soft`}
+              className={`${BUTTON_SECONDARY} ${SIZE_MD}`}
             >
-              Select flight <span aria-hidden="true">↗</span>
+              Select flight
             </Link>
           )}
         </div>
@@ -342,17 +354,17 @@ export function FlexibleResultsSection(props: FlexibleResultsProps) {
     <section aria-labelledby="flexible-heading" className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="flexible-heading" className="text-2xl font-extrabold">
+          <h2 id="flexible-heading" className={HEADING}>
             Best fares by date
           </h2>
-          <p role="status" className="text-[13px] font-semibold text-navy-soft">
+          <p role="status" className="mt-1 text-lg text-ink-soft">
             {withFlights === page.days.length
               ? `${withFlights} ${withFlights === 1 ? 'day' : 'days'} with flights`
               : `${withFlights} of ${page.days.length} days with flights`}
           </p>
         </div>
         <div className="flex flex-col gap-1 sm:w-56">
-          <label htmlFor="flexible-sort" className="text-sm font-medium">
+          <label htmlFor="flexible-sort" className={LABEL}>
             Sort by
           </label>
           <select
@@ -372,21 +384,19 @@ export function FlexibleResultsSection(props: FlexibleResultsProps) {
 
       {withFlights === 0 && <EmptyState filtered={filtered} onClearFilters={onClearFilters} />}
 
-      <ol className="flex flex-col gap-5" aria-label="Best flights by date">
+      <ol className="flex flex-col gap-8" aria-label="Best flights by date">
         {page.days.map((day) => (
           <li key={day.date} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-lg font-extrabold">{dayOf(day.date)}</h3>
-              <p className="text-xs font-semibold text-navy-soft">
+              <h3 className={`${FIGURE} text-[28px]`}>{dayOf(day.date)}</h3>
+              <p className="text-base text-ink-soft">
                 {day.total === 1 ? '1 flight' : `${day.total} flights`}
               </p>
             </div>
             {day.best ? (
               <ResultCard result={day.best} party={party} />
             ) : (
-              <p className="rounded-[18px] border border-dashed border-line bg-ice p-4 text-sm text-navy-soft">
-                No flights on this day.
-              </p>
+              <p className="wash-cream p-5 text-lg text-ink-soft">No flights on this day.</p>
             )}
           </li>
         ))}

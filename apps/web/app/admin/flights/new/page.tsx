@@ -4,7 +4,7 @@ import { CreateFlightForm } from './create-flight-form';
 export default function NewFlightPage() {
   return (
     <>
-      <PageHeading eyebrow="Administration · Flights" title="Create flight" />
+      <PageHeading title="Create flight" />
       <CreateFlightForm />
     </>
   );

@@ -19,7 +19,7 @@ test('a database on this machine is left without TLS', () => {
   assert.equal(withTls(url), url);
 });
 
-test('the seed runs in production with the chosen accounts and demo accounts on', () => {
+test('the seed runs in production with the chosen accounts and the public demo accounts off', () => {
   const env = seedEnvironment({
     databaseUrl: 'postgresql://u:p@host.example/db',
     adminEmail: 'admin@aeron.dev',
@@ -29,7 +29,7 @@ test('the seed runs in production with the chosen accounts and demo accounts on'
     world: false,
   });
   assert.equal(env.NODE_ENV, 'production');
-  assert.equal(env.SEED_DEMO_ACCOUNTS, 'true');
+  assert.equal(env.SEED_DEMO_ACCOUNTS, 'false');
   assert.equal(env.ADMIN_PASSWORD, 'Admin-Chosen-2026!');
   assert.equal(env.DEMO_TRAVELER_EMAIL, 'traveler@aeron.dev');
   assert.equal(env.SEED_WORLD, 'false');
