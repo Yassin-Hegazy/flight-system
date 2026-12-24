@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
+import { TEXT_LINK } from '@/components/ui';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
 import { useSignIn } from '@/lib/auth';
 
@@ -57,11 +58,11 @@ export function SignInForm() {
       <button type="submit" disabled={signIn.isPending} className={SUBMIT_CLASS}>
         {signIn.isPending ? 'Signing in…' : 'Sign in'}
       </button>
-      <p className="text-sm font-medium">
+      <p className="text-lg">
         New to Aeron?{' '}
         <Link
           href={next === '/' ? '/register' : `/register?next=${encodeURIComponent(next)}`}
-          className="font-bold underline underline-offset-4"
+          className={TEXT_LINK}
         >
           Create an account
         </Link>

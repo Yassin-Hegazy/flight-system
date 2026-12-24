@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BUTTON_BRUSHED } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { canDraw } from './can-draw';
 import { captionAt, ENDING } from './climb';
@@ -19,8 +20,7 @@ const TITLE =
   'font-story text-[clamp(2.5rem,5vw,78px)] leading-[1.02] font-semibold tracking-[-0.02em] text-balance text-white [text-shadow:0_2px_28px_rgb(8_10_44/0.6)]';
 const TEXT =
   'mt-4 max-w-[440px] text-lg leading-[1.45] font-medium text-white md:text-xl [text-shadow:0_1px_14px_rgb(8_10_44/0.8)]';
-const BUTTON =
-  'pointer-events-auto inline-flex h-14 items-center rounded-full bg-[#d8281f] px-8 text-base font-bold text-white transition-colors hover:bg-[#b51d15] focus-visible:outline-white';
+const BUTTON = `${BUTTON_BRUSHED} pointer-events-auto text-[clamp(35px,2.3vw,58px)]`;
 
 /** The plain pictures for browsers that cannot draw the walk. */
 const POSTERS = ['clouds', 'boy', 'man', 'old', 'motto'];

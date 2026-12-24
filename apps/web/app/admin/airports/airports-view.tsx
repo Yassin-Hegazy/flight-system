@@ -65,7 +65,7 @@ export function AirportsView() {
         <FormAlert message={failure ? errorMessage(failure) : null} />
         {data && (
           <>
-            <p className="text-sm font-bold">
+            <p className="text-lg font-bold">
               {data.total} {data.total === 1 ? 'airport' : 'airports'}
               {q && ` matching “${q}”`}
             </p>
@@ -116,7 +116,7 @@ interface RowProps {
 function AirportRow({ airport, confirming, onEdit, onDelete, onConfirm, onKeep }: RowProps) {
   return (
     <tr>
-      <td className="text-lg font-extrabold">{airport.code}</td>
+      <td className="font-pen text-xl font-bold">{airport.code}</td>
       <td>
         <p className="font-bold">{airport.name}</p>
         <p className="text-xs text-ink-soft">{airport.city}</p>
@@ -124,7 +124,7 @@ function AirportRow({ airport, confirming, onEdit, onDelete, onConfirm, onKeep }
       <td>{airport.country}</td>
       <td className="whitespace-nowrap">{airport.timezone}</td>
       <td>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-4">
           {confirming ? (
             <>
               <button type="button" onClick={onConfirm} className={DANGER_BUTTON}>
@@ -171,7 +171,7 @@ function ListPager({
 }) {
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center gap-3">
+    <nav aria-label="Pages" className="flex flex-wrap items-center gap-x-5 gap-y-4">
       <button
         type="button"
         disabled={page <= 1}
@@ -180,7 +180,7 @@ function ListPager({
       >
         Previous page
       </button>
-      <span className="text-sm font-medium text-ink-soft">
+      <span className="text-base text-ink-soft">
         Page {page} of {pages}
       </span>
       <button

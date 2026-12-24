@@ -4,8 +4,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type MouseEvent as ClickEvent, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { POPOVER, TEXT_LINK } from '@/components/ui';
 import { AirportInput } from './search/airport-input';
-import { RAIL, RAIL_BUTTON, RAIL_CELL, RAIL_CONTROL, RAIL_LABEL, RailCell } from './search/field';
+import {
+  INPUT_CLASS,
+  RAIL,
+  RAIL_BUTTON,
+  RAIL_CELL,
+  RAIL_CONTROL,
+  RAIL_LABEL,
+  RailCell,
+} from './search/field';
 
 type Trip = 'round' | 'oneway';
 type Party = { adults: number; children: number; infants: number };
@@ -89,7 +98,7 @@ export function TripSearch() {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <h2
           id="search-title"
-          className="font-story text-[clamp(2.5rem,5vw,72px)] leading-none font-semibold tracking-[-0.02em]"
+          className="font-title text-[clamp(3.25rem,6vw,92px)] leading-[0.92] font-bold"
         >
           Where to next?
         </h2>
@@ -104,7 +113,7 @@ export function TripSearch() {
         className={cn(RAIL, 'mt-8')}
       >
         <div className="flex flex-col lg:flex-1 lg:flex-row">
-          <RailCell id="rail-origin" label="From" error={errors.origin}>
+          <RailCell id="rail-origin" label="From" error={errors.origin} className="lg:pr-9">
             {(control) => (
               <>
                 <AirportInput
@@ -118,12 +127,8 @@ export function TripSearch() {
                   type="button"
                   onClick={swap}
                   aria-label="Swap origin and destination"
-                  className="absolute right-4 bottom-[-18px] z-30 grid size-9 cursor-pointer place-items-center rounded-full border border-input bg-sheet text-[17px] leading-none font-bold transition-colors hover:border-ink lg:top-1/2 lg:right-[-18px] lg:bottom-auto lg:-translate-y-1/2"
-                >
-                  <span aria-hidden="true" className="rotate-90 lg:rotate-0">
-                    ↔
-                  </span>
-                </button>
+                  className="absolute right-2 bottom-[-30px] z-30 size-12 cursor-pointer rounded-full bg-sheet bg-[url(/sketch/swap.webp)] bg-contain bg-center transition-transform hover:rotate-6 max-lg:rotate-90 lg:top-1/2 lg:right-[-24px] lg:bottom-auto lg:-translate-y-1/2"
+                />
               </>
             )}
           </RailCell>
@@ -132,7 +137,7 @@ export function TripSearch() {
             label="To"
             error={errors.destination}
             // Clear of the swap button.
-            className="lg:pl-7"
+            className="lg:pl-9"
           >
             {(control) => (
               <AirportInput
@@ -159,7 +164,7 @@ export function TripSearch() {
               <button
                 type="button"
                 onClick={() => setTrip('round')}
-                className={`${RAIL_CONTROL} cursor-pointer text-left underline-offset-4 hover:underline`}
+                className={`${RAIL_CONTROL} cursor-pointer text-left`}
               >
                 Add a return
               </button>
@@ -172,13 +177,9 @@ export function TripSearch() {
           Search flights
         </button>
       </form>
-      <p className="mt-6 text-base font-medium text-ink-soft">
+      <p className="mt-7 text-lg text-ink-soft">
         Not sure of the day?{' '}
-        <Link
-          href="/search?dates=flexible"
-          onClick={flexible}
-          className="font-bold text-ink underline decoration-scarf decoration-2 underline-offset-4 hover:text-scarf-deep"
-        >
+        <Link href="/search?dates=flexible" onClick={flexible} className={`${TEXT_LINK} text-ink`}>
           Search flights with flexible dates
         </Link>
       </p>
@@ -195,7 +196,7 @@ function TripToggle({ value, onChange }: { value: Trip; onChange: (trip: Trip) =
     <div
       role="radiogroup"
       aria-label="Trip type"
-      className="flex items-center gap-1 self-start rounded-full border border-line bg-sheet p-1 lg:self-auto"
+      className="flex items-center gap-6 self-start pl-2 lg:self-auto lg:pr-3"
     >
       {options.map((option) => {
         const selected = value === option.value;
@@ -216,8 +217,9 @@ function TripToggle({ value, onChange }: { value: Trip; onChange: (trip: Trip) =
                 ?.focus();
             }}
             className={cn(
-              'h-10 cursor-pointer rounded-full px-5 text-[15px] leading-none font-semibold transition-colors',
-              selected ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink',
+              'h-11 cursor-pointer rounded-field px-4 text-xl leading-none font-bold',
+              // His choice is the one he circled.
+              selected ? 'ringed text-ink' : 'text-ink-soft hover:text-ink',
             )}
           >
             {option.label}
@@ -271,7 +273,7 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
   }, [open]);
 
   const stepper =
-    'grid size-10 cursor-pointer place-items-center rounded-full border border-input text-xl leading-none font-bold hover:border-ink disabled:cursor-not-allowed disabled:opacity-30';
+    'size-11 cursor-pointer rounded-full bg-contain bg-center transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35';
 
   return (
     <div ref={cell} className={RAIL_CELL}>
@@ -296,25 +298,23 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
           id="rail-travelers-panel"
           role="group"
           aria-label="Travelers and cabin"
-          className="absolute top-full right-0 left-0 z-40 mt-2 flex flex-col gap-4 rounded-card border border-line bg-sheet p-5 shadow-float lg:left-auto lg:w-[300px]"
+          className={`${POPOVER} absolute top-full right-0 left-0 z-40 mt-4 flex flex-col gap-4 lg:left-auto lg:w-[330px]`}
         >
           {PARTY_ROWS.map(({ key, label, plural, hint, min }) => (
             <div key={key} className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-ink">{label}</p>
-                <p className="text-xs font-medium text-ink-soft">{hint}</p>
+                <p className="text-lg leading-tight font-bold">{label}</p>
+                <p className="text-[15px] text-ink-soft">{hint}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   aria-label={`Fewer ${plural}`}
                   disabled={party[key] <= min}
                   onClick={() => onParty({ ...party, [key]: party[key] - 1 })}
-                  className={stepper}
-                >
-                  −
-                </button>
-                <span aria-live="polite" className="w-4 text-center text-base font-bold text-ink">
+                  className={`${stepper} bg-[url(/sketch/less.webp)]`}
+                />
+                <span aria-live="polite" className="w-4 text-center text-xl font-bold">
                   {party[key]}
                 </span>
                 <button
@@ -322,22 +322,20 @@ function Travelers({ party, cabin, onParty, onCabin }: TravelersProps) {
                   aria-label={`More ${plural}`}
                   disabled={total >= MAX_PARTY}
                   onClick={() => onParty({ ...party, [key]: party[key] + 1 })}
-                  className={stepper}
-                >
-                  +
-                </button>
+                  className={`${stepper} bg-[url(/sketch/more.webp)]`}
+                />
               </div>
             </div>
           ))}
           <div className="flex flex-col gap-2">
-            <label htmlFor="rail-cabin" className="text-sm font-bold text-ink">
+            <label htmlFor="rail-cabin" className="text-lg leading-tight font-bold">
               Cabin
             </label>
             <select
               id="rail-cabin"
               value={cabin}
               onChange={(event) => onCabin(event.target.value as Cabin)}
-              className="h-11 rounded-field border border-input bg-sheet px-3 text-sm font-semibold text-ink"
+              className={INPUT_CLASS}
             >
               <option value="ECONOMY">Economy</option>
               <option value="BUSINESS">Business</option>

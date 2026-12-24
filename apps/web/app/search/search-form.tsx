@@ -1,8 +1,17 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { POPOVER, TEXT_LINK } from '@/components/ui';
 import { AirportInput } from './airport-input';
-import { RAIL, RAIL_BUTTON, RAIL_CELL, RAIL_CONTROL, RAIL_LABEL, RailCell } from './field';
+import {
+  INPUT_CLASS,
+  RAIL,
+  RAIL_BUTTON,
+  RAIL_CELL,
+  RAIL_CONTROL,
+  RAIL_LABEL,
+  RailCell,
+} from './field';
 
 /** The query parameters the form owns. Filters, sort and pages belong to the results. */
 const FORM_PARAMS = [
@@ -152,7 +161,7 @@ export function SearchForm({ params, errors, pending, onSearch }: SearchFormProp
         type="button"
         aria-pressed={flexible}
         onClick={() => setFlexible((value) => !value)}
-        className="cursor-pointer self-start rounded-full px-2 py-1 text-[15px] font-semibold text-white underline decoration-white/60 decoration-2 underline-offset-4 [text-shadow:0_1px_12px_rgb(8_10_44/0.9)] hover:decoration-white focus-visible:outline-white"
+        className={`${TEXT_LINK} ml-3 cursor-pointer self-start text-lg`}
       >
         {flexible ? 'Use exact dates' : 'Flexible dates ±'}
       </button>
@@ -166,9 +175,8 @@ const PARTY = [
   { name: 'infants', label: 'Infants', hint: 'Under 2, on a lap', fallback: '0' },
 ];
 const PANEL_INPUT =
-  'h-10 w-16 rounded-field border border-input bg-sheet px-2 text-center text-sm font-bold ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ' +
-  'aria-invalid:border-destructive';
+  'drawn-field short-field h-11 w-20 px-3 text-center text-lg font-bold ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring';
 
 /**
  * The travelers cell: a button opening a small panel with the party and the cabin. The panel is
@@ -229,20 +237,20 @@ function Travelers({
           {total} · {cabin}
         </span>
       </button>
-      {failed && <p className="text-[13px] font-semibold text-danger">Check the travelers.</p>}
+      {failed && <p className="text-[15px] font-bold text-danger">Check the travelers.</p>}
       <div
         id="travelers-panel"
         role="group"
         aria-label="Travelers and cabin"
         hidden={!open}
-        className="mt-2 flex-col gap-4 rounded-card border border-line bg-sheet p-5 shadow-float [&:not([hidden])]:flex lg:absolute lg:top-full lg:right-0 lg:z-40 lg:w-[320px]"
+        className={`${POPOVER} mt-4 flex-col gap-4 [&:not([hidden])]:flex lg:absolute lg:top-full lg:right-0 lg:z-40 lg:w-[340px]`}
       >
         {PARTY.map(({ name, label, hint, fallback }) => (
           <div key={name} className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor={name}>
-                <span className="block text-sm font-bold text-ink">{label}</span>
-                <span className="block text-xs font-medium text-ink-soft">{hint}</span>
+                <span className="block text-lg leading-tight font-bold">{label}</span>
+                <span className="block text-[15px] text-ink-soft">{hint}</span>
               </label>
               <input
                 id={name}
@@ -258,21 +266,21 @@ function Travelers({
               />
             </div>
             {errors[name] && (
-              <p id={`${name}-error`} className="text-xs font-semibold text-danger">
+              <p id={`${name}-error`} className="text-[15px] font-bold text-danger">
                 {errors[name]}
               </p>
             )}
           </div>
         ))}
         <div className="flex flex-col gap-2">
-          <label htmlFor="cabin" className="text-sm font-bold text-ink">
+          <label htmlFor="cabin" className="text-lg leading-tight font-bold">
             Cabin
           </label>
           <select
             id="cabin"
             name="cabin"
             defaultValue={params.get('cabin') ?? 'ECONOMY'}
-            className="h-11 rounded-field border border-input bg-sheet px-3 text-sm font-semibold text-ink"
+            className={INPUT_CLASS}
           >
             <option value="ECONOMY">Economy</option>
             <option value="BUSINESS">Business</option>

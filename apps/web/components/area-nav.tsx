@@ -8,7 +8,7 @@ interface AreaNavProps {
   links: { href: string; label: string }[];
 }
 
-/** The pages of an area (account, administration), written in its sky under the header. */
+/** The pages of an area (account, administration), written under the header. */
 export function AreaNav({ label, links }: AreaNavProps) {
   const pathname = usePathname();
   // A section is current on its own page and below it; the area's first page only on itself.
@@ -22,9 +22,11 @@ export function AreaNav({ label, links }: AreaNavProps) {
             <Link
               href={href}
               aria-current={isCurrent(href) ? 'page' : undefined}
-              className="group flex h-11 items-center text-[17px] font-semibold [text-shadow:0_1px_10px_rgb(8_10_44/0.8)] hover:underline hover:underline-offset-8 focus-visible:outline-white aria-[current=page]:no-underline"
+              className="group flex h-11 items-center text-lg font-bold"
             >
-              <span className="py-1 group-aria-[current=page]:brush-line">{name}</span>
+              <span className="group-hover:red-line group-aria-[current=page]:red-line">
+                {name}
+              </span>
             </Link>
           </li>
         ))}

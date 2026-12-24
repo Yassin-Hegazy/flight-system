@@ -1,38 +1,58 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Drawn } from './drawing/drawn';
 import { type Destination, searchHref } from './walk/destinations';
 
 interface PlaceLinkProps {
   place: Destination;
-  /** The painting's shape and height. */
-  className: string;
   sizes: string;
   /** Already in view when the page opens. */
   eager?: boolean;
+  /** His hand draws it when it is reached. */
+  drawn?: boolean;
+  className?: string;
 }
 
-/** One painted place of the walk with its city in handwriting; it opens the search for its flights. */
-export function PlaceLink({ place, className, sizes, eager }: PlaceLinkProps) {
+/** One place of the walk, straight onto the paper, with its city in handwriting; it opens the search. */
+export function PlaceLink({ place, sizes, eager, drawn, className }: PlaceLinkProps) {
+  const picture = (
+    <Image
+      src={`/sketch/places/${place.name}.webp`}
+      alt=""
+      width={1400}
+      height={1050}
+      loading={eager ? 'eager' : 'lazy'}
+      sizes={sizes}
+      className="h-auto w-full"
+    />
+  );
   return (
     <Link
       href={searchHref(place)}
       aria-label={`See flights to ${place.city}, ${place.country}: ${place.landmark}`}
-      className="group block rounded-card"
+      className={cn('group block rounded-card', className)}
     >
-      <span className={cn('relative block overflow-hidden', className)}>
-        <Image
-          src={`/paint/places/${place.name}.webp`}
-          alt=""
-          fill
-          loading={eager ? 'eager' : 'lazy'}
-          sizes={sizes}
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transform-none"
-        />
+      <span className="block transition-transform duration-300 ease-out group-hover:-rotate-1 motion-reduce:transform-none">
+        {drawn ? (
+          <Drawn
+            name={place.name}
+            manner={{
+              score: `/sketch/places/${place.name}.json`,
+              seconds: 4.6,
+              from: 0.62,
+              hand: 0.6,
+            }}
+          >
+            {picture}
+          </Drawn>
+        ) : (
+          picture
+        )}
       </span>
-      <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 px-2">
-        <span className="font-hand text-[38px] leading-none">{place.city}</span>
-        <span className="text-base text-ink-soft underline-offset-4 group-hover:underline">
+      <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 px-2">
+        <span className="font-hand text-[42px] leading-none">{place.city}</span>
+        <span className="text-lg text-ink-soft">
           {place.landmark}, {place.country}
         </span>
       </span>

@@ -23,15 +23,15 @@ export default function AdminUsersPage() {
             <h2 className={HEADING}>What administrators can do</h2>
             <ul className="mt-5 flex flex-col gap-3">
               {SCOPE.map((item) => (
-                <li key={item} className="text-[15px] font-medium">
+                <li key={item} className="text-lg leading-snug">
                   {item}
                 </li>
               ))}
             </ul>
           </section>
-          <section className="rounded-card bg-blush p-6">
-            <h2 className="font-story text-[22px] font-semibold">No invitations yet</h2>
-            <p className="mt-2 text-[15px]">
+          <section className="wash-cream p-6 sm:p-7">
+            <h2 className={HEADING}>No invitations yet</h2>
+            <p className="mt-2 text-lg leading-snug">
               The account is created directly. There is no admin directory, invitation flow or role
               editor yet, so share the initial password safely and ask them to change it.
             </p>

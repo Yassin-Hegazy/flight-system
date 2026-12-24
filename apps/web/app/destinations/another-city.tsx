@@ -31,7 +31,7 @@ export function AnotherCity() {
         <h2 id="another-city" className={HEADING}>
           Another city
         </h2>
-        <p className="mt-2 text-base text-ink-soft">Not in the pictures? We probably fly there.</p>
+        <p className="mt-2 text-lg text-ink-soft">Not in the pictures? We probably fly there.</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field
@@ -42,7 +42,7 @@ export function AnotherCity() {
         >
           {(control) => <AirportInput {...control} name="destination" defaultValue="" />}
         </Field>
-        <button type="submit" className={`${BUTTON_SECONDARY} ${SIZE_MD} sm:mt-[26px]`}>
+        <button type="submit" className={`${BUTTON_SECONDARY} ${SIZE_MD} sm:mt-[32px]`}>
           See flights
         </button>
       </div>

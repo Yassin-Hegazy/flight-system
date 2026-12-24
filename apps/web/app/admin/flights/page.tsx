@@ -9,7 +9,7 @@ export default function AdminFlightsPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeading title="Every flight" />
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-x-5 gap-y-4">
           <Link href="/admin/flights/recurring" className={QUIET_BUTTON}>
             Schedule a series
           </Link>

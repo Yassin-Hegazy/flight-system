@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Your account · Aeron' };
 export default function AccountLayout({ children }: LayoutProps<'/account'>) {
   return (
     <main className="flex-1">
-      <Sky hour="late" className="pb-24 md:pb-32 xl:pt-[130px]">
+      <Sky hour="late" beside small>
         <Suspense fallback={<div className="h-11" />}>
           <AccountNav />
         </Suspense>

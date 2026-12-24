@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Plane } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { errorMessage } from '@/lib/api';
@@ -9,10 +8,10 @@ import { type Flight, getFlight, STATUS_LABEL } from '@/lib/flights-api';
 import { dayOf, formatDuration, formatMoney, timeOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { FormAlert } from '@/components/auth-card';
-import { INK_LINK, MAIN_LINK, PAGE_WIDE } from '@/components/page-parts';
+import { INK_LINK, MAIN_LINK, PAGE_WIDE, Route, Stamp } from '@/components/page-parts';
 import { PlacePicture, placeOf } from '@/components/place-picture';
 import { Sky } from '@/components/sky';
-import { LABEL, LABEL_ON_DARK } from '@/components/ui';
+import { CARD_DARK, FIGURE, LABEL, LABEL_ON_DARK } from '@/components/ui';
 
 const CABINS = [
   ['ECONOMY', 'Economy'],
@@ -70,34 +69,28 @@ function Ticket({ flight }: { flight: Flight }) {
             placeOf(flight.destination.code) && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]',
           )}
         >
-          <section
-            aria-label={`Flight ${flight.flightNumber}`}
-            className="night overflow-hidden rounded-card p-4 text-white shadow-sheet sm:p-6"
-          >
-            <div className="overflow-hidden rounded-inset bg-sheet text-ink">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-input px-5 py-4 sm:px-7">
-                <p className="font-story text-2xl leading-none font-semibold sm:text-[30px]">
-                  {flight.airline.name}
-                </p>
+          <section aria-label={`Flight ${flight.flightNumber}`} className={`${CARD_DARK} sm:p-7`}>
+            <div className="drawn-box text-ink">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-6 pb-4 sm:px-7">
+                <p className={`${FIGURE} text-[34px]`}>{flight.airline.name}</p>
                 {/* The status is always spelled out; colour only reinforces it. */}
-                <p
-                  className={cn(
-                    'flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-bold text-white',
-                    cancelled && 'bg-danger',
-                  )}
-                >
-                  <span className="sr-only">Status:</span>
-                  <span data-testid="flight-status">{STATUS_LABEL[flight.status]}</span>
+                <p>
+                  <span className="sr-only">Status: </span>
+                  <Stamp
+                    label={STATUS_LABEL[flight.status]}
+                    testId="flight-status"
+                    className="text-lg"
+                  />
                 </p>
               </div>
 
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pt-7 sm:px-7">
+              <div className="line-top mx-5 grid grid-cols-[auto_1fr_auto] items-center gap-3 pt-7 sm:mx-7 sm:gap-6">
                 <Place
                   code={flight.origin.code}
                   city={flight.origin.city}
                   name={flight.origin.name}
                 />
-                <Plane aria-hidden="true" className="size-8 rotate-45 text-scarf sm:size-11" />
+                <Route className="justify-self-center" />
                 <Place
                   code={flight.destination.code}
                   city={flight.destination.city}
@@ -116,7 +109,7 @@ function Ticket({ flight }: { flight: Flight }) {
                   {delayed && (
                     <span
                       data-testid="departs-scheduled"
-                      className="block text-sm font-medium text-ink-soft"
+                      className="block text-base font-normal text-ink-soft"
                     >
                       Scheduled {timeOf(flight.scheduledDepartureLocal)}
                     </span>
@@ -139,7 +132,11 @@ function Ticket({ flight }: { flight: Flight }) {
                     <dt className={LABEL_ON_DARK}>{label}, per adult</dt>
                     <dd
                       data-testid={`fare-${cabin}`}
-                      className={cn('font-story text-[28px] font-semibold', !fare && 'text-haze')}
+                      className={cn(
+                        FIGURE,
+                        'whitespace-nowrap',
+                        fare ? 'text-[36px]' : 'text-2xl text-haze',
+                      )}
                     >
                       {fare ? formatMoney(fare) : 'Not offered'}
                     </dd>
@@ -147,7 +144,7 @@ function Ticket({ flight }: { flight: Flight }) {
                 );
               })}
             </dl>
-            <p className="px-2 pt-5 text-sm font-medium text-haze sm:px-5">
+            <p className="px-2 pt-5 text-base text-haze sm:px-5">
               Times are local to each airport.
               {delayed && ' The arrival time may change with the delay.'}
             </p>
@@ -156,12 +153,12 @@ function Ticket({ flight }: { flight: Flight }) {
         </div>
 
         {cancelled && (
-          <p className="rounded-inset bg-blush p-5 text-lg font-bold text-danger">
+          <p className="wash-blush p-5 text-xl font-bold text-danger">
             This flight was cancelled and cannot be booked.
           </p>
         )}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-x-5 gap-y-4">
           {BOOKABLE.has(flight.status) && (
             <Link
               href={`/book?flightId=${flight.id}${party ? `&${party}` : ''}`}
@@ -195,9 +192,9 @@ function Place({
 }) {
   return (
     <div className={cn('min-w-0', end && 'text-right')}>
-      <p className="font-story text-[clamp(2.25rem,8vw,64px)] leading-none font-semibold">{code}</p>
-      <p className="mt-2 text-base font-semibold">{city}</p>
-      <p className="mt-1 hidden text-sm text-ink-soft sm:block">{name}</p>
+      <p className={`${FIGURE} text-[clamp(2.75rem,9vw,80px)]`}>{code}</p>
+      <p className="mt-1 text-lg leading-tight font-bold">{city}</p>
+      <p className="mt-1 hidden text-base text-ink-soft sm:block">{name}</p>
     </div>
   );
 }
@@ -206,7 +203,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div>
       <dt className={LABEL}>{label}</dt>
-      <dd className="mt-1 text-xl leading-tight font-semibold">{children}</dd>
+      <dd className="mt-1 text-xl leading-tight font-bold">{children}</dd>
     </div>
   );
 }

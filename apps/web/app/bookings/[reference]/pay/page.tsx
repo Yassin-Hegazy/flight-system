@@ -9,7 +9,7 @@ export default function PayPage() {
   return (
     <main className="flex-1">
       {/* The booking is read in the browser from the reference in the URL. */}
-      <Suspense fallback={<Sky narrow hour="late" title="Payment" className="max-w-[880px]" />}>
+      <Suspense fallback={<Sky narrow hour="late" title="Payment" />}>
         <PayView />
       </Suspense>
     </main>

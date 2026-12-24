@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { type KeyboardEvent, useRef, useState } from 'react';
+import { BUTTON_BRUSHED } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { DESTINATIONS, searchHref } from './destinations';
 
@@ -91,7 +92,7 @@ export function PlacePicker({ onShow }: { onShow: (name: string) => void }) {
       </div>
       <Link
         href={searchHref(DESTINATIONS[active])}
-        className="mx-auto mt-3 flex h-11 w-fit items-center rounded-full bg-[#d8281f] px-6 text-sm font-bold text-white hover:bg-[#b51d15] focus-visible:outline-white"
+        className={cn(BUTTON_BRUSHED, 'mx-auto mt-3 flex w-fit text-[28px]')}
       >
         See flights to {city}
       </Link>

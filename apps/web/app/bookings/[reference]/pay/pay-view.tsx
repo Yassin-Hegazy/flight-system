@@ -7,12 +7,11 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
 import { INK_LINK, PAGE } from '@/components/page-parts';
 import { Sky } from '@/components/sky';
-import { CARD, CARD_DARK, LABEL, LABEL_ON_DARK } from '@/components/ui';
+import { CARD, CARD_DARK, FIGURE, HEADING, LABEL, LABEL_ON_DARK } from '@/components/ui';
 import { ApiError, errorMessage } from '@/lib/api';
 import { isUnauthenticated } from '@/lib/auth';
 import { type Booking, getBooking, payBooking, type Payment } from '@/lib/booking-api';
 import { formatMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 // Payments are mocked: these two tokens are the gateway's test cards.
 const CARDS = [
@@ -32,8 +31,8 @@ function Frame({
 }) {
   return (
     <>
-      <Sky narrow hour="late" title={title} hint={hint} className="max-w-[880px]" />
-      <div className={cn(PAGE, 'max-w-[880px]')}>{children}</div>
+      <Sky narrow hour="late" title={title} hint={hint} />
+      <div className={PAGE}>{children}</div>
     </>
   );
 }
@@ -112,7 +111,7 @@ function Checkout({ booking }: { booking: Booking }) {
   if (left <= 0) {
     return (
       <Frame title="Hold expired" hint={hint}>
-        <p className={`${CARD} text-lg font-semibold`}>
+        <p className={`${CARD} text-xl font-bold`}>
           The hold on these seats has expired. Nothing was charged; search again to book.
         </p>
         <div>
@@ -130,15 +129,11 @@ function Checkout({ booking }: { booking: Booking }) {
         <div>
           <p className={LABEL_ON_DARK}>Seats held for</p>
           {/* Not announced every second; the value is there when a screen reader asks for it. */}
-          <p
-            role="timer"
-            aria-live="off"
-            className="mt-1 font-story text-[52px] leading-none font-semibold tabular-nums"
-          >
+          <p role="timer" aria-live="off" className={`${FIGURE} mt-1 text-[72px] tabular-nums`}>
             {clock(left)}
           </p>
         </div>
-        <p className="max-w-[320px] text-[15px] font-medium">
+        <p className="max-w-[340px] text-lg leading-snug">
           Pay before the time runs out, or the seats go back on sale and the booking closes.
         </p>
       </div>
@@ -183,11 +178,11 @@ function PayForm({ booking, onPaid }: { booking: Booking; onPaid: (payment: Paym
         />
       )}
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-story text-[22px] font-semibold">Card</legend>
+        <legend className={`${HEADING} mb-3`}>Card</legend>
         {CARDS.map((card) => (
           <label
             key={card.token}
-            className="flex cursor-pointer items-center gap-3 rounded-field border border-input p-4 text-base font-medium has-checked:border-scarf has-checked:bg-cream"
+            className="drawn-field flex cursor-pointer items-center gap-3 p-4 text-lg has-checked:font-bold"
           >
             <input
               type="radio"
@@ -195,12 +190,11 @@ function PayForm({ booking, onPaid }: { booking: Booking; onPaid: (payment: Paym
               value={card.token}
               checked={token === card.token}
               onChange={() => setToken(card.token)}
-              className="size-4 accent-scarf"
             />
             {card.label}
           </label>
         ))}
-        <p className="text-sm text-ink-soft">Payments are simulated. No real card is charged.</p>
+        <p className="text-base text-ink-soft">Payments are simulated. No real card is charged.</p>
       </fieldset>
       <button type="submit" disabled={payment.isPending} className={SUBMIT_CLASS}>
         {payment.isPending ? 'Paying…' : `Pay ${formatMoney(booking.amount)}`}
@@ -224,18 +218,18 @@ function Summary({
         <p className={LABEL}>
           {paid ? 'Paid' : booking.status === 'PENDING_PAYMENT' ? 'To pay' : 'Status'}
         </p>
-        <p className="font-story text-[26px] font-semibold">
+        <p className={`${FIGURE} text-[40px]`}>
           {paid || booking.status === 'PENDING_PAYMENT'
             ? formatMoney(booking.amount)
             : booking.status.replaceAll('_', ' ').toLowerCase()}
         </p>
       </div>
       {payment?.card && (
-        <p className="text-[15px] font-medium">
+        <p className="text-lg">
           {payment.card.brand} ending {payment.card.last4}
         </p>
       )}
-      <ul className="flex flex-col gap-2 border-t border-line pt-4 text-base">
+      <ul className="line-top flex flex-col gap-2 pt-5 text-lg">
         {booking.passengers.map((passenger, index) => (
           <li key={index} className="flex justify-between gap-4">
             <span>

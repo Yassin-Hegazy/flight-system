@@ -2,8 +2,8 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* aeron tokens (docs/BRAND.md): the colours of the walk. A picture painted on paper, ink for words,
-   and the red of his scarf for everything that can be done. */
+/* aeron tokens (docs/BRAND.md): the colours of the walk. Paper, ink for words, and the red of his
+   scarf for everything that can be done. */
 @theme {
   --color-paper: #fff6e6;
   --color-sheet: #fffdf8;
@@ -17,22 +17,20 @@
   --color-danger: #8a1238;
   --color-blush: #f9dfd8;
 
-  /* Three corner sizes: cards, surfaces inside a card, and form fields. Buttons are pills. */
-  --radius-card: 20px;
-  --radius-inset: 14px;
-  --radius-field: 12px;
-
-  /* A sheet lying on the paper, and what floats above it (popovers, the search box). */
-  --shadow-sheet: 0 1px 2px rgb(96 60 30 / 0.06), 0 14px 34px -22px rgb(96 60 30 / 0.4);
-  --shadow-float: 0 24px 60px -26px rgb(40 24 50 / 0.55);
+  /* The corners of the colour under a drawn box, and of the outline around what is focused. */
+  --radius-card: 16px;
+  --radius-field: 10px;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-story);
-  /* Headlines, and the handwriting of the words in the sky. */
+  --font-heading: var(--font-title);
+  /* The walk: its headlines, and the handwriting of the words in its sky. */
   --font-story: var(--font-fraunces), Georgia, serif;
   --font-hand: var(--font-damion), 'Segoe Script', cursive;
+  /* The sketchbook: what he writes large, and what he writes small. font-sans is for long text. */
+  --font-title: var(--font-caveat), 'Segoe Script', cursive;
+  --font-pen: var(--font-kalam), 'Segoe Print', cursive;
   /* shadcn's names, pointed at the aeron tokens so its components need no restyling. */
   --color-background: var(--color-paper);
   --color-foreground: var(--color-ink);
@@ -70,7 +68,7 @@
     @apply border-border;
   }
   html {
-    @apply font-sans;
+    @apply font-pen;
     scroll-behavior: smooth;
   }
   body {
@@ -97,35 +95,299 @@
   }
 }
 
-/* Paint (public/paint, made from the walk itself: docs/ASSETS.md). */
-
-/* Where a painting stops: brushstrokes running out. The element's own colour is what comes after it. */
+/* Where the walk's painting stops: brushstrokes running out. The element's own colour is what comes
+   after it. */
 @utility brushed-edge {
   mask: url('/paint/edge.webp') repeat-x 50% 0 / auto 100%;
 }
 
-/* A picture painted straight onto the paper, with no frame. */
-@utility painted-patch {
-  mask: url('/paint/patch-1.webp') center / 100% 100% no-repeat;
-}
-@utility painted-patch-2 {
-  mask: url('/paint/patch-2.webp') center / 100% 100% no-repeat;
-}
+/* His sketchbook (public/sketch, drawn by our own scripts: docs/ASSETS.md).
 
+   A drawn box is a `border-image`: the corners keep their size and the lines between them stretch,
+   so one drawing fits every box. It never changes the layout. The plain colour under it is what
+   shows until the drawing has loaded, and what the words are checked against. */
+@utility drawn-box {
+  --drawing: url('/sketch/box-1.webp');
+  border: 3px solid transparent;
+  border-image: var(--drawing) 60 fill / 30px / 9px stretch;
+  background-color: var(--color-sheet);
+  background-clip: padding-box;
+  border-radius: var(--radius-card);
+  /* Never the same box twice in a row. */
+  &:nth-child(even),
+  :nth-child(even) > & {
+    --drawing: url('/sketch/box-2.webp');
+  }
+}
 /* A card cut from the night sky: the one emphasis card of a screen. */
 @utility night {
-  background: var(--color-ink) url('/paint/stars.webp') center / cover;
+  border: 3px solid transparent;
+  /* Its edge fades inwards; the stars are a picture under it, so no card stretches them. */
+  border-image: url('/sketch/night-card.webp') 90 / 45px / 9px stretch;
+  background: var(--color-ink) url('/sketch/night-inside.webp') center / cover padding-box;
+  border-radius: var(--radius-card);
+}
+/* A wash of colour behind something, with no line around it; and the apricot one with a wine line. */
+@utility wash-cream {
+  border: 3px solid transparent;
+  border-image: url('/sketch/cream.webp') 60 fill / 30px / 5px stretch;
+  background-color: var(--color-cream);
+  background-clip: padding-box;
+  border-radius: var(--radius-card);
+}
+@utility wash-blush {
+  border: 3px solid transparent;
+  border-image: url('/sketch/blush.webp') 60 fill / 30px / 9px stretch;
+  background-color: var(--color-blush);
+  background-clip: padding-box;
+  border-radius: var(--radius-card);
+}
+/* The red pencil's note: something went wrong. */
+@utility drawn-alert {
+  border: 3px solid transparent;
+  border-image: url('/sketch/alert.webp') 40 fill / 20px / 7px stretch;
+  background-color: var(--color-sheet);
+  background-clip: padding-box;
+  border-radius: var(--radius-field);
 }
 
-/* One stroke of red under the page you are on. */
-@utility brush-line {
+/* A field: only its line is drawn, so its own icon (a calendar, an arrow) stays visible. */
+@utility drawn-field {
+  border: 3px solid transparent;
+  border-image: var(--field-line, url('/sketch/field.webp') 40 / 20px / 6px stretch);
+  background-color: var(--color-sheet);
+  background-clip: padding-box;
+  border-radius: var(--radius-field);
+  &[aria-invalid='true'] {
+    border-image-source: url('/sketch/field-bad.webp');
+  }
+}
+
+/* A field for a number or a time: the long line would be squeezed in so short a box. */
+@utility short-field {
+  --field-line: url('/sketch/quiet.webp') 48 / 24px / 7px stretch;
+}
+
+/* A button, coloured in by hand. It tilts a little under the pointer. */
+@utility drawn-button {
+  border: 3px solid transparent;
+  border-image: var(--drawing) 48 fill / 24px / 7px stretch;
+  background-clip: padding-box;
+  border-radius: 20px;
+  transition:
+    rotate 160ms ease-out,
+    scale 160ms ease-out;
+  &:hover:not(:disabled) {
+    rotate: -1deg;
+    scale: 1.03;
+  }
+  &:active:not(:disabled) {
+    rotate: 0deg;
+    scale: 0.98;
+  }
+}
+@utility paint-red {
+  --drawing: url('/sketch/red.webp');
+  background-color: var(--color-scarf);
+}
+@utility paint-ink {
+  --drawing: url('/sketch/ink.webp');
+  background-color: var(--color-ink);
+}
+@utility paint-wine {
+  --drawing: url('/sketch/wine.webp');
+  background-color: var(--color-danger);
+}
+@utility paint-none {
+  --drawing: url('/sketch/quiet.webp');
+  background-color: var(--color-sheet);
+}
+/* Only a white line, on something dark. */
+@utility paint-night {
+  --drawing: url('/sketch/light.webp');
+}
+
+/* A button on the walk's painting: a stroke of its brush. The plain red lies wholly under the paint,
+   so the words can be read before it arrives. */
+@utility brushed-button {
+  @apply drawn-button;
+  border-image: none;
+  background:
+    url('/walk/stroke.webp') center / 100% 100% no-repeat,
+    linear-gradient(var(--color-scarf), var(--color-scarf)) center / calc(100% - 2em) 64% no-repeat;
+}
+
+/* A rubber stamp: the state of a flight, a trip or a ticket. */
+@utility stamp {
+  border-image: var(--drawing) 34 / 14px / 3px stretch;
+  rotate: -2deg;
+}
+@utility stamp-green {
+  --drawing: url('/sketch/stamp-green.webp');
+  color: #1d5a3b;
+}
+@utility stamp-ochre {
+  --drawing: url('/sketch/stamp-ochre.webp');
+  color: #6f4a08;
+}
+@utility stamp-wine {
+  --drawing: url('/sketch/stamp-wine.webp');
+  color: var(--color-danger);
+}
+
+/* A pencil line across the top of something, in the colour of its words. */
+@utility line-top {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -3px 0 auto;
+    height: 7px;
+    background: currentcolor;
+    opacity: 0.45;
+    mask: url('/sketch/line.webp') center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+}
+/* The dotted line an answer is written on; red while it is being written. */
+@utility dotted-line {
+  background: url('/sketch/dots.webp') 0 100% / 100% 7px no-repeat;
+  &:focus-visible {
+    background-image: url('/sketch/under.webp');
+    background-size: 100% 11px;
+  }
+  &[aria-invalid='true'] {
+    background-image: url('/sketch/under.webp');
+    background-size: 100% 11px;
+  }
+}
+/* The red pencil under the page you are on. */
+@utility red-line {
   position: relative;
   &::after {
     content: '';
     position: absolute;
-    inset: auto -6px -5px;
-    height: 9px;
-    background: var(--color-scarf);
-    mask: url('/paint/stroke.webp') center / 100% 100% no-repeat;
+    inset: auto -8px -7px;
+    height: 13px;
+    background: url('/sketch/under.webp') center / 100% 100% no-repeat;
+  }
+}
+/* A link inside words: underlined by hand, in red. */
+@utility drawn-link {
+  padding-bottom: 3px;
+  background: url('/sketch/under.webp') 0 100% / 100% 7px no-repeat;
+  font-weight: 700;
+  &:hover {
+    color: var(--color-scarf-deep);
+  }
+}
+/* The choice he circled. */
+@utility ringed {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -7px -8px;
+    background: url('/sketch/ring.webp') center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* Ticks, choices, lists, dates and the price slider: the browser's own controls, redrawn. */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin: -5px;
+    cursor: pointer;
+    border-radius: 8px;
+    /* The second picture is only there to be loaded before it is needed. */
+    background:
+      url('/sketch/tick-off.webp') center / contain no-repeat,
+      url('/sketch/tick-on.webp') 0 0 / 0 0 no-repeat;
+    &:checked {
+      background: url('/sketch/tick-on.webp') center / contain no-repeat;
+    }
+  }
+  input[type='radio'] {
+    border-radius: 50%;
+    background:
+      url('/sketch/dot-off.webp') center / contain no-repeat,
+      url('/sketch/dot-on.webp') 0 0 / 0 0 no-repeat;
+    &:checked {
+      background: url('/sketch/dot-on.webp') center / contain no-repeat;
+    }
+  }
+  select {
+    appearance: none;
+    cursor: pointer;
+    background-image: url('/sketch/down.webp');
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 20px auto;
+  }
+  ::-webkit-calendar-picker-indicator {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    cursor: pointer;
+    background: url('/sketch/calendar.webp') center / contain no-repeat;
+  }
+  input[type='time']::-webkit-calendar-picker-indicator {
+    background-image: url('/sketch/clock.webp');
+  }
+  /* The arrow of a text field with suggestions: the text itself opens them. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
+
+  input[type='range'] {
+    appearance: none;
+    height: 56px;
+    cursor: pointer;
+    background: url('/sketch/line.webp') 0 calc(100% - 8px) / 100% 9px no-repeat;
+  }
+  /* A balloon that rises over the line: written twice, since one unknown name drops a whole rule. */
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 42px;
+    height: 52px;
+    background: url('/sketch/balloon.webp') center / contain no-repeat;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 42px;
+    height: 52px;
+    border: 0;
+    background: url('/sketch/balloon.webp') center / contain no-repeat;
+  }
+}
+
+/* A picture the hand draws (components/drawing). Until its turn it is a faint pencil sketch, but only
+   where the hand can come; and if the page's script never starts, the picture is finished anyway. */
+@utility his-drawing {
+  position: relative;
+  &[data-drawn='drawing'] {
+    z-index: 20;
+    & img:not([data-hand]) {
+      opacity: 0;
+    }
+  }
+  @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    &:not([data-drawn='drawing'], [data-drawn='done']) img {
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+    &[data-drawn='wait'] img {
+      animation: finish-drawing 0.6s ease-out 12s forwards;
+    }
+  }
+}
+@keyframes finish-drawing {
+  to {
+    opacity: 1;
+    filter: none;
   }
 }

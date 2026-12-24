@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { formText } from '@/lib/api';
 import { fromMinorUnits, toMinorUnits } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { BUTTON_QUIET, BUTTON_SECONDARY, CARD, SIZE_MD } from '@/components/ui';
+import { BUTTON_QUIET, BUTTON_SECONDARY, CARD, FIGURE, SIZE_MD } from '@/components/ui';
 import { Field, INPUT_CLASS } from './field';
 
 export const FILTER_PARAMS = ['maxTotal', 'departFrom', 'departTo', 'airlines', 'connections'];
@@ -23,8 +23,8 @@ interface FiltersPanelProps {
   onChange: (updates: Record<string, string | null>) => void;
 }
 
-const SECTION = 'flex flex-col gap-3 border-t border-line pt-4';
-const HEADING = 'text-base leading-tight font-bold';
+const SECTION = 'line-top flex flex-col gap-3 pt-5';
+const HEADING = 'text-lg leading-tight font-bold';
 
 /**
  * "Refine your search": the price limit, the departure window, the airlines and whether to include
@@ -75,9 +75,7 @@ export function FiltersPanel({
       className={`${CARD} flex flex-col gap-5 sm:p-5`}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-story text-[21px] leading-tight font-semibold lg:text-2xl">
-          Refine your search
-        </h2>
+        <h2 className={`${FIGURE} text-[30px]`}>Refine your search</h2>
         <button
           type="button"
           aria-expanded={open}
@@ -94,17 +92,16 @@ export function FiltersPanel({
       <div id="filters" className={cn('flex flex-col gap-5', !open && 'max-lg:hidden')}>
         <div className={SECTION}>
           <p className={HEADING}>Stops</p>
-          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+          <label className="flex cursor-pointer items-center gap-3 text-base leading-tight">
             <input
               type="checkbox"
               name="connections"
               value="true"
               defaultChecked={params.get('connections') === 'true'}
-              className="size-[17px] cursor-pointer accent-scarf"
             />
             Include one-stop connections
           </label>
-          <p className="text-sm text-ink-soft">Nonstop flights are always shown.</p>
+          <p className="text-[15px] text-ink-soft">Nonstop flights are always shown.</p>
         </div>
 
         <div className={SECTION}>
@@ -117,7 +114,7 @@ export function FiltersPanel({
             step={100}
             value={Number(price) || ceiling}
             onChange={(event) => setPrice(event.target.value)}
-            className="w-full accent-scarf"
+            className="-mt-3 w-full"
           />
           <Field
             id="maxPrice"
@@ -141,7 +138,7 @@ export function FiltersPanel({
 
         <div className={SECTION}>
           <p className={HEADING}>Departure time</p>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
             <Field id="departFrom" label="Departing from" error={errors.departFrom}>
               {(control) => (
                 <input
@@ -149,7 +146,7 @@ export function FiltersPanel({
                   name="departFrom"
                   type="time"
                   defaultValue={params.get('departFrom') ?? ''}
-                  className={INPUT_CLASS}
+                  className={cn(INPUT_CLASS, 'short-field')}
                 />
               )}
             </Field>
@@ -160,7 +157,7 @@ export function FiltersPanel({
                   name="departTo"
                   type="time"
                   defaultValue={params.get('departTo') ?? ''}
-                  className={INPUT_CLASS}
+                  className={cn(INPUT_CLASS, 'short-field')}
                 />
               )}
             </Field>
@@ -170,30 +167,29 @@ export function FiltersPanel({
         <fieldset className={SECTION}>
           <legend className={`${HEADING} float-left mb-3 w-full`}>Airlines</legend>
           {Object.keys(airlines).length === 0 ? (
-            <p className="text-sm text-ink-soft">No airlines to choose from yet.</p>
+            <p className="text-[15px] text-ink-soft">No airlines to choose from yet.</p>
           ) : (
             Object.entries(airlines)
               .sort(([, a], [, b]) => a.localeCompare(b))
               .map(([code, name]) => (
                 <label
                   key={code}
-                  className="flex cursor-pointer items-center gap-3 text-sm font-semibold"
+                  className="flex cursor-pointer items-center gap-3 text-base leading-tight"
                 >
                   <input
                     type="checkbox"
                     name="airline"
                     value={code}
                     defaultChecked={chosen.has(code)}
-                    className="size-[17px] cursor-pointer accent-scarf"
                   />
                   {name} ({code})
                 </label>
               ))
           )}
-          {errors.airlines && <p className="text-sm text-destructive">{errors.airlines}</p>}
+          {errors.airlines && <p className="text-base font-bold text-danger">{errors.airlines}</p>}
         </fieldset>
 
-        <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+        <div className="line-top flex flex-wrap gap-x-5 gap-y-4 pt-5">
           <button type="submit" className={`${BUTTON_SECONDARY} ${SIZE_MD}`}>
             Apply filters
           </button>

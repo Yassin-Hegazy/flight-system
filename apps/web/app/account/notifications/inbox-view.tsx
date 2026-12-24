@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
-import { BUTTON_QUIET, CARD, HEADING, SIZE_MD } from '@/components/ui';
+import { BlankPage } from '@/components/page-parts';
+import { BUTTON_QUIET, CARD, HEADING, SIZE_MD, TEXT_LINK } from '@/components/ui';
 import {
   type EmailPreference,
   getPreferences,
@@ -57,9 +58,9 @@ export function InboxView() {
       </div>
       <FormAlert message={failure ? errorMessage(failure) : null} />
       {items.length === 0 ? (
-        <p className="text-base font-bold">Nothing here yet.</p>
+        <BlankPage title="Nothing here yet." />
       ) : (
-        <ul aria-label="Notifications" className="flex flex-col gap-3">
+        <ul aria-label="Notifications" className="flex flex-col gap-4">
           {items.map((item) => (
             <Item
               key={item.id}
@@ -80,7 +81,7 @@ export function InboxView() {
           >
             Previous
           </button>
-          <span className="text-sm font-medium text-ink-soft">Page {page}</span>
+          <span className="text-base text-ink-soft">Page {page}</span>
           <button
             type="button"
             className={QUIET}
@@ -101,30 +102,35 @@ interface ItemProps {
   busy: boolean;
 }
 
-/** Unread is said in words and drawn with a filled marker and a border; colour is only extra. */
+/** Unread is said in words and marked with a red dot on a wash of colour; both are only extra. */
 function Item({ item, onRead, busy }: ItemProps) {
-  const title = <span className="text-lg font-semibold">{item.title}</span>;
+  const title = <span className="text-xl leading-tight font-bold">{item.title}</span>;
   return (
     <li
       className={cn(
-        'grid gap-3 rounded-inset border bg-sheet p-4 sm:grid-cols-[1fr_auto] sm:items-center',
-        item.read ? 'border-line' : 'border-2 border-scarf bg-cream',
+        'grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center',
+        item.read ? 'not-first:line-top' : 'wash-cream',
       )}
     >
       <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-ink-soft">
-          <span aria-hidden="true">{item.read ? '○' : '●'}</span>
+        <p className="flex flex-wrap items-center gap-x-2 text-base text-ink-soft">
+          {!item.read && (
+            <span
+              aria-hidden="true"
+              className="size-4 bg-[url(/sketch/spot.webp)] bg-contain bg-center bg-no-repeat"
+            />
+          )}
           {item.read ? 'Read' : 'Unread'} · {typeLabel(item.type)} ·{' '}
           <time dateTime={item.createdAt}>{formatInstant(item.createdAt)}</time>
         </p>
         {item.link?.startsWith('/') ? (
-          <Link href={item.link} className="self-start underline underline-offset-4">
+          <Link href={item.link} className={`${TEXT_LINK} self-start`}>
             {title}
           </Link>
         ) : (
           title
         )}
-        <p className="text-[15px]">{item.body}</p>
+        <p className="text-lg leading-snug">{item.body}</p>
       </div>
       {!item.read && (
         <button
@@ -163,14 +169,14 @@ export function EmailPreferences() {
   return (
     <fieldset className={`${CARD} flex flex-col gap-4`}>
       <legend className={`${HEADING} float-left w-full`}>Also send by email</legend>
-      <p className="text-sm font-medium text-ink-soft">
+      <p className="text-lg text-ink-soft">
         Every notification appears in this inbox. Tick a type to get it by email too.
       </p>
       <FormAlert message={save.isError ? errorMessage(save.error) : null} />
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {preferences.data.preferences.map(({ type, email }) => (
           <li key={type}>
-            <label className="flex items-center gap-3 rounded-field border border-input bg-sheet p-4 text-sm font-semibold">
+            <label className="flex cursor-pointer items-center gap-3 text-lg">
               <input
                 type="checkbox"
                 checked={chosen[type] ?? email}
@@ -179,7 +185,6 @@ export function EmailPreferences() {
                   setChosen((current) => ({ ...current, [type]: next }));
                   save.mutate({ type, email: next });
                 }}
-                className="size-4 accent-scarf"
               />
               {typeLabel(type)}
             </label>
@@ -187,7 +192,7 @@ export function EmailPreferences() {
         ))}
       </ul>
       {save.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           Email preference saved.
         </p>
       )}

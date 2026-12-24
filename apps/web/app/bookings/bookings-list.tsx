@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
-import { MAIN_LINK, StatusPill } from '@/components/page-parts';
+import { BlankPage, MAIN_LINK, Stamp } from '@/components/page-parts';
 import { PlacePicture, placeOf } from '@/components/place-picture';
-import { BUTTON_SECONDARY, CARD, HEADING, SIZE_MD } from '@/components/ui';
+import { BUTTON_SECONDARY, CARD, FIGURE, HEADING, SIZE_MD } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { errorMessage } from '@/lib/api';
 import { useSignInRedirect } from '@/lib/auth';
@@ -31,22 +31,20 @@ export function BookingsList() {
 
   return (
     <>
-      <label className="flex items-center gap-3 self-start text-sm font-bold">
+      <label className="flex cursor-pointer items-center gap-3 self-start text-lg">
         <input
           type="checkbox"
           checked={includeExpired}
           onChange={(event) => setIncludeExpired(event.target.checked)}
-          className="size-4 accent-ink"
         />
         Show expired bookings
       </label>
       {upcoming.length + past.length === 0 ? (
-        <div className={`${CARD} flex flex-col items-start gap-5`}>
-          <p className="font-story text-2xl font-semibold">You have no trips yet.</p>
-          <Link href="/search" className={MAIN_LINK}>
+        <BlankPage title="You have no trips yet.">
+          <Link href="/search" className={`${MAIN_LINK} mt-2`}>
             Search flights
           </Link>
-        </div>
+        </BlankPage>
       ) : (
         <>
           <Group title="Upcoming" items={upcoming} empty="Nothing coming up." />
@@ -62,9 +60,9 @@ function Group({ title, items, empty }: { title: string; items: BookingSummary[]
     <section aria-label={title} className="flex flex-col gap-4">
       <h2 className={HEADING}>{title}</h2>
       {items.length === 0 ? (
-        <p className="text-base text-ink-soft">{empty}</p>
+        <p className="text-lg text-ink-soft">{empty}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-6">
           {items.map((item) => (
             <li
               key={item.reference}
@@ -72,30 +70,31 @@ function Group({ title, items, empty }: { title: string; items: BookingSummary[]
                 CARD,
                 'grid gap-x-6 gap-y-4 sm:items-center sm:p-5',
                 placeOf(item.route.destination)
-                  ? 'sm:grid-cols-[140px_1fr_auto]'
+                  ? 'sm:grid-cols-[160px_1fr_auto]'
                   : 'sm:grid-cols-[1fr_auto]',
               )}
             >
               <PlacePicture
                 code={item.route.destination}
-                sizes="140px"
+                sizes="160px"
+                cutOut
                 className="hidden sm:block"
               />
               <div className="flex flex-col gap-2">
-                <p className="flex flex-wrap items-center gap-3">
-                  <span className="font-story text-[28px] leading-none font-semibold">
+                <p className="flex flex-wrap items-center gap-4">
+                  <span className={`${FIGURE} text-[40px]`}>
                     {item.route.origin} <span aria-hidden="true">→</span>
                     <span className="sr-only">to</span> {item.route.destination}
                   </span>
-                  <StatusPill label={statusLabel(item.status)} />
+                  <Stamp label={statusLabel(item.status)} />
                 </p>
-                <p className="text-[15px] text-ink-soft">
+                <p className="text-lg leading-snug text-ink-soft">
                   {dayOf(item.departureLocal)} · departs {timeOf(item.departureLocal)} · booking{' '}
                   {item.reference}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                <p className="font-story text-[22px] font-semibold">{formatMoney(item.total)}</p>
+                <p className={`${FIGURE} text-[32px]`}>{formatMoney(item.total)}</p>
                 <Link
                   href={`/bookings/${item.reference}`}
                   aria-label={`View booking ${item.reference}`}

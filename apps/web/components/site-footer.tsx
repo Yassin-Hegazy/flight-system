@@ -1,6 +1,6 @@
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
-import { PAINT_SIZES } from './sky';
+import { Drawn, PHONE } from './drawing/drawn';
 
 const LINKS = [
   { href: '/search', label: 'Flights' },
@@ -9,32 +9,51 @@ const LINKS = [
   { href: '/bookings', label: 'My trips' },
 ];
 
-/** The end of every page: the places of the walk at night, and the words of its sky. */
+const { props: wide } = getImageProps({
+  src: '/sketch/footer.webp',
+  alt: '',
+  width: 2560,
+  height: 800,
+  sizes: '(min-width: 1180px) 100vw, 1180px',
+});
+const { srcSet: tall } = getImageProps({
+  src: '/sketch/footer-phone.webp',
+  alt: '',
+  width: 900,
+  height: 1240,
+  sizes: '100vw',
+}).props;
+
+/**
+ * The end of every page: the places of the walk in a row, drawn by his hand as you get there, with
+ * the words of its sky written over them. The links are on the paper under the words from the start.
+ */
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-ink text-white print:hidden">
-      <Image
-        src="/paint/valley-night.webp"
-        alt=""
-        fill
-        sizes={PAINT_SIZES}
-        className="object-cover object-[50%_100%]"
-      />
-      <div
-        aria-hidden="true"
-        className="brushed-edge absolute inset-x-0 -top-px h-[72px] -scale-y-100 bg-paper md:h-[100px]"
-      />
-      <div className="relative mx-auto flex min-h-[420px] w-full max-w-[1440px] flex-col items-center gap-6 px-5 pt-[104px] pb-10 text-center md:min-h-[520px] md:px-10 md:pt-[136px]">
-        <p className="font-hand text-[clamp(2.1rem,4.6vw,62px)] leading-none text-balance [text-shadow:0_2px_24px_rgb(8_10_44/0.8)]">
-          Aeron makes dreams come true
-        </p>
-        <nav aria-label="Footer">
-          <ul className="grid grid-cols-2 gap-x-7 sm:flex">
+    <footer className="relative mt-auto overflow-clip pt-10 print:hidden">
+      <p className="sr-only">Aeron makes dreams come true</p>
+      <div className="relative left-1/2 w-full min-w-[1180px] -translate-x-1/2 max-sm:min-w-0">
+        <Drawn
+          name="footer"
+          manner={{ score: '/sketch/footer.json', seconds: 13, from: 0.42, hand: 0.27 }}
+          phone={{ score: '/sketch/footer-phone.json', hand: 0.62 }}
+        >
+          <picture>
+            <source media={PHONE} srcSet={tall} sizes="100vw" width={900} height={1240} />
+            {/* Art direction needs <picture>; the attributes are next/image's own. */}
+            <img {...wide} alt="" className="block h-auto w-full" />
+          </picture>
+        </Drawn>
+        <nav
+          aria-label="Footer"
+          className="absolute inset-x-0 top-[41%] z-30 flex justify-center sm:top-[36.5%]"
+        >
+          <ul className="grid grid-cols-2 justify-items-center gap-x-6 sm:flex lg:gap-x-[2.4vw]">
             {LINKS.map(({ href, label }) => (
               <li key={href}>
                 <Link
                   href={href}
-                  className="inline-flex h-11 items-center text-[15px] font-semibold underline-offset-4 [text-shadow:0_1px_10px_rgb(8_10_44/0.9)] hover:underline focus-visible:outline-white"
+                  className="inline-flex h-11 items-center px-1 text-[clamp(1.125rem,1.25vw,1.9rem)] font-bold hover:drawn-link"
                 >
                   {label}
                 </Link>

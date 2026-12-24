@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listNotifications } from '@/lib/account-api';
 import { type Me, useMe, useSignOut } from '@/lib/auth';
-import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_QUIET_ON_DARK, SIZE_MD } from './ui';
+import { cn } from '@/lib/utils';
+import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_QUIET_ON_DARK, POPOVER, SIZE_MD } from './ui';
 
 interface NavLink {
   href: string;
@@ -68,15 +69,24 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Over the walk the words are white; on his paper they are ink.
+  const night = pathname === '/';
+  const quiet = `${night ? `${BUTTON_QUIET_ON_DARK} bg-ink/40` : BUTTON_QUIET} ${SIZE_MD}`;
   const current = (href: string) => (href === pathname ? ('page' as const) : undefined);
 
   return (
-    <header className="relative z-30 mx-auto w-full max-w-[1440px] px-5 text-white md:px-10 xl:px-[72px] print:hidden">
+    <header
+      className={cn(
+        'relative z-30 mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-[72px] print:hidden',
+        night &&
+          'text-white [&_a]:[text-shadow:0_1px_12px_rgb(8_10_44/0.8)] [&_a]:focus-visible:outline-white',
+      )}
+    >
       <div className="flex h-[89px] items-center justify-between gap-6 xl:h-[107px]">
         <Link
           href="/"
           aria-label="Aeron home"
-          className="rounded-lg font-hand text-[42px] leading-none [text-shadow:0_2px_16px_rgb(8_10_44/0.6)] focus-visible:outline-white xl:text-[48px]"
+          className="rounded-lg font-hand text-[42px] leading-none xl:text-[48px]"
         >
           Aeron
         </Link>
@@ -89,9 +99,9 @@ export function SiteHeader() {
                   href={href}
                   aria-label={name}
                   aria-current={current(href)}
-                  className="group flex h-11 max-w-[180px] items-center gap-2 rounded-full px-3 text-[15px] font-semibold [text-shadow:0_1px_10px_rgb(8_10_44/0.8)] hover:underline hover:underline-offset-8 focus-visible:outline-white aria-[current=page]:no-underline"
+                  className="group flex h-11 max-w-[200px] items-center gap-2 rounded-field px-3 text-lg font-bold"
                 >
-                  <span className="truncate py-2 group-aria-[current=page]:brush-line group-aria-[current=page]:overflow-visible">
+                  <span className="truncate py-1 group-hover:overflow-visible group-hover:red-line group-aria-[current=page]:overflow-visible group-aria-[current=page]:red-line">
                     {label}
                   </span>
                   {badge ? <Badge count={badge} testId="unread-badge" /> : null}
@@ -100,15 +110,11 @@ export function SiteHeader() {
             ))}
             <li className="ml-2">
               {me ? (
-                <button
-                  type="button"
-                  onClick={() => signOut.mutate()}
-                  className={`${BUTTON_QUIET_ON_DARK} ${SIZE_MD}`}
-                >
+                <button type="button" onClick={() => signOut.mutate()} className={quiet}>
                   Sign out
                 </button>
               ) : (
-                <Link href="/sign-in" className={`${BUTTON_PRIMARY} ${SIZE_MD} !outline-white`}>
+                <Link href="/sign-in" className={`${BUTTON_PRIMARY} ${SIZE_MD}`}>
                   Sign in
                 </Link>
               )}
@@ -122,7 +128,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="mobile-nav"
           onClick={() => setOpen((value) => !value)}
-          className={`${BUTTON_QUIET_ON_DARK} ${SIZE_MD} bg-ink/40 lg:hidden`}
+          className={`${quiet} lg:hidden`}
         >
           {open ? 'Close' : 'Menu'}
         </button>
@@ -132,7 +138,7 @@ export function SiteHeader() {
         <nav
           id="mobile-nav"
           aria-label="Primary"
-          className="absolute inset-x-5 top-[80px] rounded-card border border-line bg-sheet p-3 text-ink shadow-float md:inset-x-10 lg:hidden"
+          className={`${POPOVER} absolute inset-x-5 top-[80px] [text-shadow:none] md:inset-x-10 lg:hidden [&_a]:[text-shadow:none] [&_a]:focus-visible:outline-scarf`}
         >
           <ul className="flex flex-col">
             {[...links, ...(me ? [] : [{ href: '/sign-in', label: 'Sign in' } as NavLink])].map(
@@ -143,16 +149,18 @@ export function SiteHeader() {
                     aria-label={name}
                     aria-current={current(href)}
                     onClick={() => setOpen(false)}
-                    className="group flex h-12 items-center gap-2 rounded-inset px-4 text-base font-semibold hover:bg-cream"
+                    className="group flex h-12 items-center gap-2 rounded-field px-4 text-lg font-bold"
                   >
-                    <span className="py-1 group-aria-[current=page]:brush-line">{label}</span>
+                    <span className="group-hover:red-line group-aria-[current=page]:red-line">
+                      {label}
+                    </span>
                     {badge ? <Badge count={badge} /> : null}
                   </Link>
                 </li>
               ),
             )}
             {me && (
-              <li className="mt-2 border-t border-line pt-3">
+              <li className="line-top mt-3 pt-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -176,7 +184,7 @@ function Badge({ count, testId }: { count: number; testId?: string }) {
   return (
     <span
       data-testid={testId}
-      className="grid h-5 min-w-5 place-items-center rounded-full bg-scarf px-1.5 text-xs leading-none font-bold text-white [text-shadow:none]"
+      className="grid h-6 min-w-6 place-items-center rounded-full bg-scarf bg-[url(/sketch/spot.webp)] bg-size-[100%_100%] px-1.5 font-sans text-xs leading-none font-bold text-white [text-shadow:none]"
     >
       {count}
     </span>

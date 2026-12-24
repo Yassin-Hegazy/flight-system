@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PlaceLink } from '@/components/place-link';
-import { HEADING } from '@/components/ui';
+import { HEADING, TEXT_LINK } from '@/components/ui';
 import { DESTINATIONS } from '@/components/walk/destinations';
 
 /** Four that Cairo flies to directly, so the search opens with both ends filled in. */
@@ -15,19 +15,15 @@ export function StartPlaces() {
         <h2 id="start-places" className={HEADING}>
           Or start from a place
         </h2>
-        <Link
-          href="/destinations"
-          className="text-base font-semibold underline decoration-scarf decoration-2 underline-offset-4 hover:text-scarf-deep"
-        >
+        <Link href="/destinations" className={`${TEXT_LINK} text-lg`}>
           All thirteen places
         </Link>
       </div>
       <ul className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-        {PLACES.map((place, index) => (
+        {PLACES.map((place) => (
           <li key={place.name}>
             <PlaceLink
               place={place}
-              className={`aspect-[4/3] ${index % 2 ? 'painted-patch-2' : 'painted-patch'}`}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             />
           </li>

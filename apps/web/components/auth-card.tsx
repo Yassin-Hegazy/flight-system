@@ -5,7 +5,7 @@ import { BUTTON_PRIMARY, CARD, SIZE_LG } from './ui';
 /** A form's submit button: the view's one primary action, full width. */
 export const SUBMIT_CLASS = `${BUTTON_PRIMARY} ${SIZE_LG} w-full`;
 
-/** The frame shared by the sign-in and register pages: the title in the sky, the form on a sheet. */
+/** The frame shared by the sign-in and register pages: the title and the form, beside his drawing. */
 export function AuthCard({
   title,
   hint,
@@ -17,22 +17,18 @@ export function AuthCard({
 }) {
   return (
     <main className="flex-1">
-      <Sky title={title} hint={hint} className="max-w-[640px] md:px-5 md:pb-52 xl:px-5" />
-      <div className="relative mx-auto -mt-12 w-full max-w-[640px] px-5 pb-24 md:-mt-32">
-        <div className={CARD}>{children}</div>
-      </div>
+      <Sky title={title} hint={hint} beside narrow className="pb-14">
+        <div className={`${CARD} mt-8 max-w-[520px]`}>{children}</div>
+      </Sky>
     </main>
   );
 }
 
-/** An error that belongs to no single field, announced when it appears. */
+/** A note in red pencil: an error that belongs to no single field, announced when it appears. */
 export function FormAlert({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p
-      role="alert"
-      className="rounded-field border border-danger bg-sheet p-3 text-sm font-semibold text-danger"
-    >
+    <p role="alert" className="drawn-alert p-3 px-4 text-base font-bold text-danger">
       {message}
     </p>
   );

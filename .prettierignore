@@ -9,3 +9,4 @@ apps/web/playwright-report/
 apps/web/test-results/
 # Data written by scripts, not by hand
 apps/web/public/walk/*.json
+apps/web/public/sketch/**/*.json

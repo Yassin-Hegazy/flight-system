@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormAlert } from '@/components/auth-card';
-import { StatusPill } from '@/components/page-parts';
+import { Stamp } from '@/components/page-parts';
 import {
   actionLabel,
   changeLines,
@@ -15,7 +15,7 @@ import {
   utcDay,
 } from '@/lib/admin-api';
 import { errorMessage } from '@/lib/api';
-import { CARD_DARK, HEADING } from '@/components/ui';
+import { CARD_DARK, HEADING, TEXT_LINK } from '@/components/ui';
 import { STATUS_LABEL } from '@/lib/flights-api';
 import { dayOf, formatInstant, timeOf } from '@/lib/format';
 import {
@@ -23,6 +23,7 @@ import {
   CardHeading,
   INK_BUTTON,
   MAIN_BUTTON,
+  NOTE,
   QUIET_BUTTON,
   Stat,
 } from './admin-parts';
@@ -67,7 +68,7 @@ export function Dashboard() {
 
       <ServiceHealth />
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-4">
         <Link href="/admin/flights/new" className={MAIN_BUTTON}>
           Create a flight
         </Link>
@@ -84,9 +85,7 @@ export function Dashboard() {
           <CardHeading title="Next departures" id="next-title" />
           {next.data &&
             (next.data.items.length === 0 ? (
-              <p className="rounded-card border border-line bg-sheet p-5 font-semibold">
-                Nothing scheduled ahead.
-              </p>
+              <p className={NOTE}>Nothing scheduled ahead.</p>
             ) : (
               <AdminTable
                 name="Next departures"
@@ -104,7 +103,7 @@ export function Dashboard() {
                       {timeOf(flight.scheduledDepartureLocal)}
                     </td>
                     <td>
-                      <StatusPill label={STATUS_LABEL[flight.status]} />
+                      <Stamp label={STATUS_LABEL[flight.status]} />
                     </td>
                     <td className="text-right">
                       <Link
@@ -119,7 +118,7 @@ export function Dashboard() {
                 ))}
               </AdminTable>
             ))}
-          <Link href="/admin/flights" className="self-start text-sm font-bold underline">
+          <Link href="/admin/flights" className={`${TEXT_LINK} self-start text-lg`}>
             All flights
           </Link>
         </section>
@@ -133,23 +132,23 @@ export function Dashboard() {
           </h2>
           {recent.data &&
             (recent.data.length === 0 ? (
-              <p className="text-sm text-haze">No changes yet.</p>
+              <p className="text-lg text-haze">No changes yet.</p>
             ) : (
               <ul aria-label="Recent changes" className="flex flex-col gap-4">
                 {recent.data.slice(0, RECENT).map((entry) => (
-                  <li key={entry.id} className="border-t border-white/25 pt-3">
-                    <p className="text-base font-semibold">{actionLabel(entry.action)}</p>
-                    <p className="mt-1 text-sm break-all">
+                  <li key={entry.id} className="line-top pt-4">
+                    <p className="text-lg leading-tight font-bold">{actionLabel(entry.action)}</p>
+                    <p className="mt-1 text-base break-all">
                       {changeLines(entry)[0] ?? entry.target}
                     </p>
-                    <p className="mt-1 text-[13px] text-haze">{formatInstant(entry.createdAt)}</p>
+                    <p className="mt-1 text-[15px] text-haze">{formatInstant(entry.createdAt)}</p>
                   </li>
                 ))}
               </ul>
             ))}
           <Link
             href="/admin/audit"
-            className="self-start text-[15px] font-semibold underline underline-offset-4 focus-visible:outline-white"
+            className={`${TEXT_LINK} self-start text-lg hover:text-white focus-visible:outline-white`}
           >
             The whole audit trail
           </Link>
@@ -175,7 +174,7 @@ function ServiceHealth() {
   if (health.isPending) return null;
   const well = health.data?.database === 'connected';
   return (
-    <p className="flex items-center gap-3 text-base font-medium">
+    <p className="flex items-center gap-3 text-lg">
       <span
         aria-hidden="true"
         className={`size-3 shrink-0 rounded-full ${well ? 'bg-[#3f7d4a]' : 'bg-danger'}`}

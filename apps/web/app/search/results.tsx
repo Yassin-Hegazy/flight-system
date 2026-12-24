@@ -1,6 +1,5 @@
 'use client';
 
-import { Plane } from 'lucide-react';
 import Link from 'next/link';
 import { dayOf, describeLine, formatDuration, formatMoney, timeOf } from '@/lib/format';
 import {
@@ -9,11 +8,13 @@ import {
   type SearchResult,
   SORT_OPTIONS,
 } from '@/lib/search-api';
+import { BlankPage, Route } from '@/components/page-parts';
 import {
   BUTTON_PRIMARY,
   BUTTON_QUIET,
   BUTTON_SECONDARY,
   CARD,
+  FIGURE,
   HEADING,
   LABEL,
   SIZE_MD,
@@ -58,7 +59,7 @@ export function ResultsSection(props: ResultsSectionProps) {
           <h2 id={headingId} className={HEADING}>
             {title}
           </h2>
-          <p role="status" className="mt-1 text-[15px] font-medium text-ink-soft">
+          <p role="status" className="mt-1 text-lg text-ink-soft">
             {page.total === 1 ? '1 flight' : `${page.total} flights`}
           </p>
         </div>
@@ -88,7 +89,7 @@ export function ResultsSection(props: ResultsSectionProps) {
           onFlexible={props.onFlexible}
         />
       ) : (
-        <ol className="flex flex-col gap-3" aria-label={`${title} results`}>
+        <ol className="flex flex-col gap-6" aria-label={`${title} results`}>
           {page.items.map((result) => (
             <li key={result.flightId}>
               <ResultCard result={result} party={party} selection={selection} />
@@ -107,7 +108,7 @@ export function ResultsSection(props: ResultsSectionProps) {
           >
             Previous
           </button>
-          <span className="text-sm text-muted-foreground">Page {page.page}</span>
+          <span className="text-base text-ink-soft">Page {page.page}</span>
           <button
             type="button"
             className={BUTTON_CLASS}
@@ -133,24 +134,22 @@ function EmptyState({
 }) {
   if (!filtered) {
     return (
-      <div className={`${CARD} flex flex-col items-center gap-2 text-center`}>
-        <p className="font-story text-2xl font-semibold">No flights on this day</p>
-        <p className="text-base text-ink-soft">Try another date or route.</p>
+      <BlankPage title="No flights on this day">
+        <p className="text-lg text-ink-soft">Try another date or route.</p>
         {onFlexible && (
-          <button type="button" className={`${BUTTON_CLASS} mt-3`} onClick={onFlexible}>
+          <button type="button" className={`${BUTTON_CLASS} mt-2`} onClick={onFlexible}>
             Look at the days around it
           </button>
         )}
-      </div>
+      </BlankPage>
     );
   }
   return (
-    <div className={`${CARD} flex flex-col items-center gap-4 text-center`}>
-      <p className="font-story text-2xl font-semibold">No flights match these filters</p>
-      <button type="button" className={BUTTON_CLASS} onClick={onClearFilters}>
+    <BlankPage title="No flights match these filters">
+      <button type="button" className={`${BUTTON_CLASS} mt-2`} onClick={onClearFilters}>
         Clear filters
       </button>
-    </div>
+    </BlankPage>
   );
 }
 
@@ -196,14 +195,11 @@ function DelayNote({ estimated, scheduled }: { estimated?: string; scheduled: st
 /** US-FS-08: each leg, with the layover before it. */
 function ConnectionLegs({ legs }: { legs: SearchResult['legs'] }) {
   return (
-    <ol
-      className="col-span-3 flex flex-col gap-1 border-t border-line pt-2"
-      aria-label="Connection"
-    >
+    <ol className="line-top col-span-3 flex flex-col gap-1 pt-3" aria-label="Connection">
       {legs.map((leg, index) => (
         <li
           key={leg.flightId}
-          className="flex flex-wrap items-center gap-x-2 text-sm text-ink-soft"
+          className="flex flex-wrap items-center gap-x-2 text-base text-ink-soft"
         >
           {index > 0 && (
             <span className="font-bold text-ink">
@@ -236,56 +232,38 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
       className={cn(
         CARD,
         'grid gap-6 sm:p-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-10',
-        chosen && 'border-scarf shadow-[inset_0_0_0_2px_var(--color-scarf)]',
+        chosen && 'outline-3 outline-offset-8 outline-scarf outline-dashed',
       )}
       data-testid="search-result"
     >
       <div className="flex min-w-0 flex-col gap-5">
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-story text-xl leading-tight font-semibold">
-            {result.airline.name}
-          </span>
+          <span className={`${FIGURE} text-[28px]`}>{result.airline.name}</span>
           <span className={LABEL}>
             {result.flightNumber} · {CABIN_LABEL[result.cabin]}
           </span>
         </p>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
           <p className="flex flex-col">
-            <time
-              dateTime={result.departureLocal}
-              className="font-story text-[34px] leading-none font-semibold"
-            >
+            <time dateTime={result.departureLocal} className={`${FIGURE} text-[46px]`}>
               {timeOf(result.departureLocal)}
             </time>
-            <span className="mt-2 text-[15px] font-semibold text-ink-soft">
-              {result.origin.code}
-            </span>
+            <span className="mt-1 text-lg font-bold text-ink-soft">{result.origin.code}</span>
           </p>
           <p className="flex flex-col items-center text-center">
-            <span aria-hidden="true" className="flex w-full max-w-[280px] items-center">
-              <span className="size-2 shrink-0 rounded-full bg-ink" />
-              <span className="h-0 flex-1 border-t-2 border-dashed border-input" />
-              <Plane className="mx-1 size-5 rotate-45 text-scarf" />
-              <span className="h-0 flex-1 border-t-2 border-dashed border-input" />
-              <span className="size-2 shrink-0 rounded-full bg-ink" />
-            </span>
+            <Route />
             <span className="sr-only">to</span>
-            <span className="mt-1 text-sm font-medium text-ink-soft">
+            <span className="text-base text-ink-soft">
               {stops} · {formatDuration(result.durationMinutes)}
             </span>
           </p>
           <p className="flex flex-col items-end sm:items-start">
-            <time
-              dateTime={result.arrivalLocal}
-              className="font-story text-[34px] leading-none font-semibold"
-            >
+            <time dateTime={result.arrivalLocal} className={`${FIGURE} text-[46px]`}>
               {timeOf(result.arrivalLocal)}
             </time>
-            <span className="mt-2 text-[15px] font-semibold text-ink-soft">
-              {result.destination.code}
-            </span>
+            <span className="mt-1 text-lg font-bold text-ink-soft">{result.destination.code}</span>
           </p>
-          <p className="col-span-3 text-sm font-medium text-ink-soft">
+          <p className="col-span-3 text-base text-ink-soft">
             {dayOf(result.departureLocal)}
             <DelayNote
               estimated={result.estimatedDepartureLocal}
@@ -301,18 +279,15 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-end xl:border-t-0 xl:pt-0">
+      <div className="line-top flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-end xl:pt-0 xl:before:hidden">
         <div className="xl:text-right">
-          <p
-            className="font-story text-[34px] leading-none font-semibold"
-            data-testid="result-total"
-          >
+          <p className={`${FIGURE} text-[46px]`} data-testid="result-total">
             {formatMoney(result.total)}
           </p>
-          <p className="mt-2 text-sm text-ink-soft">
+          <p className="text-base text-ink-soft">
             Total · {formatMoney(result.adultFare)} per adult
           </p>
-          <ul className="text-[13px] text-ink-soft" aria-label="Price breakdown">
+          <ul className="font-sans text-[13px] text-ink-soft" aria-label="Price breakdown">
             {result.breakdown.map((line) => (
               <li key={line.passengerType}>
                 {describeLine(line)} = {formatMoney(line.amount)}
@@ -320,7 +295,7 @@ function ResultCard({ result, party, selection }: ResultCardProps) {
             ))}
           </ul>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-5 gap-y-4">
           <Link
             href={detailsHref}
             aria-label={`View flight ${result.flightNumber}`}
@@ -382,7 +357,7 @@ export function FlexibleResultsSection(props: FlexibleResultsProps) {
           <h2 id="flexible-heading" className={HEADING}>
             Best fares by date
           </h2>
-          <p role="status" className="mt-1 text-[15px] font-medium text-ink-soft">
+          <p role="status" className="mt-1 text-lg text-ink-soft">
             {withFlights === page.days.length
               ? `${withFlights} ${withFlights === 1 ? 'day' : 'days'} with flights`
               : `${withFlights} of ${page.days.length} days with flights`}
@@ -409,21 +384,19 @@ export function FlexibleResultsSection(props: FlexibleResultsProps) {
 
       {withFlights === 0 && <EmptyState filtered={filtered} onClearFilters={onClearFilters} />}
 
-      <ol className="flex flex-col gap-5" aria-label="Best flights by date">
+      <ol className="flex flex-col gap-8" aria-label="Best flights by date">
         {page.days.map((day) => (
           <li key={day.date} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-story text-xl font-semibold">{dayOf(day.date)}</h3>
-              <p className="text-sm font-medium text-ink-soft">
+              <h3 className={`${FIGURE} text-[28px]`}>{dayOf(day.date)}</h3>
+              <p className="text-base text-ink-soft">
                 {day.total === 1 ? '1 flight' : `${day.total} flights`}
               </p>
             </div>
             {day.best ? (
               <ResultCard result={day.best} party={party} />
             ) : (
-              <p className="rounded-card bg-cream p-5 text-[15px] text-ink-soft">
-                No flights on this day.
-              </p>
+              <p className="wash-cream p-5 text-lg text-ink-soft">No flights on this day.</p>
             )}
           </li>
         ))}

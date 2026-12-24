@@ -7,9 +7,9 @@ import { type FormEvent, useState } from 'react';
 import { AirportInput } from '@/app/search/airport-input';
 import { RAIL, RAIL_BUTTON, RAIL_CONTROL, RailCell } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
-import { PAGE, StatusPill } from '@/components/page-parts';
+import { BlankPage, PAGE, Stamp } from '@/components/page-parts';
 import { Sky } from '@/components/sky';
-import { BUTTON_QUIET, CARD, HEADING, LABEL, SIZE_MD } from '@/components/ui';
+import { BUTTON_QUIET, CARD, FIGURE, HEADING, LABEL, SIZE_MD } from '@/components/ui';
 import { errorMessage, formText } from '@/lib/api';
 import { type Flight, type FlightStatus, listRouteFlights, STATUS_LABEL } from '@/lib/flights-api';
 import { dayOf, timeOf } from '@/lib/format';
@@ -45,18 +45,13 @@ export function StatusView() {
 
   return (
     <>
-      <Sky
-        narrow
-        title="Flight status"
-        hint="Every flight on a route, on the day you choose."
-        className="pb-32 md:pb-40"
-      >
+      <Sky narrow title="Flight status" hint="Every flight on a route, on the day you choose.">
         <StatusForm key={params.toString()} origin={origin} destination={destination} date={date} />
       </Sky>
       <div className={PAGE}>
         {!asked && <Meanings />}
         {flights.isLoading && (
-          <p role="status" className="text-lg font-medium text-ink-soft">
+          <p role="status" className="text-xl text-ink-soft">
             Looking up the flights…
           </p>
         )}
@@ -94,7 +89,7 @@ function StatusForm({ origin, destination, date }: Question) {
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Flight status" className={cn(RAIL, 'mt-8')}>
+    <form onSubmit={submit} noValidate aria-label="Flight status" className={RAIL}>
       <div className="flex flex-col lg:flex-1 lg:flex-row">
         <RailCell id="status-origin" label="From" error={errors.origin}>
           {(control) => (
@@ -156,10 +151,10 @@ function Meanings() {
         {(Object.keys(MEANINGS) as FlightStatus[]).map((status) => (
           <div
             key={status}
-            className="flex items-center gap-4 border-t border-line py-4 text-base sm:gap-5"
+            className="line-top flex items-center gap-4 py-4 text-lg leading-snug sm:gap-5"
           >
-            <dt className="w-24 shrink-0">
-              <StatusPill label={STATUS_LABEL[status]} />
+            <dt className="w-28 shrink-0">
+              <Stamp label={STATUS_LABEL[status]} />
             </dt>
             <dd>{MEANINGS[status]}</dd>
           </div>
@@ -172,10 +167,9 @@ function Meanings() {
 function Board({ flights, date }: { flights: Flight[]; date: string }) {
   if (flights.length === 0) {
     return (
-      <div className={`${CARD} flex flex-col gap-2`}>
-        <p className="font-story text-2xl font-semibold">No flights on this route that day.</p>
-        <p className="text-base text-ink-soft">Try another day, or turn the route around.</p>
-      </div>
+      <BlankPage title="No flights on this route that day.">
+        <p className="text-lg text-ink-soft">Try another day, or turn the route around.</p>
+      </BlankPage>
     );
   }
   const [{ origin, destination }] = flights;
@@ -185,12 +179,12 @@ function Board({ flights, date }: { flights: Flight[]; date: string }) {
         <h2 id="board-title" className={HEADING}>
           {origin.city} to {destination.city}
         </h2>
-        <p className="mt-1 text-base text-ink-soft">
+        <p className="mt-1 text-lg text-ink-soft">
           {dayOf(date)} · {flights.length} {flights.length === 1 ? 'flight' : 'flights'} · times are
           local to each airport
         </p>
       </div>
-      <ul aria-label="Flights" className={`${CARD} divide-y divide-line py-1 sm:py-2`}>
+      <ul aria-label="Flights" className={`${CARD} py-2 sm:py-3`}>
         {flights.map((flight) => (
           <Row key={flight.id} flight={flight} />
         ))}
@@ -203,26 +197,23 @@ function Row({ flight }: { flight: Flight }) {
   const { estimatedDepartureLocal: moved, scheduledDepartureLocal: planned } = flight;
   const cancelled = flight.status === 'CANCELLED';
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-5 sm:grid-cols-[150px_1fr_auto_auto]">
+    <li className="not-first:line-top grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-5 sm:grid-cols-[150px_1fr_auto_auto]">
       <div>
         <time
           dateTime={moved ?? planned}
-          className={cn(
-            'font-story text-[30px] leading-none font-semibold',
-            cancelled && 'text-ink-soft line-through',
-          )}
+          className={cn(FIGURE, 'text-[42px]', cancelled && 'text-ink-soft line-through')}
         >
           {timeOf(moved ?? planned)}
         </time>
         {moved && <p className={`mt-1 ${LABEL}`}>Scheduled {timeOf(planned)}</p>}
       </div>
       <div className="max-sm:order-3">
-        <p className="text-lg leading-tight font-semibold">{flight.airline.name}</p>
+        <p className="text-xl leading-tight font-bold">{flight.airline.name}</p>
         <p className={LABEL}>
           {flight.flightNumber} · arrives {timeOf(flight.scheduledArrivalLocal)}
         </p>
       </div>
-      <StatusPill label={STATUS_LABEL[flight.status]} />
+      <Stamp label={STATUS_LABEL[flight.status]} />
       <Link
         href={`/flights/${flight.id}`}
         aria-label={`Open flight ${flight.flightNumber}`}

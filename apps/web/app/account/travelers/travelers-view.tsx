@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert, SUBMIT_CLASS } from '@/components/auth-card';
+import { BlankPage } from '@/components/page-parts';
 import {
   BUTTON_DANGER,
   BUTTON_QUIET,
   CARD,
+  FIGURE,
   HEADING,
   LABEL,
   SIZE_LG,
@@ -39,7 +41,7 @@ export function TravelersView() {
       <section aria-label="Your saved travelers" className={`${CARD} flex flex-col gap-4`}>
         <p className={LABEL}>{travelers.data.length} of 10 saved</p>
         {travelers.data.length === 0 ? (
-          <p className="text-base font-bold">No saved travelers yet.</p>
+          <BlankPage title="No saved travelers yet." />
         ) : (
           <ul aria-label="Saved travelers" className="flex flex-col gap-3">
             {travelers.data.map((traveler) => (
@@ -47,7 +49,7 @@ export function TravelersView() {
             ))}
           </ul>
         )}
-        <p className="rounded-inset bg-cream p-4 text-[15px] text-ink-soft">
+        <p className="wash-cream p-5 text-lg leading-snug text-ink-soft">
           A saved traveler fills in passenger details when you book. Editing one never changes an
           existing booking.
         </p>
@@ -70,21 +72,21 @@ function Row({ traveler, onEdit }: { traveler: SavedTraveler; onEdit: () => void
     .toUpperCase();
 
   return (
-    <li className="flex flex-col gap-3 rounded-inset border border-line bg-sheet p-4">
+    <li className="not-first:line-top flex flex-col gap-3 px-1 py-4">
       <div className="flex items-center gap-4">
         <span
           aria-hidden="true"
-          className="night grid size-[52px] shrink-0 place-items-center rounded-full font-story text-lg font-semibold text-white"
+          className={`${FIGURE} drawn-button paint-ink grid size-[56px] shrink-0 place-items-center text-2xl text-white`}
         >
           {initials}
         </span>
         <div className="min-w-0">
-          <p className="truncate font-story text-xl font-semibold">{traveler.name}</p>
+          <p className={`${FIGURE} truncate py-1 text-[30px]`}>{traveler.name}</p>
           <p className={LABEL}>Born {traveler.dateOfBirth}</p>
         </div>
       </div>
       <FormAlert message={remove.isError ? errorMessage(remove.error) : null} />
-      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+      <div className="flex flex-wrap justify-end gap-x-5 gap-y-4">
         {asking ? (
           <>
             <button

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { FormAlert } from '@/components/auth-card';
 import { MAIN_LINK, PAGE_WIDE } from '@/components/page-parts';
 import { PlacePicture } from '@/components/place-picture';
 import { Sky } from '@/components/sky';
@@ -77,8 +78,8 @@ export function SearchView() {
 
   return (
     <>
-      <Sky {...headingOf(params, found)} className="pb-32 md:pb-40">
-        <div className="mt-8 flex flex-col gap-4">
+      <Sky {...headingOf(params, found)}>
+        <div className="flex flex-col gap-5">
           <ErrorBanner failed={search.isError} requestError={requestError} />
           <SearchForm
             key={query}
@@ -93,7 +94,7 @@ export function SearchView() {
         {!canSearch(params) && <StartPlaces />}
         <PendingNote pending={search.isFetching} hasData={Boolean(search.data)} />
         {search.data || rejectsFilter(errors) ? (
-          <div className="grid items-start gap-8 lg:grid-cols-[272px_minmax(0,1fr)]">
+          <div className="grid items-start gap-8 lg:grid-cols-[290px_minmax(0,1fr)]">
             <div className="flex flex-col gap-6">
               <PlacePicture code={params.get('destination')} className="hidden lg:block" />
               <FiltersPanel
@@ -144,7 +145,7 @@ function airlinesOf(client: ReturnType<typeof useQueryClient>): Record<string, s
 function PendingNote({ pending, hasData }: { pending: boolean; hasData: boolean }) {
   if (!pending || hasData) return null;
   return (
-    <p role="status" className="text-lg font-medium text-ink-soft">
+    <p role="status" className="text-xl text-ink-soft">
       Searching…
     </p>
   );
@@ -212,9 +213,6 @@ function headingOf(params: URLSearchParams, results: SearchResult[]) {
   };
 }
 
-const ALERT_CLASS =
-  'rounded-field border border-danger bg-sheet p-3 text-sm font-semibold text-danger';
-
 /** Errors that belong to no form field (an unknown airport, a bad sort), or an outage. */
 function ErrorBanner({
   failed,
@@ -225,19 +223,11 @@ function ErrorBanner({
 }) {
   if (!failed) return null;
   if (!requestError) {
-    return (
-      <p role="alert" className={ALERT_CLASS}>
-        Search is unavailable right now. Please try again.
-      </p>
-    );
+    return <FormAlert message="Search is unavailable right now. Please try again." />;
   }
   const placed = Object.keys(requestError.fieldErrors ?? {}).some((name) => FORM_FIELDS.has(name));
   if (placed) return null;
-  return (
-    <p role="alert" className={ALERT_CLASS}>
-      {requestError.message}
-    </p>
-  );
+  return <FormAlert message={requestError.message} />;
 }
 
 /** The party and cabin of this search, with the API's defaults filled in. */
@@ -329,7 +319,7 @@ function Results({ outcome, update, party }: ResultsProps) {
             Continue to booking
           </Link>
         ) : (
-          <p role="status" className="text-base font-semibold">
+          <p role="status" className="text-xl font-bold">
             Select an outbound and a return flight to book them together.
           </p>
         )}

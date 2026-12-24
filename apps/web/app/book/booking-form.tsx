@@ -18,7 +18,7 @@ import {
   quoteFlight,
   type SavedTraveler,
 } from '@/lib/booking-api';
-import { CARD, CARD_DARK, LABEL_ON_DARK } from '@/components/ui';
+import { CARD, CARD_DARK, FIGURE, HEADING, LABEL_ON_DARK } from '@/components/ui';
 import { dayOf, describeLine, formatMoney, timeOf } from '@/lib/format';
 
 const TYPE_LABEL: Record<PassengerType, string> = {
@@ -196,12 +196,9 @@ function PassengersForm({ trip, priced, saved, signInPath }: PassengersFormProps
   return (
     <form onSubmit={onSubmit} noValidate aria-label="Passengers" className="flex flex-col gap-6">
       {changed && priceChanged ? (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-card border-2 border-danger bg-sheet p-5"
-        >
-          <p className="text-lg font-extrabold">{errorMessage(booking.error)}</p>
-          <p className="text-sm font-medium">
+        <div role="alert" className="drawn-alert flex flex-col gap-3 p-5">
+          <p className="text-xl font-bold">{errorMessage(booking.error)}</p>
+          <p className="text-lg leading-snug">
             New total {formatMoney({ amountMinor: changed.total, currency: changed.currency })}. You
             were shown {formatMoney({ amountMinor: shownTotal, currency })}. Nothing has been
             booked.
@@ -226,7 +223,7 @@ function PassengersForm({ trip, priced, saved, signInPath }: PassengersFormProps
         const person = people[index];
         return (
           <fieldset key={index} className={`${CARD} grid gap-4 sm:grid-cols-3`}>
-            <legend className="float-left mb-1 w-full font-story text-[22px] font-semibold sm:col-span-3">
+            <legend className={`${FIGURE} float-left mb-1 w-full text-[30px] sm:col-span-3`}>
               Passenger {index + 1}, {TYPE_LABEL[type]}
             </legend>
             {saved.length > 0 && (
@@ -323,9 +320,9 @@ function TripSummary({
   const currency = priced[0].total.currency;
   return (
     <aside aria-label="Your trip" className={`${CARD_DARK} flex flex-col gap-5`}>
-      <h2 className="font-story text-[26px] leading-tight font-semibold">Your trip</h2>
+      <h2 className={HEADING}>Your trip</h2>
       {priced.map((quote, index) => (
-        <div key={quote.flightId} className="flex flex-col gap-2 border-b border-white/25 pb-5">
+        <div key={quote.flightId} className="line-top flex flex-col gap-2 pt-5">
           <p className={LABEL_ON_DARK}>
             {priced.length > 1
               ? index === 0
@@ -336,15 +333,15 @@ function TripSummary({
               : 'Flight'}{' '}
             · {quote.flightNumber} · {quote.airline.name}
           </p>
-          <p className="font-story text-[28px] leading-tight font-semibold">
+          <p className={`${FIGURE} text-[40px]`}>
             {quote.origin.code} <span aria-hidden="true">→</span>
             <span className="sr-only">to</span> {quote.destination.code}
           </p>
-          <p className="text-[15px] font-medium">
+          <p className="text-lg leading-snug">
             {dayOf(quote.departureLocal)} · {timeOf(quote.departureLocal)} to{' '}
             {timeOf(quote.arrivalLocal)} · {cabin === 'ECONOMY' ? 'Economy' : 'Business'}
           </p>
-          <ul className="text-sm text-haze">
+          <ul className="font-sans text-sm text-haze">
             {quote.breakdown.map((line) => (
               <li key={line.passengerType}>
                 {describeLine(line)} = {formatMoney(line.amount)}
@@ -353,16 +350,13 @@ function TripSummary({
           </ul>
         </div>
       ))}
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="line-top flex items-baseline justify-between gap-4 pt-5">
         <p className={LABEL_ON_DARK}>Total</p>
-        <p
-          data-testid="booking-total"
-          className="font-story text-[32px] leading-none font-semibold"
-        >
+        <p data-testid="booking-total" className={`${FIGURE} text-[44px]`}>
           {formatMoney({ amountMinor: shownTotal, currency })}
         </p>
       </div>
-      <p className="text-sm text-haze">
+      <p className="text-base leading-snug text-haze">
         Continuing holds these seats for 15 minutes while you pay. You are not charged yet.
       </p>
     </aside>

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Administration · Aeron' };
 export default function AdminLayout({ children }: LayoutProps<'/admin'>) {
   return (
     <main className="flex-1">
-      <Sky hour="night" className="pb-24 md:pb-32 xl:pt-[130px]">
+      <Sky hour="night" beside small>
         <Suspense fallback={<div className="h-11" />}>
           <AdminNav />
         </Suspense>

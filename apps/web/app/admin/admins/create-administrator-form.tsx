@@ -44,7 +44,7 @@ export function CreateAdministratorForm() {
         <h2 id="create-admin-title" className={HEADING}>
           Create an administrator
         </h2>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-2 text-lg leading-snug text-ink-soft">
           This creates an account with the ADMIN role immediately.
         </p>
       </div>
@@ -90,7 +90,7 @@ export function CreateAdministratorForm() {
         <span aria-hidden="true">↗</span>
       </button>
       {create.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           {create.data} is now an administrator and can sign in.
         </p>
       )}

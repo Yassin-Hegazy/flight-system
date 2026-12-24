@@ -6,7 +6,7 @@ import { Field, INPUT_CLASS } from '@/app/search/field';
 import { FormAlert } from '@/components/auth-card';
 import { type AirportRecord, saveAirport } from '@/lib/admin-api';
 import { errorMessage, fieldErrorsOf, formText } from '@/lib/api';
-import { ADMIN_CARD, CardHeading, MAIN_BUTTON, SMALL_BUTTON } from '../admin-parts';
+import { ADMIN_CARD, CardHeading, MAIN_BUTTON, QUIET_BUTTON } from '../admin-parts';
 
 const FIELDS: { name: keyof AirportRecord; label: string; hint?: string }[] = [
   { name: 'name', label: 'Airport name' },
@@ -86,18 +86,18 @@ export function AirportForm({
           )}
         </Field>
       ))}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-4">
         <button type="submit" disabled={save.isPending} className={MAIN_BUTTON}>
           Save airport
         </button>
         {editing && (
-          <button type="button" onClick={onDone} className={`${SMALL_BUTTON} text-ink underline`}>
+          <button type="button" onClick={onDone} className={QUIET_BUTTON}>
             Add a new one instead
           </button>
         )}
       </div>
       {save.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           Airport saved.
         </p>
       )}

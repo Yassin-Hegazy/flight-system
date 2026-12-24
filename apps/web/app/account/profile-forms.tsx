@@ -110,7 +110,7 @@ export function ProfileForm() {
           {save.isPending ? 'Saving…' : 'Save profile'}
         </button>
         {save.isSuccess && (
-          <p role="status" className="text-sm font-bold">
+          <p role="status" className="text-lg font-bold">
             Profile saved.
           </p>
         )}
@@ -181,7 +181,7 @@ export function PasswordForm() {
         {change.isPending ? 'Updating…' : 'Update password'}
       </button>
       {change.isSuccess && (
-        <p role="status" className="text-sm font-bold">
+        <p role="status" className="text-lg font-bold">
           Password updated.
         </p>
       )}
