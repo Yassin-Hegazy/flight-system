@@ -67,7 +67,7 @@ export function Field({ id, label, error, hint, className, children }: FieldProp
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={`flex flex-col gap-1.5 ${className ?? ''}`}>
+    <div className={`relative flex flex-col gap-1.5 ${className ?? ''}`}>
       <label htmlFor={id} className="text-base font-bold">
         {label}
       </label>

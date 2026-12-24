@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { stubAirports } from './airports';
 
 /**
  * Flight status: every flight on a route on one day, whatever its status (GET /flights), unlike the
@@ -31,9 +32,7 @@ async function stub(page: Page, answer: { status?: number; json: unknown }) {
   await page.route('**/api/users/me', (route) =>
     route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED', message: 'Sign in.' } }),
   );
-  await page.route('**/api/flights/airports/suggestions?**', (route) =>
-    route.fulfill({ json: [] }),
-  );
+  await stubAirports(page);
   await page.route('**/api/flights?**', (route) => {
     asked.push(new URL(route.request().url()).search);
     return route.fulfill(answer);

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route, test } from '@playwright/test';
+import { stubAirports } from './airports';
 
 /**
  * The search page from the traveler's side: form → results → sort → reorder, errors beside their
@@ -178,14 +179,7 @@ function answerFlexible(route: Route) {
 async function stubApi(page: Page) {
   await page.route('**/api/search/flights?**', answerSearch);
   await page.route('**/api/search/flexible?**', answerFlexible);
-  await page.route('**/api/flights/airports/suggestions?**', (route) =>
-    route.fulfill({
-      json: [
-        { code: 'CAI', name: 'Cairo International', city: 'Cairo', country: 'Egypt' },
-        { code: 'LHR', name: 'Heathrow', city: 'London', country: 'United Kingdom' },
-      ],
-    }),
-  );
+  await stubAirports(page);
 }
 
 async function fillAndSearch(page: Page, from: string, to: string) {
@@ -358,8 +352,8 @@ test('US-FS-07-T11 the flexible dates link opens the search with flexible dates 
 
   await expect(page).toHaveURL(/\/search\?dates=flexible/);
   const form = page.getByRole('form', { name: 'Search flights' });
-  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
-  await expect(form.getByLabel('To', { exact: true })).toHaveValue('LHR');
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('Cairo (CAI)');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('London (LHR)');
   await form.getByLabel('From date').fill('2026-12-10');
   await form.getByLabel('To date (max 7 days)').fill('2026-12-11');
   await form.getByRole('button', { name: 'Search flights' }).click();
@@ -390,8 +384,8 @@ test('US-FS-07-T12 a day without flights offers the days around it', async ({ pa
   await page.getByRole('button', { name: 'Look at the days around it' }).click();
   const form = page.getByRole('form', { name: 'Search flights' });
   await expect(form.getByLabel('From date')).toHaveValue('2026-12-10');
-  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
-  await expect(form.getByLabel('To', { exact: true })).toHaveValue('LHR');
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('Cairo (CAI)');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('London (LHR)');
 });
 
 test('US-FS-01-T31 before a search, a few painted places to start from fill in the form', async ({
@@ -406,8 +400,8 @@ test('US-FS-01-T31 before a search, a few painted places to start from fill in t
 
   await places.getByRole('link', { name: /See flights to Paris/ }).click();
   const form = page.getByRole('form', { name: 'Search flights' });
-  await expect(form.getByLabel('From', { exact: true })).toHaveValue('CAI');
-  await expect(form.getByLabel('To', { exact: true })).toHaveValue('CDG');
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue('Cairo (CAI)');
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue('Paris (CDG)');
   await fillAndSearch(page, 'CAI', 'LHR');
   await expect(page.getByTestId('search-result').first()).toBeVisible();
   await expect(places).toBeHidden();

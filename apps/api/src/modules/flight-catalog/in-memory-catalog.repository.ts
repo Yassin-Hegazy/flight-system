@@ -7,6 +7,7 @@ import type {
   CatalogRepository,
   FareRecord,
 } from './catalog.repository';
+import { LAST_CITY_RANK, matchRank } from './airport-match';
 import { Flight } from './flight';
 import type { AirportCode, Cabin, Route } from './value-objects';
 import type { FlightListFilter } from './catalog-api';
@@ -131,20 +132,19 @@ export class InMemoryCatalogRepository implements CatalogRepository {
   }
 
   searchAirports(query: string, limit: number): Promise<AirportRecord[]> {
-    const q = query.toLowerCase();
+    const departures = (code: string) =>
+      [...this.flights.values()].filter((flight) => flight.route.origin.value === code).length;
     const matches = [...this.airports.values()]
-      .filter(
-        (airport) =>
-          airport.code.toLowerCase().startsWith(q) ||
-          airport.city.toLowerCase().includes(q) ||
-          airport.name.toLowerCase().includes(q),
-      )
-      .sort((a, b) => {
-        const exactA = a.code.toLowerCase() === q ? 0 : 1;
-        const exactB = b.code.toLowerCase() === q ? 0 : 1;
-        return exactA - exactB || a.code.localeCompare(b.code);
-      });
-    return Promise.resolve(matches.slice(0, limit));
+      .flatMap((airport) => {
+        const rank = matchRank(airport, query);
+        if (rank === null) return [];
+        return [{ airport, rank, busy: rank <= LAST_CITY_RANK ? departures(airport.code) : 0 }];
+      })
+      .sort(
+        (a, b) =>
+          a.rank - b.rank || b.busy - a.busy || a.airport.code.localeCompare(b.airport.code),
+      );
+    return Promise.resolve(matches.slice(0, limit).map(({ airport }) => airport));
   }
 
   pageAirports(
