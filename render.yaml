@@ -15,7 +15,8 @@ services:
     plan: free
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter api build
     startCommand: pnpm --filter api run start:prod
-    healthCheckPath: /health
+    # Not /health: that asks the database, and Render checks so often that it could never sleep.
+    healthCheckPath: /health/live
     # Deploy a new commit on main only after its GitHub checks (CI and the module pipelines) pass.
     autoDeployTrigger: checksPass
     envVars:

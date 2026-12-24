@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Between, DataSource } from 'typeorm';
+import { Between, DataSource, MoreThanOrEqual } from 'typeorm';
 import type { DepartureSource, UpcomingDeparture } from './departure-source';
 import { TrackedDepartureEntity } from './tracked-departure.entity';
 
@@ -26,5 +26,13 @@ export class TrackedDepartures implements DepartureSource {
       bookingStatus: 'TICKETED',
       flightStatus: row.flightStatus,
     }));
+  }
+
+  async nextDepartureFrom(from: Date): Promise<Date | null> {
+    const next = await this.db.manager.findOne(TrackedDepartureEntity, {
+      where: { departureUtc: MoreThanOrEqual(from) },
+      order: { departureUtc: 'ASC' },
+    });
+    return next?.departureUtc ?? null;
   }
 }

@@ -2,8 +2,8 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ScheduleModule } from '@nestjs/schedule';
 import { validateEnv } from './config/env';
+import { JobsModule } from './config/jobs.module';
 import { LoggingModule } from './config/logging.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
@@ -31,7 +31,7 @@ import { UsersAccessModule } from './modules/users-access/index';
     }),
     LoggingModule,
     EventEmitterModule.forRoot(),
-    ScheduleModule.forRoot(),
+    JobsModule,
     DatabaseModule,
     HealthModule,
 

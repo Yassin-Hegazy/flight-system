@@ -28,6 +28,8 @@ export interface DepartureSource {
    * reminder job decides which of them to remind.
    */
   ticketedDeparturesBetween(from: Date, to: Date): Promise<UpcomingDeparture[]>;
+  /** The earliest departure at or after `from`; null when none is known. */
+  nextDepartureFrom(from: Date): Promise<Date | null>;
 }
 
 /** Injection token, provided by TrackedDepartures. */

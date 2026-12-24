@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { money } from '../../shared/money';
 import {
   expectOk,
@@ -46,6 +46,19 @@ const direct = () =>
     durationMinutes: 300,
     fares: { ECONOMY: 120000 },
   });
+
+const LATE_FIRST_LEG = {
+  number: 'MS702',
+  destination: ISTANBUL,
+  departs: '2026-12-10T21:00:00Z',
+  durationMinutes: 14 * 60,
+};
+const LATE_SECOND_LEG = {
+  number: 'BA676',
+  origin: ISTANBUL,
+  departs: '2026-12-12T10:00:00Z',
+  durationMinutes: 240,
+};
 
 const setup = () =>
   searchWith({
@@ -152,6 +165,67 @@ describe('US-FS-08 one-stop connections', () => {
     const page = await expectOk(search.execute(criteria({ connections: true })));
 
     expect(ids(page)).toEqual(['cai-lhr']);
+  });
+
+  /** Cairo to `count` hubs, one flight each, an hour apart; only the last hub flies on to London. */
+  const manyHubs = (count: number) => {
+    const hubs = Array.from({ length: count }, (_, index) => ({
+      ...ISTANBUL,
+      code: `H${String.fromCharCode(65 + index)}B`,
+    }));
+    const first = hubs.map((destination, index) =>
+      flight({
+        id: `cai-${destination.code}`,
+        number: `MS${800 + index}`,
+        destination,
+        departs: new Date(Date.UTC(2026, 11, 10, 4 + index)).toISOString(),
+        durationMinutes: 60,
+      }),
+    );
+    const onward = flight({
+      id: 'last-lhr',
+      number: 'BA900',
+      origin: hubs[count - 1],
+      departs: '2026-12-10T22:00:00Z',
+      durationMinutes: 120,
+    });
+    return searchWith({ flights: [...first, onward], airports: [CAIRO, HEATHROW, ...hubs] });
+  };
+
+  it('US-FS-08-T15 every hub is tried, not only the first ones to leave', async () => {
+    const { search } = manyHubs(14);
+
+    const page = await expectOk(search.execute(criteria({ connections: true })));
+
+    expect(ids(page)).toEqual(['cai-HNB~last-lhr']);
+  });
+
+  it('US-FS-08-T16 the second legs are one Catalog read, however many hubs there are', async () => {
+    const { search, catalog } = manyHubs(14);
+    const seconds = vi.spyOn(catalog, 'findFlightsInto');
+    const byRoute = vi.spyOn(catalog, 'findFlights');
+
+    await expectOk(search.execute(criteria({ connections: true })));
+
+    expect(seconds).toHaveBeenCalledTimes(1);
+    // The direct route only.
+    expect(byRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('US-FS-08-T17 a long first leg still connects to a flight two calendar days later', async () => {
+    const { search } = searchWith({
+      flights: [
+        // Leaves Cairo late on the 10th and lands on the 11th at 14:00 in Istanbul.
+        flight({ ...LATE_FIRST_LEG, id: 'late-first' }),
+        // 23 hours later: the 12th in Istanbul.
+        flight({ ...LATE_SECOND_LEG, id: 'late-second' }),
+      ],
+      airports: [CAIRO, ISTANBUL, HEATHROW],
+    });
+
+    const page = await expectOk(search.execute(criteria({ connections: true })));
+
+    expect(ids(page)).toEqual(['late-first~late-second']);
   });
 
   it('FR-2 a connection reports the tighter leg, so the party fits every flight', async () => {

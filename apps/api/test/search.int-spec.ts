@@ -352,6 +352,34 @@ describe('Search against PostgreSQL', () => {
       expect(connection.legs.map((leg) => leg.flightId)).toEqual([first, second]);
     });
 
+    it('US-FS-08-T18 finds second legs from several hubs, up to 24 hours after landing', async () => {
+      const [viaIstanbul, viaDubai] = await Promise.all([
+        schedule({ number: 'MS931', from: 'CAI', to: 'IST', departs: '2027-12-29T20:00:00Z' }),
+        schedule({ number: 'MS932', from: 'CAI', to: 'DXB', departs: '2027-12-29T06:00:00Z' }),
+      ]);
+      const [onFromIstanbul, onFromDubai] = await Promise.all([
+        // The 31st in Istanbul, two days after the date searched, but within 24 h of landing.
+        schedule({ number: 'BA931', from: 'IST', to: 'LHR', departs: '2027-12-30T22:30:00Z' }),
+        schedule({ number: 'BA932', from: 'DXB', to: 'LHR', departs: '2027-12-29T15:00:00Z' }),
+        // Leaves a hub nobody can reach from Cairo that day, and a hub flight to somewhere else.
+        schedule({ number: 'BA933', from: 'JFK', to: 'LHR', departs: '2027-12-29T18:00:00Z' }),
+        schedule({ number: 'BA934', from: 'DXB', to: 'JFK', departs: '2027-12-29T15:00:00Z' }),
+      ]);
+
+      const response = await search({
+        origin: 'CAI',
+        destination: 'LHR',
+        date: '2027-12-29',
+        connections: 'true',
+        sort: 'DEPARTURE_TIME',
+      });
+
+      expect(ids(response.body)).toEqual([
+        `${viaDubai}~${onFromDubai}`,
+        `${viaIstanbul}~${onFromIstanbul}`,
+      ]);
+    });
+
     it('US-FS-08-T09 sorting by STOPS puts the nonstop flight first', async () => {
       const first = await schedule({
         number: 'MS911',

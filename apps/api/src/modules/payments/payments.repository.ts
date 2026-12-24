@@ -93,6 +93,16 @@ export class PaymentsRepository {
     });
   }
 
+  /** When the next unresolved attempt is due for recovery; null when every attempt is resolved. */
+  async nextRecovery(): Promise<Date | null> {
+    const next = await this.db.manager.findOne(PaymentEntity, {
+      select: { id: true, recoveryAt: true },
+      where: { status: 'PENDING' },
+      order: { recoveryAt: 'ASC' },
+    });
+    return next?.recoveryAt ?? null;
+  }
+
   async receipt(bookingId: string, payerId: string) {
     const payment = await this.db.manager.findOne(PaymentEntity, {
       where: { bookingId, payerId },

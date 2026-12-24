@@ -1,5 +1,5 @@
 import type { FieldErrors } from '../../shared/errors';
-import { NAME_PART } from '../../shared/person-name';
+import { EARLIEST_BIRTH_DATE, NAME_PART } from '../../shared/person-name';
 import { isLocalDate } from '../../shared/time';
 
 /** US-BK-01 AC-1 and AC-5: what a valid passenger looks like, as pure functions. */
@@ -16,7 +16,7 @@ export interface PassengerInput {
 
 export const MAX_PASSENGERS = 9;
 
-// 1-50 letters, spaces, hyphens or apostrophes: the rule saved travelers share (shared/person-name).
+// 1-50 letters, spaces, hyphens or apostrophes, at least one letter: the rule saved travelers share (shared/person-name).
 const NAME = NAME_PART;
 
 /** Whole years completed on `onDate` by someone born on `birthDate` (both YYYY-MM-DD). */
@@ -61,6 +61,8 @@ export function validatePassengers(
       errors[at('birthDate')] = 'Use a real date written as YYYY-MM-DD.';
     } else if (passenger.birthDate > today) {
       errors[at('birthDate')] = 'BIRTH_DATE_IN_FUTURE';
+    } else if (passenger.birthDate < EARLIEST_BIRTH_DATE) {
+      errors[at('birthDate')] = 'Use a birth date from 1900 or later.';
     } else if (kindForAge(ageOn(passenger.birthDate, departureDate)) !== passenger.type) {
       errors[at('type')] = 'The passenger type does not match their age on the departure date.';
     }

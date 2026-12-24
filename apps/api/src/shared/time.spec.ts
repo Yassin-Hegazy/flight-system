@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { formatLocal, isLocalDate, isValidTimeZone, localDayToUtcRange } from './time';
 
 describe('NFR-DATA-02 UTC storage, airport-local behaviour', () => {
@@ -29,6 +29,17 @@ describe('NFR-DATA-02 UTC storage, airport-local behaviour', () => {
     expect(start).toEqual(new Date('2026-04-23T22:00:00Z'));
     expect(end).toEqual(new Date('2026-04-24T21:00:00Z'));
     expect(formatLocal(start, 'Africa/Cairo')).toBe('2026-04-24T01:00+03:00');
+  });
+
+  it('NFR-DATA-02-T13 builds one formatter per time zone: building one is slow', () => {
+    const build = vi.spyOn(Intl, 'DateTimeFormat');
+
+    for (let hour = 0; hour < 24; hour += 1) {
+      formatLocal(new Date(Date.UTC(2026, 11, 10, hour)), 'Pacific/Chatham');
+    }
+
+    expect(build).toHaveBeenCalledTimes(1);
+    build.mockRestore();
   });
 
   it('NFR-DATA-02-T05 accepts IANA time zones and rejects unknown ones', () => {

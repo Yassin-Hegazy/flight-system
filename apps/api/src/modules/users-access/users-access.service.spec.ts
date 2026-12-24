@@ -194,6 +194,17 @@ describe('US-USR-02 / US-USR-07 / US-USR-06 account use cases', () => {
     expect(await service.phoneOf('not-a-user')).toBeNull();
   });
 
+  it('US-USR-02-T09 a null phone removes the number; leaving it out keeps it', async () => {
+    const { service, userId } = await registered();
+    await service.updateProfile(userId, { phone: '+20 100 000 0000' });
+
+    await service.updateProfile(userId, { name: 'Alice B' });
+    expect(await service.phoneOf(userId)).toBe('+20 100 000 0000');
+
+    await service.updateProfile(userId, { phone: null });
+    expect(await service.phoneOf(userId)).toBeNull();
+  });
+
   it('US-USR-07-T03 a password change needs the current password and a strong new one', async () => {
     const { service, userId } = await registered();
     expect(await service.changePassword(userId, 'wrong', 'a new long password')).toEqual({

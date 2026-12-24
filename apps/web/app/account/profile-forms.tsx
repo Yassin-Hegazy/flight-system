@@ -29,7 +29,7 @@ export function ProfileForm() {
     const text = (name: string) => formText(data, name).trim();
     const patch: ProfilePatch = {};
     if (text('name') !== me.name) patch.name = text('name');
-    if (text('phone') && text('phone') !== (me.phone ?? '')) patch.phone = text('phone');
+    if (text('phone') !== (me.phone ?? '')) patch.phone = text('phone') || null;
     if (text('email') !== me.email) {
       patch.email = text('email');
       patch.currentPassword = formText(data, 'currentPassword');

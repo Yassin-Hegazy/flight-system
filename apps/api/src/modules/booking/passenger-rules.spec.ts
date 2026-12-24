@@ -42,7 +42,7 @@ describe('Passenger validation (US-BK-01 AC-1)', () => {
     },
   );
 
-  it.each(['Sara1', 'Sara_', 'Sara!', '<b>', ''])(
+  it.each(['Sara1', 'Sara_', 'Sara!', '<b>', '', ' ', '   ', '-', "' -"])(
     'US-BK-01-T01 rejects the name %j',
     (firstName) => {
       expect(check([adult({ firstName })])).toHaveProperty('passengers.0.firstName');
@@ -54,6 +54,11 @@ describe('Passenger validation (US-BK-01 AC-1)', () => {
       'passengers.0.birthDate': 'BIRTH_DATE_IN_FUTURE',
     });
     expect(check([adult({ birthDate: TODAY, type: 'INFANT' })])).toEqual({});
+  });
+
+  it('US-BK-01-T01 a birth date before 1900 is rejected, 1 January 1900 is accepted', () => {
+    expect(check([adult({ birthDate: '1899-12-31' })])).toHaveProperty('passengers.0.birthDate');
+    expect(check([adult({ birthDate: '1900-01-01' })])).toEqual({});
   });
 
   it.each(['1990-13-01', '1990-02-30', 'yesterday', '01/05/1990'])(

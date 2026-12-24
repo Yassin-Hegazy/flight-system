@@ -22,8 +22,8 @@ and an idempotency key. Booking supplies the payer's saved fare and Inventory ho
    with a new key to confirm. Repeat that successful request and key to replay its result.
 5. Open the receipt, cancel the booking, and open the receipt again to see the full refund.
 6. For recovery, reserve a fresh seat and use `tok_timeout` and a new key. The response is 202.
-   The recovery job runs every minute and picks up payment attempts after five minutes. Reopen
-   the receipt to see the result. If the hold expired first, the receipt shows a refund.
+   The recovery job picks up payment attempts after five minutes, in the minute each falls due.
+   Reopen the receipt to see the result. If the hold expired first, the receipt shows a refund.
 
 Swagger supplies the CSRF header. In Postman, keep the session cookie and send
 `X-Requested-With: postman` with write requests.

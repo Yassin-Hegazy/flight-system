@@ -74,6 +74,23 @@ export class InMemoryCatalogRepository implements CatalogRepository {
     return Promise.resolve(found.map((flight) => this.copy(flight) as Flight));
   }
 
+  findFlightsDepartingTo(
+    destination: AirportCode,
+    origins: readonly string[],
+    range: { start: Date; end: Date },
+  ): Promise<Flight[]> {
+    const found = [...this.flights.values()]
+      .filter(
+        (flight) =>
+          flight.route.destination.equals(destination) &&
+          origins.includes(flight.route.origin.value) &&
+          flight.scheduledDepartureUtc >= range.start &&
+          flight.scheduledDepartureUtc < range.end,
+      )
+      .sort((a, b) => a.scheduledDepartureUtc.getTime() - b.scheduledDepartureUtc.getTime());
+    return Promise.resolve(found.map((flight) => this.copy(flight) as Flight));
+  }
+
   pageFlights(
     filter: FlightListFilter,
     skip: number,

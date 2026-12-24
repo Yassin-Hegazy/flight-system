@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RecentWrites } from '../../shared/job-timer';
 import type { ChargeResult, PaymentGateway } from './gateway/payment-gateway';
 import { PaymentEntity } from './payment.entity';
 import type { PaymentsRepository } from './payments.repository';
@@ -46,6 +47,7 @@ function fixture(answers: Record<string, ChargeResult | Error>) {
     payments as unknown as PaymentsRepository,
     settle as unknown as SettleCharge,
     refunds as unknown as RefundPayments,
+    new RecentWrites(),
   );
   return { job, log };
 }

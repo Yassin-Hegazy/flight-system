@@ -122,6 +122,26 @@ describe('Users and Access over HTTP', () => {
       expect(after.body.phone).toBe('+20 100 000 0000');
     });
 
+    it('US-USR-02-T10 a null or empty phone removes it; a null name is a 400 and changes nothing', async () => {
+      const { cookie } = await signedInTraveler();
+      const patch = (body: object) => http().patch('/users/me').set('cookie', cookie).send(body);
+      const me = async () =>
+        (await http().get('/users/me').set('cookie', cookie)).body as {
+          name: string;
+          phone: string | null;
+        };
+
+      for (const phone of [null, '']) {
+        await patch({ phone: '+20 100 000 0000' }).expect(204);
+        await patch({ phone }).expect(204);
+        expect((await me()).phone).toBeNull();
+      }
+
+      const nullName = await patch({ name: null }).expect(400);
+      expect(nullName.body.fieldErrors).toHaveProperty('name');
+      expect((await me()).name).toBe('Test Traveler');
+    });
+
     it('US-USR-02-T01 profile errors are a 400 with one message per field', async () => {
       const { cookie } = await signedInTraveler();
 

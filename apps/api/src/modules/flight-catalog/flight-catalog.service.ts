@@ -84,6 +84,16 @@ export class FlightCatalogService implements CatalogApi {
     return this.describe(flights, [airport]);
   }
 
+  async findFlightsInto(
+    destination: AirportCode,
+    origins: readonly string[],
+    departing: { start: Date; end: Date },
+  ): Promise<FlightInfo[]> {
+    if (origins.length === 0) return [];
+    const flights = await this.repository.findFlightsDepartingTo(destination, origins, departing);
+    return this.describe(flights);
+  }
+
   async searchAirports(query: string): Promise<AirportSuggestion[]> {
     const normalized = query.trim();
     if (normalized.length < MIN_AIRPORT_QUERY) return [];

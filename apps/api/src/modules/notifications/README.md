@@ -80,7 +80,7 @@ Notifications calls into no domain module (the pack: "Calls into: nothing"); a d
 - **Adapter for mail** (`mail.ts`): how an email leaves. `LocalMailCatcher` keeps the latest 100 messages in memory and sends nothing; a real SMTP transport would be another `MailTransport`.
 - **Observer for reminders** (`departure-tracker.ts`): a second observer keeps the ticketed legs, moved on a delay and forgotten on a cancellation or expiry, in this module's own table.
 - **Ports** (`departure-source.ts`, `email-directory.ts`): the reminder job and the email channel depend on interfaces. `TrackedDepartures` answers the first from the table above; `UsersEmailDirectoryAdapter` (an Adapter: Target `EmailDirectory`, Adaptee Users and Access) answers the second.
-- **Scheduled job** (`departure-reminder.job.ts`): runs every 10 minutes through `@nestjs/schedule`. The reminder rule lives in `departure-reminder.service.ts`.
+- **Scheduled job** (`departure-reminder.job.ts`): ticks every minute through `@nestjs/schedule`, and reads the database when a departure enters its window, every 10 minutes while one is inside it, and after a write (`shared/job-timer.ts`). The reminder rule lives in `departure-reminder.service.ts`.
 - **Repository** (`notifications.repository.ts`, `preferences.repository.ts`): the `Pg...` classes are the only files with SQL. The unique `(eventId, userId)` key makes a repeated event, or a repeated reminder, a no-op.
 - **Guards** (`notifications.controller.ts`): routes use `secure()` from Users and Access, so ownership is enforced on the server.
 

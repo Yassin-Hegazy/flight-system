@@ -432,6 +432,11 @@ export const OPENAPI_EXAMPLES: Record<string, Record<string, unknown>> = {
       database: 'connected',
     },
   },
+  'GET /health/live': {
+    '200': {
+      status: 'ok',
+    },
+  },
   'GET /notifications': {
     '200': {
       items: [
