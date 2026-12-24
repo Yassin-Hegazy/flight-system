@@ -4,6 +4,12 @@ import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedAdmin } from '../src/database/seed-admin';
+import { PasswordReset } from '../src/modules/users-access/password-reset';
+import { hashToken } from '../src/modules/users-access/secret-token';
+import {
+  USERS_REPOSITORY,
+  type UsersRepository,
+} from '../src/modules/users-access/users.repository';
 import { MAIL_TRANSPORT, type MailMessage } from '../src/shared/mail';
 import { createTestApp } from './support/app';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
@@ -311,6 +317,42 @@ describe('Users and Access over HTTP', () => {
       const before = await all();
       await db.query('DELETE FROM users WHERE email = $1', [email]);
       expect(await all()).toBe(before - 1);
+    });
+
+    it('US-USR-08-T33 an email change that overtakes a request leaves no link for the old address', async () => {
+      const { email, cookie } = await signedInTraveler();
+      const next = newEmail();
+      const users = app.get<UsersRepository>(USERS_REPOSITORY);
+      const find = users.findUserByEmail.bind(users);
+      const spy = vi.spyOn(users, 'findUserByEmail').mockImplementationOnce(async (address) => {
+        const user = await find(address);
+        await http()
+          .patch('/users/me')
+          .set('cookie', cookie)
+          .send({ email: next, currentPassword: PASSWORD })
+          .expect(204);
+        return user;
+      });
+
+      await app.get(PasswordReset).request(email);
+      spy.mockRestore();
+
+      expect(mailsTo(email)).toEqual([]);
+      const links = 'SELECT 1 FROM password_resets r JOIN users u ON u.id = r."userId"';
+      const left = await app.get(DataSource).query(`${links} WHERE u.email = $1`, [next]);
+      expect(left).toEqual([]);
+    });
+
+    it('US-USR-08-T34 a new email address and the end of the open links are one step', async () => {
+      const { email } = await signedInTraveler();
+      const token = await linkFor(email);
+      const users = app.get<UsersRepository>(USERS_REPOSITORY);
+      const user = (await users.findUserByEmail(email))!;
+
+      await users.updateUser({ ...user, name: 'Same Mailbox' });
+      expect(await users.hasPasswordReset(hashToken(token), new Date())).toBe(true);
+      await users.updateUser({ ...user, email: newEmail() });
+      expect(await users.hasPasswordReset(hashToken(token), new Date())).toBe(false);
     });
 
     it('US-USR-08-T27 a form on another site cannot ask for an email', async () => {

@@ -36,9 +36,11 @@ export class InMemoryUsersRepository implements UsersRepository {
     return Promise.resolve(ok(id));
   }
 
-  updateUser(user: UserRecord): Promise<void> {
+  async updateUser(user: UserRecord): Promise<void> {
+    if (this.users.get(user.id)?.email !== user.email) {
+      await this.deletePasswordResetsOfUser(user.id);
+    }
     this.users.set(user.id, { ...user });
-    return Promise.resolve();
   }
 
   failedAttemptsSince(email: string, since: Date): Promise<Date[]> {
@@ -92,8 +94,10 @@ export class InMemoryUsersRepository implements UsersRepository {
 
   insertPasswordReset(
     reset: PasswordResetRecord,
+    email: string,
     limit: { since: Date; max: number },
   ): Promise<boolean> {
+    if (this.users.get(reset.userId)?.email !== email) return Promise.resolve(false);
     const recent = [...this.passwordResets.values()].filter(
       ({ userId, createdAt }) => userId === reset.userId && createdAt > limit.since,
     );

@@ -43,6 +43,7 @@ export interface UsersRepository {
   findUserById(id: string): Promise<UserRecord | null>;
   /** The unique email constraint decides a race between two sign-ups, not a prior lookup. */
   insertUser(user: NewUserRecord): Promise<Result<string, 'EMAIL_TAKEN'>>;
+  /** A new email address also ends the open reset links, in one step: they went to the old one. */
   updateUser(user: UserRecord): Promise<void>;
 
   /** Failed sign-in times for an email since a given instant, oldest first. */
@@ -59,11 +60,13 @@ export interface UsersRepository {
   deleteSessionsOfUser(userId: string, exceptTokenHash?: string): Promise<void>;
 
   /**
-   * Adds a reset link, unless the account already got `max` of them after `since`; returns whether
-   * it was added. Two requests at once cannot both take the last place.
+   * Adds a reset link, unless the account already got `max` of them after `since` or its address is
+   * no longer `email`; returns whether it was added. Two requests at once cannot both take the last
+   * place, and an address that changes meanwhile gets no link.
    */
   insertPasswordReset(
     reset: PasswordResetRecord,
+    email: string,
     limit: { since: Date; max: number },
   ): Promise<boolean>;
   /** Whether this link exists and has not expired. */
