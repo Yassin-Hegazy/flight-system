@@ -7,6 +7,9 @@ import { type Destination, DESTINATIONS, searchHref } from './destinations';
 
 /** How long a place shows its name after it has been painted, before only the pin is left. */
 const FRESH_MS = 4500;
+/** A phone has room for the newest names only; under more of them the places would not be seen. */
+const PHONE = 640;
+const NEWEST = 2;
 const EDGE = 8;
 
 interface Tag {
@@ -93,10 +96,13 @@ export function useMarkers(hover: (name: string) => void) {
   const update = useCallback((spots: Spot[], named: boolean, wide: number, high: number) => {
     const hung: Tag[] = [];
     const now = performance.now();
+    const phone = wide < PHONE;
     const isFresh = (place: string) => {
       const since = born.current.get(place) ?? now;
       born.current.set(place, since);
-      return now - since < FRESH_MS;
+      const names = [...born.current.keys()];
+      const isNew = !phone || names.indexOf(place) >= names.length - NEWEST;
+      return isNew && now - since < FRESH_MS;
     };
     const seen = [...spots]
       .sort((a, b) => a.far - b.far)
@@ -109,9 +115,11 @@ export function useMarkers(hover: (name: string) => void) {
           held.current.delete(spot.name);
           return [];
         }
-        const open = [named, isFresh(spot.name), link.matches(':hover, :focus-visible')].some(
-          Boolean,
-        );
+        const open = [
+          named && !phone,
+          isFresh(spot.name),
+          link.matches(':hover, :focus-visible'),
+        ].some(Boolean);
         if (link.dataset.open !== String(open)) link.dataset.open = String(open);
         return [{ spot, link, left, right, open }];
       });

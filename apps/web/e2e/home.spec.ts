@@ -162,6 +162,21 @@ test('NFR-COMP-01-T04 the view from the top shows every place he has been', asyn
   ).toBeVisible();
 });
 
+test('US-FS-01-T41 on a phone the names leave the places in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await walkReady(page);
+  await page.locator('#destinations').evaluate((spot) => spot.scrollIntoView());
+  const tags = places(page).getByRole('link', { name: /^See flights to .+: / });
+  await expect(tags).toHaveCount(PLACES.length);
+  // Without 3D they are a plain list beside the picture.
+  if (await page.locator('section[data-state="still"]').count()) return;
+
+  const open = tags.and(page.locator('[data-open="true"]'));
+  expect(await open.count()).toBeLessThanOrEqual(2);
+  // Every one of them can still be pressed.
+  for (const tag of await tags.all()) await expect(tag.locator('> span').last()).toBeInViewport();
+});
+
 test('US-FS-01-T23 the walk offers thirteen places, starting at home, with one chosen', async ({
   page,
 }) => {

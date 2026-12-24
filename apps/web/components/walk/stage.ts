@@ -11,9 +11,11 @@ import {
   fallen,
   mix,
   momentAt,
+  narrowness,
   pathY,
-  PLACES,
   placeAt,
+  placesFor,
+  standAt,
   storyAt,
   TOP,
   type Vec,
@@ -47,6 +49,8 @@ export interface Stage {
   spare(share: number, smooth: boolean): void;
   /** `scroll` runs from 0 to 1, `pointer` from -1 to 1. Answers with where the places are. */
   draw(scroll: number, seconds: number, step: number, pointer: [number, number]): Spot[];
+  /** Draws the same out of sight and answers with the milliseconds until it was done. */
+  rehearse(scroll: number): Promise<number>;
   /** Lights up one place, the words (`motto`), or nothing. */
   hover(name: string): void;
   /** Takes hold of the plane: `at` is on the screen, from -1 to 1. `null` lets it go. */
@@ -82,6 +86,8 @@ const LIGHT_AT: Vec[] = [
   [-0.86, 0.36, 0.2],
 ];
 const FAR = 3000;
+/** A phone draws only this share of the brushstrokes: on a small screen they lie closer together. */
+const FEWER = 0.5;
 /** The far shadows are drawn once in this many pictures. */
 const FAR_SHADOWS = 4;
 /** His shoes stand this much above the path, in metres: the stones are not quite even. */
@@ -93,6 +99,29 @@ const SKY_LOOK = new T.Vector3(0, 0.26, -1).normalize();
 
 const blend = (sets: Vec[], hours: Vec, axis: number) =>
   sets[0][axis] * hours[0] + sets[1][axis] * hours[1] + sets[2][axis] * hours[2];
+
+/** Which strokes are painted when only a share of them is: the same rule as in the stroke shader. */
+const rankOf = ({ facing }: Seeds, i: number) => facing[4 * i + 3] * 0.5 + 0.5;
+
+/**
+ * The strokes in the order they are given up in, without those that are never painted. Then a share
+ * of them is simply the first so many, and the graphics card does not hear of the others.
+ */
+function inOrder<S extends Seeds>(seeds: S, most: number): S {
+  const keep = Array.from({ length: seeds.seat.length / 3 }, (_, i) => i)
+    .filter((i) => rankOf(seeds, i) <= most)
+    .sort((a, b) => rankOf(seeds, a) - rankOf(seeds, b));
+  const take = (list: number[] | undefined, size: number) =>
+    list?.length ? keep.flatMap((i) => list.slice(size * i, size * (i + 1))) : list;
+  const { seat, facing, from, seat2 } = seeds as Seeds & { seat2?: number[] };
+  return {
+    ...seeds,
+    seat: take(seat, 3),
+    facing: take(facing, 4),
+    from: take(from, 1),
+    seat2: take(seat2, 3),
+  };
+}
 
 class Cast {
   readonly walker: Walker;
@@ -259,6 +288,8 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     2 * i + 3,
     2 * i + 2,
   ]);
+  const painted: { g: T.InstancedBufferGeometry; seeds: Seeds }[] = [];
+  const sown = <S extends Seeds>(seeds: S) => (light ? inOrder(seeds, FEWER) : seeds);
   const brush = (seeds: Seeds, broadness: number, uniforms: Uniforms, defines = {}) => {
     const g = new T.InstancedBufferGeometry();
     g.setIndex(quads);
@@ -267,6 +298,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     g.setAttribute('facing', new T.InstancedBufferAttribute(new Float32Array(seeds.facing), 4));
     g.instanceCount = seeds.seat.length / 3;
     g.boundingSphere = new T.Sphere(undefined, Infinity);
+    painted.push({ g, seeds });
     const dense = { value: seeds.density };
     const material = raw(
       shaders.strokeVertex,
@@ -281,27 +313,30 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     return { mesh, dense };
   };
 
-  // The sky is a screen of its own behind everything.
+  // The sky is a screen of its own behind everything. It comes last, and only where nothing hides it:
+  // it is the most work of all, and half of it is behind the hill.
   const screen = new T.BufferGeometry();
   screen.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const sky = new T.Mesh(
     screen,
-    raw(shaders.screenVertex, shaders.skyFragment, {}, { depthTest: false, depthWrite: false }),
+    raw(shaders.screenVertex, shaders.skyFragment, {}, { depthWrite: false }),
   );
   sky.frustumCulled = false;
-  sky.renderOrder = -1;
+  sky.renderOrder = 2;
   scene.add(sky);
-  brush(build.sowSky(light ? 7000 : 15000), 0.0125, {}, { DOME: '' });
+  brush(sown(build.sowSky(light ? 7000 : 15000)), 0.0125, {}, { DOME: '' });
 
-  add(build.hill(), { land: { value: 1 } }, { casts: false });
+  // The hill comes after what stands on it, for the same reason.
+  add(build.hill(), { land: { value: 1 } }, { casts: false }).renderOrder = 1;
   const path = build.sidewalk();
   add(path, {}, { casts: false });
   add(build.lamps());
-  brush(build.sowHill(false, light ? 12000 : 34000), 0.0075, {});
-  brush(build.sowHill(true, light ? 14000 : 36000), 0.0085, {});
-  brush(build.sow(path, light ? 9000 : 22000), 0.0072, {});
+  brush(sown(build.sowHill(false, light ? 12000 : 34000)), 0.0075, {});
+  brush(sown(build.sowHill(true, light ? 14000 : 36000)), 0.0085, {});
+  brush(sown(build.sow(path, light ? 9000 : 22000)), 0.0072, {});
 
-  const places = PLACES.map((place) => {
+  let layout = placesFor(1.6);
+  const places = layout.places.map((place, i) => {
     const { geometry, tall } = models[place.name];
     const uniforms = {
       paint: { value: 0 },
@@ -310,39 +345,36 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       warm: { value: 0 },
     };
     const mesh = add(geometry, uniforms, { near: false });
-    const seeds = build.sow(geometry, light ? 3500 : 9000);
+    const seeds = sown(build.sow(geometry, light ? 3500 : 9000));
     const box = new T.Box3().setFromBufferAttribute(
       geometry.attributes.position as T.BufferAttribute,
     );
-    return { place, mesh, uniforms, seeds, box, dabs: brush(seeds, 0.0044, {}) };
+    return { i, name: place.name, mesh, uniforms, seeds, box, dabs: brush(seeds, 0.0044, {}) };
   });
-  const palms = [
-    [-1.7, 68, 0.77],
-    [9, 70, 0.65],
-    [28.5, 135, 0.8],
-    [34.5, 105, 1.3],
-  ].map(([angle, away, scale]) => {
-    const a = (angle * Math.PI) / 180;
+  const palms = layout.palms.map(() => {
     const uniforms = { paint: { value: 0 }, tall: { value: models.palms.tall } };
-    const mesh = add(models.palms.geometry, uniforms, { near: false });
-    mesh.position.set(Math.sin(a) * away, 0, -Math.cos(a) * away);
-    mesh.scale.setScalar(scale);
-    return { mesh, uniforms };
+    return { mesh: add(models.palms.geometry, uniforms, { near: false }), uniforms };
   });
+  const setPalms = () =>
+    palms.forEach(({ mesh }, i) => {
+      const [angle, away, scale] = layout.palms[i];
+      const a = (angle * Math.PI) / 180;
+      mesh.position.set(Math.sin(a) * away, 0, -Math.cos(a) * away);
+      mesh.scale.setScalar(scale);
+    });
+  setPalms();
   const palmBox = new T.Box3().setFromBufferAttribute(
     models.palms.geometry.attributes.position as T.BufferAttribute,
   );
-  // Three places for each, all in free air: low over the hill while the places hang in the sky, high
-  // when those have landed, and out of the way of the words at the end.
   const flyers = [
-    { name: 'balloon', way: [-40, 30, -62, -34, 36, -84, -57, 30, -84], size: 1.15 },
-    { name: 'balloon2', way: [32, 46, -62, 23, 30, -62, 28, 29, -62], size: 1.4 },
-    { name: 'balloon3', way: [-13, 32, -110, 8, 36, -84, 8, 25, -84], size: 1.4 },
-  ].map(({ name, way, size }) => {
+    { name: 'balloon', size: 1.15 },
+    { name: 'balloon2', size: 1.4 },
+    { name: 'balloon3', size: 1.4 },
+  ].map(({ name, size }) => {
     const uniforms = { paint: { value: 0 }, tall: { value: models[name].tall } };
     const mesh = add(models[name].geometry, uniforms, { near: false, casts: false });
     mesh.scale.setScalar(size);
-    return { mesh, uniforms, way };
+    return { mesh, uniforms };
   });
   const jet = {
     paint: { value: 0 },
@@ -359,7 +391,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     const one = new Cast(person, motion);
     const uniforms = { poses: { value: one.poses }, fade: one.fade, grow: one.grow };
     one.mesh = add(person.geometry, { ...uniforms, bones: { value: 1 } });
-    const seeds = build.sow(person.geometry, light ? 4500 : 10000);
+    const seeds = sown(build.sow(person.geometry, light ? 4500 : 10000));
     const dabs = brush(seeds, 0.0036, uniforms, { BONES: '' });
     for (const name of ['joint', 'weight']) {
       const source = person.geometry.attributes[name];
@@ -392,7 +424,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     const uniforms = { written, warm: { value: 0 } };
     const ink = { value: 1 };
     const mesh = add(geometry, { ...uniforms, ink }, { near: false, casts: false });
-    const seeds = build.sow(geometry, light ? 2600 : 6500);
+    const seeds = sown(build.sow(geometry, light ? 2600 : 6500));
     const box = new T.Box3().setFromBufferAttribute(
       geometry.attributes.position as T.BufferAttribute,
     );
@@ -416,7 +448,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   const planeBox = new T.Box3().setFromBufferAttribute(
     models.plane.geometry.attributes.position as T.BufferAttribute,
   );
-  let layout = setWords(
+  let lines = setWords(
     writing.words.map(({ wide }) => wide),
     false,
   );
@@ -530,7 +562,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     write(ending, step);
     const narrow = aspect < 0.9;
     // As large as the screen allows: the share of the width they fill, at 74 metres.
-    const size = Math.min((74 * aspect * (narrow ? 1 : 0.66)) / layout.wide, narrow ? 13.5 : 17);
+    const size = Math.min((74 * aspect * (narrow ? 1 : 0.66)) / lines.wide, narrow ? 13.5 : 17);
     motto.position.set(narrow ? 0 : 1, narrow ? 63 : 59, -74);
     motto.scale.setScalar(size);
     motto.rotation.set(-0.1, 0.05 * Math.sin(seconds * 0.35) + held.x * 0.12, 0.045);
@@ -538,7 +570,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     letters.forEach(({ mesh, uniforms, density, dabs }, i) => {
       mesh.visible = dabs.mesh.visible = written.value > 0 && ending > 0;
       warmTo(uniforms.warm, 'motto', 0.22);
-      mesh.position.set(...layout.at[i]).applyMatrix4(motto.matrixWorld);
+      mesh.position.set(...lines.at[i]).applyMatrix4(motto.matrixWorld);
       mesh.quaternion.copy(motto.quaternion);
       mesh.scale.copy(motto.scale);
       mesh.updateMatrixWorld();
@@ -556,7 +588,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     const away = brushAway(written.value, waited);
     quill.visible = written.value > 0 && away < 1;
     if (!quill.visible) return;
-    const touches = writing.tip(written.value, layout.at, spot);
+    const touches = writing.tip(written.value, lines.at, spot);
     // The hand leans with the stroke, a little late.
     aim.copy(spot).sub(nib).divideScalar(Math.max(step, 0.004)).clampLength(0, 9);
     swing.lerp(aim, 1 - Math.exp(-step * 6));
@@ -577,7 +609,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     if (waited <= 0) return;
     route.fly(seconds, step, inHand(), narrow ? 1.5 : 1, spot, way);
     // It comes in from beyond the left edge.
-    spot.x -= (1 - joined) * layout.wide * (narrow ? 1.2 : 0.8);
+    spot.x -= (1 - joined) * lines.wide * (narrow ? 1.2 : 0.8);
     spot.y += (1 - joined) * 0.6;
     plane.position.copy(spot).applyMatrix4(motto.matrixWorld);
     plane.quaternion.copy(slant.copy(motto.quaternion).multiply(way));
@@ -589,8 +621,8 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
 
   const setPlaces = (climbed: number, seconds: number, scroll: number, ending: number) => {
     const here = alongPath(climbed).at;
-    for (const { place, mesh, uniforms, seeds, dabs } of places) {
-      const now = placeAt(place, climbed, here);
+    for (const { i, mesh, uniforms, seeds, dabs } of places) {
+      const now = placeAt(layout.places[i], climbed, here);
       mesh.position.set(...now.at);
       mesh.scale.setScalar(now.scale);
       mesh.quaternion
@@ -603,7 +635,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
         );
       uniforms.paint.value = now.paint;
       uniforms.aloft.value = now.aloft;
-      warmTo(uniforms.warm, place.name);
+      warmTo(uniforms.warm, places[i].name);
       mesh.updateMatrixWorld();
       dabs.mesh.matrix.copy(mesh.matrixWorld);
       dabs.dense.value = seeds.density / now.scale ** 2;
@@ -615,7 +647,8 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     }
     const rise = ease(climbed, 0.72, 1);
     const leave = ease(ending, 0, 0.6);
-    flyers.forEach(({ mesh, uniforms, way }, i) => {
+    flyers.forEach(({ mesh, uniforms }, i) => {
+      const way = layout.balloons[i];
       const [x, y, z] = [0, 1, 2].map((k) => mix(mix(way[k], way[k + 3], rise), way[k + 6], leave));
       mesh.position.set(
         x + Math.sin(seconds * 0.07 + i * 2) * 3,
@@ -750,24 +783,12 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     pointer: [number, number],
     step: number,
   ) => {
-    const { eye, aim: look, view } = momentAt(scroll);
     held.x += (pointer[0] - held.x) * (1 - Math.exp(-step * 3));
     held.y += (pointer[1] - held.y) * (1 - Math.exp(-step * 3));
-    const narrow = clamp((1.5 - aspect) / 1);
-    const wide = mix(1, 0.45, narrow);
-    // Beside him or in front of him, a tall screen needs more room, not less.
-    const beside = (1 - ease(eye[2], 1, 2.7)) * narrow;
-    at.set(
-      here[0] + eye[0] * mix(wide, 1.35, beside) + held.x * 0.22,
-      here[1] + eye[1] - held.y * 0.12,
-      here[2] + eye[2] * mix(1, eye[2] < 0 ? 1.45 : 1.18, narrow),
-    );
+    const { eye, aim: look, view } = standAt(scroll, here, aspect);
+    at.set(eye[0] + held.x * 0.22, eye[1] - held.y * 0.12, eye[2]);
     at.y = Math.max(at.y, pathY(at.z) + 0.35);
-    aim.set(
-      here[0] + look[0] * wide,
-      here[1] + look[1] - narrow * 0.55 * ease(look[2], 0, 3),
-      here[2] - look[2] * mix(1, 0.35, beside),
-    );
+    aim.set(...look);
     // Above the clouds first, looking level; then down through them to where he stands.
     at.y += 47 * aloft;
     at.z += 84 * aloft ** 1.15;
@@ -785,7 +806,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     camera.position.copy(at);
     camera.up.set(0, 1, 0);
     camera.lookAt(aim);
-    camera.fov = mix(mix(view, 52, aloft), 50, rise) + narrow * 12;
+    camera.fov = mix(mix(view, 52, aloft), 50, rise) + narrowness(aspect) * 12;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -810,8 +831,15 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
     paper.scale.setScalar(mix(paper.scale.x, 1.15, t));
   };
 
+  /** How high on the screen the far edge of the lookout is: what is lower than that is behind it. */
+  const brink = () => {
+    spot.set(0, TOP + 0.2, -3.8).applyMatrix4(camera.matrixWorldInverse);
+    return spot.z > -1 ? -9 : spot.applyMatrix4(camera.projectionMatrix).y;
+  };
+
   /** Where each finished place is on the screen, in shares of its width and height. */
   const spots = (climbed: number, ending: number): Spot[] => {
+    const edge = brink();
     const show = (name: string, mesh: T.Mesh, box: T.Box3, done: number): Spot => {
       const [low, high] = [new T.Vector2(9, 9), new T.Vector2(-9, -9)];
       let behind = false;
@@ -836,12 +864,12 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
         top: 0.5 - high.y / 2,
         bottom: 0.5 - low.y / 2,
         far: mesh.position.distanceTo(camera.position),
-        shown: !behind && done >= 1,
+        shown: !behind && done >= 1 && high.y > edge,
       };
     };
     return [
-      ...places.map(({ place, mesh, uniforms, box }) =>
-        show(place.name, mesh, box, ending < 0.2 ? uniforms.paint.value : 0),
+      ...places.map(({ name, mesh, uniforms, box }) =>
+        show(name, mesh, box, ending < 0.2 ? uniforms.paint.value : 0),
       ),
       show('palms', palms[0].mesh, palmBox, climbed >= 0.97 && ending < 0.2 ? 1 : 0),
       ...letters.map(({ mesh, box }) => show('motto', mesh, box, ending > 0.4 ? written.value : 0)),
@@ -937,6 +965,44 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   };
   await prepare();
 
+  const draw: Stage['draw'] = (whole, seconds, step, pointer) => {
+    const scroll = storyAt(whole);
+    const fall = fallen(whole);
+    const ending = endingAt(whole);
+    const aloft = 1 - ease(fall);
+    const { climbed, hours } = momentAt(scroll);
+    shared.time.value = seconds;
+    shared.drift.value = drift(seconds);
+    setLight(hours);
+    setPlaces(climbed, seconds, scroll, ending);
+    const here = setPerson(climbed, step, seconds, scroll);
+    setCamera(scroll, aloft, ending, here, pointer, step);
+    setMotto(ending, seconds, step);
+    if (aloft > 0) setGlider(aloft, seconds);
+    shared.veil.value = ease(aloft, 0.45, 0.8);
+    // Down through the last of the cloud: the mist closes, the puffs go, and it opens on the hill.
+    shared.swept.value = ease(fall, 0.46, 0.68);
+    shared.mist.value = ease(fall, 0.3, 0.56) * (1 - ease(fall, 0.66, 0.98));
+    shared.drop.value = fall * 2.6;
+    scene.updateMatrixWorld();
+    castShadows(here);
+    renderer.setRenderTarget(lit);
+    renderer.clear();
+    renderer.render(scene, camera);
+    full(coat, paint);
+    renderer.render(strokes, camera);
+    if (fall < 1) renderer.render(heavens, camera);
+    [paint, glow[0]].forEach((source, i) => {
+      blur.from.value = source.texture;
+      blur.first.value = i ? 0 : 1;
+      blur.step1.value.set(i ? 0 : 1.3 / glow[0].width, i ? 1.3 / glow[0].height : 0);
+      full(bloom, glow[i]);
+    });
+    shared.glow.value = glow[1].texture;
+    full(finish, null);
+    return spots(climbed, ending);
+  };
+
   return {
     resize(width, height, ratio) {
       renderer.setPixelRatio(ratio);
@@ -944,11 +1010,13 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       const w = Math.round(width * ratio);
       const h = Math.round(height * ratio);
       aspect = w / h;
-      layout = setWords(
+      layout = placesFor(aspect);
+      setPalms();
+      lines = setWords(
         writing.words.map(({ wide }) => wide),
         aspect < 0.9,
       );
-      route.lay(layout.wide, layout.high);
+      route.lay(lines.wide, lines.high);
       lit.setSize(w, h);
       paint.setSize(w, h);
       glow.forEach((target) => target.setSize(Math.ceil(w / 5), Math.ceil(h / 5)));
@@ -958,48 +1026,25 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       shared.thick.value = Math.max(0.8, h / 1150);
     },
     spare(share, smooth) {
-      shared.share.value = light ? share / 2 : share;
+      shared.share.value = light ? share * FEWER : share;
+      if (light)
+        for (const { g, seeds } of painted) {
+          let count = 0;
+          while (count < seeds.seat.length / 3 && rankOf(seeds, count) <= shared.share.value)
+            count += 1;
+          g.instanceCount = count;
+        }
       const samples = smooth && !light ? 4 : 0;
       if (lit.samples === samples) return;
       lit.samples = samples;
       lit.dispose();
     },
-    draw(whole, seconds, step, pointer) {
-      const scroll = storyAt(whole);
-      const fall = fallen(whole);
-      const ending = endingAt(whole);
-      const aloft = 1 - ease(fall);
-      const { climbed, hours } = momentAt(scroll);
-      shared.time.value = seconds;
-      shared.drift.value = drift(seconds);
-      setLight(hours);
-      setPlaces(climbed, seconds, scroll, ending);
-      const here = setPerson(climbed, step, seconds, scroll);
-      setCamera(scroll, aloft, ending, here, pointer, step);
-      setMotto(ending, seconds, step);
-      if (aloft > 0) setGlider(aloft, seconds);
-      shared.veil.value = ease(aloft, 0.45, 0.8);
-      // Down through the last of the cloud: the mist closes, the puffs go, and it opens on the hill.
-      shared.swept.value = ease(fall, 0.46, 0.68);
-      shared.mist.value = ease(fall, 0.3, 0.56) * (1 - ease(fall, 0.66, 0.98));
-      shared.drop.value = fall * 2.6;
-      scene.updateMatrixWorld();
-      castShadows(here);
-      renderer.setRenderTarget(lit);
-      renderer.clear();
-      renderer.render(scene, camera);
-      full(coat, paint);
-      renderer.render(strokes, camera);
-      if (fall < 1) renderer.render(heavens, camera);
-      [paint, glow[0]].forEach((source, i) => {
-        blur.from.value = source.texture;
-        blur.first.value = i ? 0 : 1;
-        blur.step1.value.set(i ? 0 : 1.3 / glow[0].width, i ? 1.3 / glow[0].height : 0);
-        full(bloom, glow[i]);
-      });
-      shared.glow.value = glow[1].texture;
-      full(finish, null);
-      return spots(climbed, ending);
+    draw,
+    async rehearse(whole) {
+      const from = performance.now();
+      draw(whole, 0, 1 / 60, [0, 0]);
+      await idle();
+      return performance.now() - from;
     },
     hover(name) {
       hovered = name;

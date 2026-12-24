@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { drift } from '../components/walk/clouds';
-import { LEVELS, Pace } from '../components/walk/pace';
+import { audition, LEVELS, Pace } from '../components/walk/pace';
 
 /** The walk on weak phones and laptops: what they are spared, and how it slows down for them. */
 
@@ -128,6 +128,14 @@ test.describe('the pace of the walk', () => {
     expect(run(pace, 12, 6)).toContain('stop');
   });
 
+  test('NFR-COMP-01-T27 a phone that needs a second or more for each picture is let off at once', () => {
+    for (const fps of [1.4, 1, 0.5]) {
+      const pace = new Pace(0);
+      const said = Array.from({ length: 4 }, () => pace.after(1000 / fps));
+      expect(said, `${fps} pictures a second`).toContain('stop');
+    }
+  });
+
   test('NFR-COMP-01-T24 one long wait, as when the page was out of sight, does not count', () => {
     const pace = new Pace(0);
     for (let i = 0; i < 20; i += 1) {
@@ -135,5 +143,35 @@ test.describe('the pace of the walk', () => {
       for (let k = 0; k < 60; k += 1) expect(pace.after(STEP)).toBe('fine');
     }
     expect(pace.level).toBe(0);
+  });
+});
+
+test.describe('the audition, before anybody sees the walk move', () => {
+  /** A graphics card that needs this long for a picture at each level, from the most to the least. */
+  const card = (...takes: number[]) => {
+    const asked: number[] = [];
+    const draw = (level: number) => {
+      asked.push(level);
+      return Promise.resolve(takes[level]);
+    };
+    return { asked, draw };
+  };
+
+  test('NFR-COMP-01-T28 a hopeless phone is asked for the least, a few times, and then left alone', async () => {
+    const { asked, draw } = card(4000, 1800, 700);
+    expect(await audition(draw)).toBeNull();
+    expect(asked.length).toBeLessThanOrEqual(2);
+    expect(new Set(asked)).toEqual(new Set([LEVELS.length - 1]));
+  });
+
+  test('NFR-COMP-01-T29 every other phone starts with as much as it can draw smoothly', async () => {
+    expect(await audition(card(9, 5, 3).draw)).toBe(0);
+    expect(await audition(card(70, 24, 14).draw)).toBe(1);
+    expect(await audition(card(160, 80, 38).draw)).toBe(2);
+  });
+
+  test('NFR-COMP-01-T30 a card that is slow only until it has woken up is not turned away', async () => {
+    const waking = [400, 60, 20];
+    expect(await audition(() => Promise.resolve(waking.shift() ?? 8))).toBe(0);
   });
 });
