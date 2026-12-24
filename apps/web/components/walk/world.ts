@@ -504,6 +504,17 @@ export function drape({ geometry: body, head }: Person) {
       if (under.has(joint.getComponent(i, c))) share += weight.getComponent(i, c);
     return share > 0.6;
   });
+  // Only the edges and points it can lie on, picked once: a slow computer waits for this.
+  const edges: number[] = [];
+  for (let f = 0; f < index.length; f += 3)
+    for (let c = 0; c < 3; c += 1) {
+      const [i, k] = [index[f + c], index[f + ((c + 1) % 3)]];
+      if (isUnder[i] && isUnder[k]) edges.push(i, k);
+    }
+  const lain = isUnder.flatMap((yes, i) => (yes ? [i] : []));
+  const spots = lain.flatMap((i) =>
+    [0, 1, 2].map((c) => body.attributes.position.getComponent(i, c)),
+  );
   const count = (rows + 1) * (columns + 1);
   const rests = ['position', 'position2'].map((name, age) => {
     const from = body.attributes[name];
@@ -512,7 +523,7 @@ export function drape({ geometry: body, head }: Person) {
     for (let j = 0; j <= columns; j += 1) {
       const u = j / columns - 0.5;
       const x = (middle + u * wide) * tall;
-      const chain = laidOver(cut(from, index, isUnder, x, 0.66 * tall));
+      const chain = laidOver(cut(from, edges, x, 0.66 * tall));
       // It lies on his coat with a little air under its middle, and in soft folds.
       const lift = (0.006 + 0.004 * Math.cos(u * Math.PI) + 0.0016 * Math.sin(u * 19)) * tall;
       for (let i = 0; i <= rows; i += 1) {
@@ -543,15 +554,18 @@ export function drape({ geometry: body, head }: Person) {
   geometry.setAttribute('tint2', geometry.attributes.tint);
   // Every point hangs on the bones of the point of the body that is nearest to it.
   const [joints, weights] = [new Uint8Array(count * 4), new Float32Array(count * 4)];
-  const [p, q] = [new T.Vector3(), new T.Vector3()];
   for (let k = 0; k < count; k += 1) {
-    p.fromArray(rests[0], 3 * k);
-    let [nearest, least] = [0, Infinity];
-    isUnder.forEach((yes, i) => {
-      if (!yes) return;
-      const far = q.fromBufferAttribute(body.attributes.position, i).distanceToSquared(p);
-      if (far < least) [nearest, least] = [i, far];
-    });
+    const [x, y, z] = rests[0].subarray(3 * k);
+    let nearest = 0;
+    let least = Infinity;
+    for (let s = 0; s < lain.length; s += 1) {
+      const [dx, dy, dz] = [spots[3 * s] - x, spots[3 * s + 1] - y, spots[3 * s + 2] - z];
+      const far = dx * dx + dy * dy + dz * dz;
+      if (far < least) {
+        nearest = lain[s];
+        least = far;
+      }
+    }
     for (let c = 0; c < 4; c += 1) {
       joints[4 * k + c] = joint.getComponent(nearest, c);
       weights[4 * k + c] = weight.getComponent(nearest, c);
@@ -583,24 +597,22 @@ export function drape({ geometry: body, head }: Person) {
   };
 }
 
-/** Where a body is cut by the plane that stands at `x`, from `low` upwards. */
+/** Where the edges of a body, given as pairs of points, cross the plane at `x`, from `low` upwards. */
 function cut(
   from: T.BufferAttribute | T.InterleavedBufferAttribute,
-  index: ArrayLike<number>,
-  counts: boolean[],
+  edges: number[],
   x: number,
   low: number,
 ): Flat[] {
   const points: Flat[] = [];
-  for (let f = 0; f < index.length; f += 3)
-    for (let c = 0; c < 3; c += 1) {
-      const [i, k] = [index[f + c], index[f + ((c + 1) % 3)]];
-      const [a, b] = [from.getX(i) - x, from.getX(k) - x];
-      if (a * b > 0 || a === b || !counts[i] || !counts[k]) continue;
-      const t = a / (a - b);
-      const y = mix(from.getY(i), from.getY(k), t);
-      if (y > low) points.push([mix(from.getZ(i), from.getZ(k), t), y]);
-    }
+  for (let e = 0; e < edges.length; e += 2) {
+    const [i, k] = [edges[e], edges[e + 1]];
+    const [a, b] = [from.getX(i) - x, from.getX(k) - x];
+    if (a * b > 0 || a === b) continue;
+    const t = a / (a - b);
+    const y = mix(from.getY(i), from.getY(k), t);
+    if (y > low) points.push([mix(from.getZ(i), from.getZ(k), t), y]);
+  }
   return points;
 }
 
