@@ -84,6 +84,49 @@ test('NFR-COMP-01-T20 an upright screen gets upright pictures, with all the word
     .toMatch(/\/walk\/motto-tall\.webp$/);
 });
 
+test('NFR-COMP-01-T31 the picture fills the screen when the address bar of a phone slides away', async ({
+  browser,
+  browserName,
+  baseURL,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can pretend to have such a bar');
+  const phone = { isMobile: true, hasTouch: true, viewport: { width: 393, height: 852 } };
+  const page = await browser.newPage({ ...phone, baseURL });
+  await page.goto('/');
+  // With its bar in sight this phone is 84 points shorter.
+  const BAR = 84;
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Emulation.setSmallViewportHeightDifferenceOverride', { difference: BAR });
+  const small = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.cssText = 'position:fixed;height:100svh';
+      const high = probe.offsetHeight;
+      probe.remove();
+      return high;
+    });
+  await expect.poll(small).toBe(852 - BAR);
+  const scroll = (share: number) =>
+    walk(page).evaluate((box: HTMLElement, at) => {
+      const top = (box.offsetHeight - window.innerHeight) * at;
+      window.scrollTo({ top, behavior: 'instant' });
+    }, share);
+  const bottom = (what: string) =>
+    walk(page)
+      .locator(what)
+      .evaluate((it) => Math.round(it.getBoundingClientRect().bottom));
+
+  for (const share of [0.02, 0.3, 0.6]) {
+    await scroll(share);
+    await expect.poll(() => bottom('canvas'), `at ${share}`).toBe(852);
+  }
+  // What can be read or pressed goes down with it: higher up it would lie over John.
+  const link = () => bottom('a:text("Skip to search")');
+  await expect.poll(link).toBeGreaterThan(852 - BAR);
+  expect(await link()).toBeLessThanOrEqual(852);
+  await page.close();
+});
+
 test('NFR-COMP-01-T21 the pictures and models of the walk are kept for the next visit', async ({
   page,
 }) => {
