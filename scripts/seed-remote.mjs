@@ -32,7 +32,7 @@ export function seedEnvironment(answers) {
   return {
     DATABASE_URL: withTls(answers.databaseUrl),
     NODE_ENV: 'production',
-    SEED_DEMO_ACCOUNTS: 'true',
+    SEED_DEMO_ACCOUNTS: 'false',
     ADMIN_EMAIL: answers.adminEmail,
     ADMIN_NAME: 'Administrator',
     ADMIN_PASSWORD: answers.adminPassword,
