@@ -231,7 +231,7 @@ describe('Flight Catalog against PostgreSQL', () => {
       });
 
       const codes = async (q: string) => (await suggest(q)).map((airport) => airport.code);
-      expect(await codes('London')).toEqual(['LHR', 'AAL', 'ELS', 'LTN']);
+      expect(await codes('London')).toEqual(['LHR', 'AAL', 'LGW', 'ELS', 'LTN']);
       expect(await codes('sao paulo')).toEqual(['GRU']);
       expect(await codes('LODZ')).toEqual(['LCJ']);
       expect(await codes('xian')).toEqual(['XIY']);

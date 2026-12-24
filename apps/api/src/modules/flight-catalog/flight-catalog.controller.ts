@@ -38,7 +38,10 @@ export class FlightCatalogController {
 
   @Get('airports/suggestions')
   @ApiOperation({ summary: 'Suggest airports by code, name or city' })
-  @ApiOkResponse({ description: 'Up to 10 airports, exact code matches first.' })
+  @ApiOkResponse({
+    description:
+      'Up to 10 airports: an exact code, then the city typed, its busiest airport first.',
+  })
   @ApiErrors(400)
   searchAirports(@Query() query: AirportSearchQuery): Promise<AirportSuggestion[]> {
     return this.catalog.searchAirports(query.q);
