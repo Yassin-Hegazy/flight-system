@@ -417,6 +417,10 @@ with a return after each arrival. It goes through the Catalog and Inventory APIs
 2.5 minutes on a 2-core machine; a re-run only counts what is already there. Set
 `SEED_WORLD=false` to seed just the 15 hand-written demo routes.
 
+It then runs `pnpm db:seed:places`: three flights a day from Cairo to each of the other twelve
+places of the landing page, and three back, for the next 30 days, all with economy and business
+seats. When they run out, run that command again; it adds only the missing days.
+
 The airports are real; the schedules and fares are generated. Airport data comes from
 [OurAirports](https://ourairports.com/data/) (public domain) and time zones from
 [OpenFlights](https://openflights.org/data.html) (Open Database License).
@@ -448,6 +452,7 @@ Run every script from the repository root.
 | `pnpm db:migrate`            | Applies all pending migrations.                                                                                                                                       |
 | `pnpm db:migrate:revert`     | Reverts the most recently applied migration.                                                                                                                          |
 | `pnpm db:seed:admin`         | Creates the first administrator from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and optional `ADMIN_NAME`. Running it again for the same email changes nothing.                  |
+| `pnpm db:seed:places`        | Adds the flights between Cairo and the places of the landing page for the next 30 days. Safe to run again.                                                            |
 
 Migration paths are relative to `apps/api`. The `db:*` scripts build the API first and run the TypeORM CLI against the compiled output, using the connection in `apps/api/.env`. The application never changes the schema itself (`synchronize` is off), so every schema change needs a migration.
 
