@@ -90,7 +90,7 @@ The airports under a From or To are ours: a `drawn-box`, with cream behind the o
   | `valley` | The boy before the places he wants to see | Destinations                                       |
 
 - **Places** (`PlaceLink`, `PlacePicture`): the thirteen places, straight on the paper without a frame, each with the traveler in it. Where a flight goes to one of them, its picture is shown.
-- **Footer:** all the places in a row, with the motto in their sky.
+- **Footer:** all the places in a row, with the motto in their sky. It starts below the first screen on every page, so a page that is still loading never shows it and then pushes it away.
 - **Nothing here** (`BlankPage`): a page he has not drawn on yet. An unknown address shows him before a map.
 - **Where the walk ends** (`PaintEdge`): the painting of the walk runs out in brushstrokes onto the paper.
 
