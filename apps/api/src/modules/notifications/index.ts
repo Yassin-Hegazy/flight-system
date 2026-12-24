@@ -17,6 +17,3 @@ export type { DepartureSource, UpcomingDeparture } from './departure-source';
 // Users and Access implements this, so email can find an address.
 export { EMAIL_DIRECTORY } from './email-directory';
 export type { EmailDirectory } from './email-directory';
-// The transport an email leaves through (a local catcher in development).
-export { MAIL_TRANSPORT } from './mail';
-export type { MailMessage, MailTransport } from './mail';

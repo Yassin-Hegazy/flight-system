@@ -5,7 +5,7 @@ import { BUTTON_PRIMARY, CARD, SIZE_LG } from './ui';
 /** A form's submit button: the view's one primary action, full width. */
 export const SUBMIT_CLASS = `${BUTTON_PRIMARY} ${SIZE_LG} w-full`;
 
-/** The frame shared by the sign-in and register pages: the title and the form, beside his drawing. */
+/** The frame shared by the pages for visitors who have no session yet: the title and the form, beside his drawing. */
 export function AuthCard({
   title,
   hint,

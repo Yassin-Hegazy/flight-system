@@ -42,8 +42,11 @@ import {
   SESSION_MAX_AGE_MS,
   sessionTokenFrom,
 } from './principal.middleware';
+import { PasswordReset } from './password-reset';
 import {
   ChangePasswordInput,
+  PasswordResetInput,
+  PasswordResetRequestInput,
   ProfileInput,
   RegisterInput,
   SavedTravelerInput,
@@ -79,7 +82,10 @@ const TRAVELER_ID = new ParseUUIDPipe({ exceptionFactory: travelerNotFound });
 @ApiTags('Users and Access')
 @Controller('users')
 export class UsersAccessController {
-  constructor(@Inject(USERS_API) private readonly users: UsersApi) {}
+  constructor(
+    @Inject(USERS_API) private readonly users: UsersApi,
+    private readonly passwordReset: PasswordReset,
+  ) {}
 
   @Post('register')
   @ApiOperation({ summary: 'Register a traveler account' })
@@ -143,6 +149,38 @@ export class UsersAccessController {
     const token = sessionTokenFrom(request.headers.cookie);
     if (token) await this.users.signOut(token);
     response.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
+  }
+
+  /**
+   * Answers before the account is looked up: every address gets the same answer, and a slow mail
+   * service keeps nobody waiting (US-USR-08).
+   */
+  @Post('password-reset')
+  @ApiOperation({ summary: 'Ask for an email with a link to choose a new password' })
+  @ApiNoContentResponse({
+    description: 'Received. The same answer whether or not the address has an account.',
+  })
+  @ApiErrors(400)
+  @HttpCode(204)
+  requestPasswordReset(@Body() input: PasswordResetRequestInput): void {
+    void this.passwordReset.request(input.email);
+  }
+
+  @Post('password-reset/confirm')
+  @ApiOperation({ summary: 'Choose a new password with the link from the email' })
+  @ApiNoContentResponse({ description: 'Changed. Every device is signed out.' })
+  @ApiErrors(400)
+  @HttpCode(204)
+  async confirmPasswordReset(@Body() input: PasswordResetInput): Promise<void> {
+    const result = await this.passwordReset.confirm(input.token, input.password);
+    if (result.ok) return;
+    if (result.error === 'WEAK_PASSWORD') {
+      throw validationError({ password: 'Password does not meet the requirements' });
+    }
+    throw AppError.badRequest(
+      'RESET_LINK_INVALID',
+      'This link has expired or was already used. Ask for a new one.',
+    );
   }
 
   @UseGuards(SignedInGuard)

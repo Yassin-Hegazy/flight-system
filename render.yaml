@@ -30,3 +30,10 @@ services:
         value: info
       - key: NODE_VERSION
         value: '24'
+      # Email (see "Email" in the README). Typed in Render, never written here.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: WEB_URL
+        sync: false

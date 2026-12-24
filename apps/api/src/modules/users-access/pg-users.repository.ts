@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type EntityManager, LessThan, MoreThan, Not } from 'typeorm';
+import { DataSource, type EntityManager, LessThan, LessThanOrEqual, MoreThan, Not } from 'typeorm';
 import { isUniqueViolation } from '../../shared/db';
 import { err, ok, type Result } from '../../shared/result';
 import { LoginAttemptEntity } from './login-attempt.entity';
+import { PasswordResetEntity } from './password-reset.entity';
 import { SavedTravelerEntity } from './saved-traveler.entity';
 import { SessionEntity } from './session.entity';
 import { UserEntity } from './user.entity';
 import type {
   NewUserRecord,
+  PasswordResetRecord,
   SavedTravelerRecord,
   SessionRecord,
   UserRecord,
@@ -92,6 +94,45 @@ export class PgUsersRepository implements UsersRepository {
     );
   }
 
+  insertPasswordReset(
+    reset: PasswordResetRecord,
+    limit: { since: Date; max: number },
+  ): Promise<boolean> {
+    const { userId } = reset;
+    return this.dataSource.transaction(async (tx) => {
+      if (!(await lockUser(tx, userId))) return false;
+      // Older ones have expired and no longer count, so an account never has more than `max` rows.
+      await tx.delete(PasswordResetEntity, { userId, createdAt: LessThanOrEqual(limit.since) });
+      if ((await tx.countBy(PasswordResetEntity, { userId })) >= limit.max) return false;
+      await tx.insert(PasswordResetEntity, { ...reset });
+      return true;
+    });
+  }
+
+  hasPasswordReset(tokenHash: string, now: Date): Promise<boolean> {
+    return this.db.existsBy(PasswordResetEntity, { tokenHash, expiresAt: MoreThan(now) });
+  }
+
+  usePasswordReset(tokenHash: string, now: Date, passwordHash: string): Promise<boolean> {
+    return this.dataSource.transaction(async (tx) => {
+      const link = { tokenHash, expiresAt: MoreThan(now) };
+      const reset = await tx.findOneBy(PasswordResetEntity, link);
+      const user = reset && (await lockUser(tx, reset.userId));
+      if (!user) return false;
+      // The same link used twice at once: the second one waited for the lock and finds it gone.
+      if (!(await tx.delete(PasswordResetEntity, link)).affected) return false;
+      await tx.update(UserEntity, { id: user.id }, { passwordHash });
+      await tx.delete(PasswordResetEntity, { userId: user.id });
+      await tx.delete(SessionEntity, { userId: user.id });
+      await tx.delete(LoginAttemptEntity, { email: user.email });
+      return true;
+    });
+  }
+
+  async deletePasswordResetsOfUser(userId: string): Promise<void> {
+    await this.db.delete(PasswordResetEntity, { userId });
+  }
+
   listSavedTravelers(ownerId: string): Promise<SavedTravelerRecord[]> {
     return this.db.find(SavedTravelerEntity, { where: { ownerId }, order: { name: 'ASC' } });
   }
@@ -125,4 +166,9 @@ export class PgUsersRepository implements UsersRepository {
     const result = await this.db.delete(SavedTravelerEntity, { id, ownerId });
     return !!result.affected;
   }
+}
+
+/** The account, locked until the transaction ends, so changes to its reset links take turns. */
+function lockUser(tx: EntityManager, id: string): Promise<UserEntity | null> {
+  return tx.findOne(UserEntity, { where: { id }, lock: { mode: 'pessimistic_write' } });
 }

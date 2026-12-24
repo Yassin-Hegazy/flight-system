@@ -7,6 +7,7 @@ import { JobsModule } from './config/jobs.module';
 import { LoggingModule } from './config/logging.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 import { ErrorFilter } from './shared/error.filter';
 import { fieldErrorsFrom, validationError } from './shared/errors';
 // Domain modules are imported only through their index.ts (enforced by dependency-cruiser).
@@ -34,6 +35,7 @@ import { UsersAccessModule } from './modules/users-access/index';
     JobsModule,
     DatabaseModule,
     HealthModule,
+    MailModule,
 
     FlightCatalogModule,
     SearchModule,

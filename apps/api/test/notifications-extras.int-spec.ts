@@ -10,12 +10,11 @@ import {
   DEPARTURE_REMINDERS_API,
   DEPARTURE_SOURCE,
   EMAIL_DIRECTORY,
-  MAIL_TRANSPORT,
   type DepartureRemindersApi,
-  type MailTransport,
   type UpcomingDeparture,
 } from '../src/modules/notifications/index';
 import { publishDomainEvent } from '../src/shared/events';
+import { MAIL_TRANSPORT, type MailTransport } from '../src/shared/mail';
 import { startTestDatabase, type TestDatabase } from './support/postgres';
 
 const PASSWORD = 'correct horse battery';

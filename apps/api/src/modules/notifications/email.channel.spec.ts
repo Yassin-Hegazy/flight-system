@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LocalMailCatcher } from '../../mail/local-mail-catcher';
+import type { MailTransport } from '../../shared/mail';
 import { InMemoryPreferencesRepository } from './in-memory-preferences.repository';
 import type { EmailDirectory } from './email-directory';
 import { EmailChannel } from './email.channel';
-import { LocalMailCatcher } from './local-mail-catcher';
-import type { MailTransport } from './mail';
 import type { OutgoingNotification } from './notification-channel';
 import { ALICE, BOB } from './test-support';
 

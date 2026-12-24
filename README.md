@@ -69,7 +69,7 @@ integration and E2E tests, then the build ([`.github/workflows/ci.yml`](.github/
 
 | Criterion                              | Evidence                                                                                                                                                        |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend functionality                  | Nine modules, 54 user stories and 19 NFRs registered in [`docs/traceability.json`](docs/traceability.json), each with at least one test. CI is green on `main`. |
+| Backend functionality                  | Nine modules, 57 user stories and 19 NFRs registered in [`docs/traceability.json`](docs/traceability.json), each with at least one test. CI is green on `main`. |
 | API demonstration                      | Swagger UI at `/docs` documents every route with examples; a [Postman collection](docs/postman/) of 65 requests runs the whole journey with 78 assertions.      |
 | Architecture alignment                 | Modular monolith; each module's `index.ts` is its only public door, enforced in CI by dependency-cruiser. Modules talk through interfaces and domain events.    |
 | Code quality and programming paradigms | Six design patterns from the lecture (Topics 5 and 6), each with the lecture's roles; OOP, functional and declarative code; a complexity limit of 10.           |
@@ -536,10 +536,25 @@ Two conventions follow from the tooling:
 
 Each app reads its settings from a `.env` file, copied from the committed `.env.example`. Real `.env` files are not committed.
 
-- `apps/api/.env`: `NODE_ENV`, `PORT`, `DATABASE_URL` and `LOG_LEVEL`. The API validates them at startup and stops with a list of errors if any is missing or invalid. `pnpm db:seed:admin` also reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` from here.
+- `apps/api/.env`: `NODE_ENV`, `PORT`, `DATABASE_URL`, `LOG_LEVEL`, and for email `BREVO_API_KEY`, `MAIL_FROM` and `WEB_URL` ([Email](#email)). The API validates them at startup and stops with a list of errors if any is missing or invalid. `pnpm db:seed:admin` also reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` from here.
 - `apps/web/.env`: `API_URL`, the address of the API. The web app forwards every request for `/api/*` to this address, so the browser only talks to one origin.
 
 To use a hosted Neon database instead of Docker, set `DATABASE_URL` to the connection string from the Neon console.
+
+### Email
+
+"Forgot password" and the notifications a traveler opts in to leave through
+[Brevo](https://www.brevo.com), whose free plan sends 300 emails a day. The API calls Brevo's web
+address, not SMTP, because Render's free plan blocks the SMTP ports. While `BREVO_API_KEY` is
+empty nothing is really sent: emails stay in the API's memory.
+
+1. Create a free Brevo account and verify the sender address in its settings, under
+   Senders. Any mailbox you can read works; with a free mailbox (Gmail, Outlook) Brevo shows an
+   address of its own as the sender, and more emails end up in spam than with your own domain.
+2. Create an API key: SMTP & API > API keys.
+3. Set `BREVO_API_KEY`, `MAIL_FROM` (the verified address) and `WEB_URL` (the website's address,
+   which the links in emails start with). In production the API does not start with a key but
+   without the other two.
 
 ## CI/CD
 
@@ -580,6 +595,7 @@ in short-lived serverless functions.
 | Where  | Variable                                                | Value                                          |
 | ------ | ------------------------------------------------------- | ---------------------------------------------- |
 | Render | `DATABASE_URL`, `NODE_ENV`, `LOG_LEVEL`, `NODE_VERSION` | set by `render.yaml`; nothing to type          |
+| Render | `BREVO_API_KEY`, `MAIL_FROM`, `WEB_URL`                 | typed in Render; see [Email](#email)           |
 | Vercel | `API_URL`                                               | `https://<service>.onrender.com`               |
 | Laptop | prompted by `pnpm db:seed:remote`                       | the External Database URL and the two accounts |
 
