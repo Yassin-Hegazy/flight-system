@@ -18,27 +18,37 @@ float fbm3(vec3 q){return noise3(q)*.52+noise3(q*2.07+7.)*.27+noise3(q*4.3+3.)*.
 const SKY = `
 uniform vec3 hours,sunAt;
 uniform float time;
+// Only the hours that show are worked out: this is the longest sum of the whole picture.
 vec3 sky(vec3 d){
-  float up=clamp(d.y,-.05,1.),n=fbm3(d*vec3(3.4,6.,3.4)+vec3(time*.006,0.,0.)),m=fbm3(d*9.+4.);
-  vec3 night=mix(vec3(.20,.34,.60),vec3(.050,.125,.36),smoothstep(0.,.32,up));
-  night=mix(night,vec3(.022,.045,.17),smoothstep(.25,.85,up));
-  night=mix(night,vec3(.62,.50,.55),.55*exp(-max(up,0.)*16.));
-  float band=dot(d,normalize(vec3(.62,-.55,.42)))+(n-.5)*.24;
-  night+=vec3(.20,.20,.42)*exp(-band*band*26.)*(.25+1.1*m)+vec3(.20,.13,.20)*exp(-band*band*160.)*m;
-  vec3 day=mix(vec3(.86,.95,.99),vec3(.47,.76,.95),smoothstep(.0,.22,up));
-  day=mix(day,vec3(.20,.53,.87),smoothstep(.15,.7,up));
-  float heap=fbm3(vec3(d.xz/(d.y+.32)*1.5+time*.004,2.)),cloud=smoothstep(.51,.60,heap)*smoothstep(-.02,.10,up);
-  float lit=clamp((heap-fbm3(vec3((d.xz+sunAt.xz*.10)/(d.y+.36)*1.5+time*.004,2.)))*5.+.62,0.,1.);
-  day=mix(day,mix(vec3(.72,.81,.95),vec3(1.,.99,.96),lit),cloud*.94);
-  float s=max(dot(d,sunAt),0.);
-  vec3 dusk=mix(vec3(1.,.80,.47),vec3(.96,.55,.42),smoothstep(.0,.16,up));
-  dusk=mix(dusk,vec3(.70,.42,.62),smoothstep(.12,.34,up));
-  dusk=mix(dusk,vec3(.25,.27,.56),smoothstep(.28,.75,up));
-  float streak=smoothstep(.46,.72,fbm3(vec3(d.x*3.,d.y*17.,d.z*3.)+vec3(time*.005,0.,0.)))*smoothstep(.0,.06,up);
-  dusk=mix(dusk,mix(vec3(.52,.32,.55),vec3(1.,.52,.34),clamp(.15+s*s*1.2,0.,1.)),streak*.72);
-  dusk+=vec3(.9,.42,.14)*(pow(s,9.)*.16+pow(s,90.)*.45);
-  dusk=mix(dusk,vec3(1.,.95,.74),smoothstep(.9915,.9992,s)*.95);
-  vec3 c=night*hours.x+day*hours.y+dusk*hours.z;
+  float up=clamp(d.y,-.05,1.);vec3 c=vec3(0.);
+  if(hours.x>0.){
+    float n=fbm3(d*vec3(3.4,6.,3.4)+vec3(time*.006,0.,0.)),m=fbm3(d*9.+4.);
+    vec3 night=mix(vec3(.20,.34,.60),vec3(.050,.125,.36),smoothstep(0.,.32,up));
+    night=mix(night,vec3(.022,.045,.17),smoothstep(.25,.85,up));
+    night=mix(night,vec3(.62,.50,.55),.55*exp(-max(up,0.)*16.));
+    float band=dot(d,normalize(vec3(.62,-.55,.42)))+(n-.5)*.24;
+    night+=vec3(.20,.20,.42)*exp(-band*band*26.)*(.25+1.1*m)+vec3(.20,.13,.20)*exp(-band*band*160.)*m;
+    c+=night*hours.x;
+  }
+  if(hours.y>0.){
+    vec3 day=mix(vec3(.86,.95,.99),vec3(.47,.76,.95),smoothstep(.0,.22,up));
+    day=mix(day,vec3(.20,.53,.87),smoothstep(.15,.7,up));
+    float heap=fbm3(vec3(d.xz/(d.y+.32)*1.5+time*.004,2.)),cloud=smoothstep(.51,.60,heap)*smoothstep(-.02,.10,up);
+    float lit=clamp((heap-fbm3(vec3((d.xz+sunAt.xz*.10)/(d.y+.36)*1.5+time*.004,2.)))*5.+.62,0.,1.);
+    day=mix(day,mix(vec3(.72,.81,.95),vec3(1.,.99,.96),lit),cloud*.94);
+    c+=day*hours.y;
+  }
+  if(hours.z>0.){
+    float s=max(dot(d,sunAt),0.);
+    vec3 dusk=mix(vec3(1.,.80,.47),vec3(.96,.55,.42),smoothstep(.0,.16,up));
+    dusk=mix(dusk,vec3(.70,.42,.62),smoothstep(.12,.34,up));
+    dusk=mix(dusk,vec3(.25,.27,.56),smoothstep(.28,.75,up));
+    float streak=smoothstep(.46,.72,fbm3(vec3(d.x*3.,d.y*17.,d.z*3.)+vec3(time*.005,0.,0.)))*smoothstep(.0,.06,up);
+    dusk=mix(dusk,mix(vec3(.52,.32,.55),vec3(1.,.52,.34),clamp(.15+s*s*1.2,0.,1.)),streak*.72);
+    dusk+=vec3(.9,.42,.14)*(pow(s,9.)*.16+pow(s,90.)*.45);
+    dusk=mix(dusk,vec3(1.,.95,.74),smoothstep(.9915,.9992,s)*.95);
+    c+=dusk*hours.z;
+  }
   return c;
 }
 `;
@@ -148,7 +158,7 @@ void main(){
   float open=min(seen(nearShade,nearSun,.0016),seen(farShade,farSun,.0022));
   lightness*=mix(1.,open,.92*(1.-aloft));
   vec3 lit=c*(shade*(.72+.40*n.y)+sunLight*lightness);
-  for(int i=0;i<6;i++){vec3 l=lampAt[i].xyz-at;float r=dot(l,l);lit+=c*vec3(1.,.66,.30)*lamps*lampAt[i].w*(.30+.70*max(dot(n,l/sqrt(r)),0.))*20./(4.+r);}
+  if(lamps>0.)for(int i=0;i<6;i++){vec3 l=lampAt[i].xyz-at;float r=dot(l,l);lit+=c*vec3(1.,.66,.30)*lamps*lampAt[i].w*(.30+.70*max(dot(n,l/sqrt(r)),0.))*20./(4.+r);}
   lit+=c*aloft*hours.y*vec3(.48,.46,.42); // full daylight on the places while they hang in the sky
   lit+=c*aloft*hours.x*vec3(.62,.60,.70); // and at night they are seen as one sees them in a dream
   if(land<.5)lit+=c*vec3(1.02,.66,.38)*hours.z*hours.z*smoothstep(.05,.85,dot(n,normalize(sunAt+vec3(.35,.25,0.)))); // the low sun on his face

@@ -86,7 +86,7 @@ export interface Place {
  * Worked out so that no place touches or covers another: not from above the clouds, not in the sky,
  * not on the way down, and not at the end. e2e/places.spec.ts measures that; run it after moving one.
  */
-export const PLACES: Place[] = [
+const PLACES: Place[] = [
   {
     name: 'torii',
     angle: -2.3,
@@ -199,6 +199,64 @@ export const PLACES: Place[] = [
     from: 0.65,
   },
 ];
+
+/** The same places on a screen that stands, like a phone: over each other instead of side by side. */
+const UPRIGHT: Record<string, Pick<Place, 'angle' | 'away' | 'scale' | 'dream'>> = {
+  torii: { angle: 7.3, away: 139, scale: 0.95, dream: [7.6, 12.9, 1.73] },
+  eiffel: { angle: 10.4, away: 105, scale: 0.49, dream: [13.8, 12.9, 0.89] },
+  colosseum: { angle: -4.6, away: 89, scale: 0.67, dream: [4.2, 23.3, 1.01] },
+  pyramids: { angle: 8.3, away: 88, scale: 0.3, dream: [-9.5, 13, 0.57] },
+  taj: { angle: -12.2, away: 93, scale: 0.42, dream: [-13.3, 18.7, 0.74] },
+  greatwall: { angle: -10.3, away: 134, scale: 0.44, dream: [-13.3, 25.1, 0.27] },
+  liberty: { angle: -0.5, away: 127, scale: 0.64, dream: [10.6, 20.6, 0.69] },
+  bigben: { angle: 9.6, away: 246, scale: 2.03, dream: [16.5, 24.7, 0.73] },
+  pisa: { angle: -13.6, away: 195, scale: 2.94, dream: [-7.5, 23.4, 1.59] },
+  opera: { angle: -1.1, away: 279, scale: 1.88, dream: [6.3, 29, 1.44] },
+  goldengate: { angle: -4.7, away: 171, scale: 0.28, dream: [-5.3, 16.5, 0.27] },
+  burj: { angle: -8.3, away: 268, scale: 1.7, dream: [-3.2, 22.1, 0.73] },
+};
+
+export interface Layout {
+  places: Place[];
+  /** Groups of palm trees: degrees to the right of the lookout, metres away, and size. */
+  palms: Vec[];
+  /**
+   * Three places for each balloon, all in free air: while the places hang in the sky, when those
+   * have landed, and out of the way of the words at the end.
+   */
+  balloons: number[][];
+}
+const LYING: Layout = {
+  places: PLACES,
+  palms: [
+    [-1.7, 68, 0.77],
+    [9, 70, 0.65],
+    [28.5, 135, 0.8],
+    [34.5, 105, 1.3],
+  ],
+  balloons: [
+    [-40, 30, -62, -34, 36, -84, -57, 30, -84],
+    [32, 46, -62, 23, 30, -62, 28, 29, -62],
+    [-13, 32, -110, 8, 36, -84, 8, 25, -84],
+  ],
+};
+const STANDING: Layout = {
+  places: PLACES.map((place) => ({ ...place, ...UPRIGHT[place.name] })),
+  // There is room for one group between the places; the others stand outside the picture.
+  palms: [
+    [3, 108, 0.5],
+    [30, 90, 0.5],
+    [28.5, 135, 0.8],
+    [34.5, 105, 1.3],
+  ],
+  balloons: [
+    [-40, 30, -62, -34, 36, -84, -57, 30, -84],
+    [32, 46, -62, 32, 46, -62, 32, 46, -62],
+    [24, 26, -84, 2, 42, -110, 8, 25, -84],
+  ],
+};
+/** Where everything stands on a screen of this shape. */
+export const placesFor = (aspect: number) => (aspect < 0.9 ? STANDING : LYING);
 
 /**
  * Where a place is, how big, and how much of it is painted. In the sky it keeps its distance from
@@ -328,6 +386,36 @@ function between(pick: (key: Key) => number, scroll: number): number {
 
 /** The share of the story he spends walking. */
 const WALK = 0.74;
+
+/** From 0 on a screen that lies to 1 on one that stands. */
+export const narrowness = (aspect: number) => clamp(1.5 - aspect);
+
+/**
+ * Where the camera stands at a moment of the story, and the point it looks at. `here` is where he
+ * is. A screen that stands sees less to the sides, so there it ends higher and further back: the
+ * whole valley lies before him like a map.
+ */
+export function standAt(scroll: number, here: Vec, aspect: number) {
+  const { eye, aim, view } = momentAt(scroll);
+  const narrow = narrowness(aspect);
+  const wide = mix(1, 0.45, narrow);
+  // Beside him or in front of him, a tall screen needs more room, not less.
+  const beside = (1 - ease(eye[2], 1, 2.7)) * narrow;
+  const last = narrow * ease(scroll, 0.885, 1);
+  return {
+    eye: [
+      here[0] + eye[0] * mix(wide, 1.35, beside),
+      here[1] + eye[1] + 2.6 * last,
+      here[2] + eye[2] * mix(1, eye[2] < 0 ? 1.45 : 1.18, narrow) + 7.8 * last,
+    ] as Vec,
+    aim: [
+      here[0] + aim[0] * wide,
+      here[1] + aim[1] - narrow * 0.55 * ease(aim[2], 0, 3) + 0.5 * last,
+      here[2] - aim[2] * mix(1, 0.35, beside),
+    ] as Vec,
+    view,
+  };
+}
 
 /** Everything about one moment of the scroll. */
 export function momentAt(scroll: number) {

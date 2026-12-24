@@ -7,7 +7,7 @@ import { canDraw } from './can-draw';
 import { captionAt, ENDING, pictureAt } from './climb';
 import { PlaceList, useMarkers } from './markers';
 import { useMotto } from './motto-link';
-import { LEVELS, Pace } from './pace';
+import { audition, LEVELS, Pace } from './pace';
 import { PlacePicker } from './place-picker';
 import type { Stage } from './stage';
 import { Stills } from './stills';
@@ -27,8 +27,13 @@ const LONG = 1240;
 /** The picture follows the scroll this fast, and jumps when it is left further behind than this. */
 const FOLLOW = 10;
 const JUMP = 0.2;
-/** What this computer turned out to manage, for when the traveler comes back to the page. */
+/** What this device turned out to manage, for when the traveler comes back to the page. */
 let level = 0;
+let tooWeak = false;
+/** Phones draw at most 60 pictures a second, and half of that while nobody scrolls: they stay cool. */
+const EVERY = 1000 / 60 - 4;
+const AT_REST = 1000 / 30 - 4;
+const REST_AFTER = 1500;
 
 /** The page itself comes first: its words, its pictures and its search. */
 const pageLoaded = () =>
@@ -60,16 +65,21 @@ export function TheWalk() {
     let pace = new Pace(level);
     let before = 0;
     let smooth = -1;
+    let moved = 0;
+    const phone = window.innerWidth < 800;
     const aim: [number, number] = [0, 0];
 
     const progress = () =>
       clamp(-box.getBoundingClientRect().top / (box.offsetHeight - window.innerHeight));
-    const resize = () => {
-      const { ratio, share, smooth: soft } = LEVELS[pace.level];
-      stage?.spare(share, soft);
+    const fit = (to: Stage, at: number) => {
+      const { ratio, share, smooth: soft } = LEVELS[at];
+      to.spare(share, soft);
       // A screen with fewer pixels to a point has that much less to give up.
       const most = Math.min(window.devicePixelRatio, LEVELS[0].ratio);
-      stage?.resize(surface.clientWidth, surface.clientHeight, most * (ratio / LEVELS[0].ratio));
+      to.resize(surface.clientWidth, surface.clientHeight, most * (ratio / LEVELS[0].ratio));
+    };
+    const resize = () => {
+      if (stage) fit(stage, pace.level);
     };
     const leave = () => {
       stage?.dispose();
@@ -85,22 +95,30 @@ export function TheWalk() {
       level = pace.level;
       if (word === 'less') resize();
       if (word === 'stop') {
+        tooWeak = true;
         leave();
         setState('still');
       }
     };
-    const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      // With reduced motion a "step" is long enough for every movement to have finished.
-      const took = now - before;
-      const step = calm.matches ? 10 : Math.min(0.05, took / 1000);
-      before = now;
-      const target = progress();
+    const isSoon = (took: number, now: number) =>
+      phone && took < (now - moved > REST_AFTER ? AT_REST : EVERY);
+    const follow = (target: number, step: number) => {
       // He walks while the page moves and stops when it stops: nothing is left to catch up with.
       const gap = target - smooth;
       if (smooth < 0 || calm.matches || Math.abs(gap) > JUMP) smooth = target;
       else smooth += gap * (1 - Math.exp(-FOLLOW * step));
       if (Math.abs(target - smooth) < 0.00004) smooth = target;
+    };
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      // With reduced motion a "step" is long enough for every movement to have finished.
+      const took = now - before;
+      if (stage && isSoon(took, now)) return;
+      const step = calm.matches ? 10 : Math.min(0.05, took / 1000);
+      before = now;
+      const target = progress();
+      if (target !== smooth) moved = now;
+      follow(target, step);
       setCaption(captionAt(smooth));
       if (!stage) setPicture(pictureAt(smooth));
       paint(now, step, took);
@@ -117,13 +135,21 @@ export function TheWalk() {
     const begin = async () => {
       await pageLoaded();
       if (gone) return;
-      if (!canDraw()) throw new Error('no graphics card');
+      if (tooWeak || !canDraw()) throw new Error('no graphics card that can');
       const { createStage } = await import('./stage');
-      const made = await createStage(surface, window.innerWidth < 800);
-      if (gone) {
+      const made = await createStage(surface, phone);
+      // While the picture is still up, a few drawings out of sight say what this device can do.
+      const best = await audition((at) => {
+        fit(made, at);
+        return made.rehearse(progress());
+      });
+      tooWeak = best === null;
+      if (gone || best === null) {
         made.dispose();
-        return;
+        if (gone) return;
+        throw new Error('the graphics card is too slow');
       }
+      level = Math.max(level, best);
       stage = made;
       scene.current = made;
       pace = new Pace(level);
