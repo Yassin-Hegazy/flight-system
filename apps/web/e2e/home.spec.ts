@@ -202,6 +202,22 @@ test('US-FS-01-T25 the walk ends in the sky with the words and a way to book', a
   await expect(rail(page)).toBeInViewport();
 });
 
+test('US-FS-01-T33 the red buttons of the walk are strokes of its brush, lettered like its sky', async ({
+  page,
+}) => {
+  await walkReady(page);
+  const painted = await page.request.get('/walk/stroke.webp');
+  expect(painted.ok()).toBe(true);
+  // Out of sight until the story gets there, so they are found by their words and not by their role.
+  for (const words of ['Plan my trip', 'Book a ticket', 'See flights to Giza']) {
+    const button = page.locator('a[href]:not([aria-hidden] a)', { hasText: words }).first();
+    await expect(button).toHaveCSS('background-image', /stroke\.webp/);
+    await expect(button).toHaveCSS('font-family', /Damion/);
+    // The words can be read before the paint has arrived: the same red lies under them.
+    await expect(button).toHaveCSS('background-image', /rgb\(216, 40, 31\)/);
+  }
+});
+
 test('US-FS-01-T26 with reduced motion a chosen place is there at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
