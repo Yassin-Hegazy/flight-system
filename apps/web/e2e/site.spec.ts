@@ -61,6 +61,38 @@ for (const path of PAGES) {
   });
 }
 
+test('NFR-COMP-01-T33 a shared link has a title, a sentence and a wide picture', async ({
+  page,
+}) => {
+  const content = (property: string) =>
+    page.locator(`meta[property="og:${property}"]`).getAttribute('content');
+  for (const [path, title] of [
+    ['/', 'Aeron makes dreams come true'],
+    ['/search', 'Search flights · Aeron'],
+  ]) {
+    await page.goto(path);
+    expect(await content('title')).toBe(title);
+    expect(await content('description')).toContain('demo');
+    expect(await content('site_name')).toBe('Aeron');
+    // LinkedIn wants at least 1200 pixels, nearly twice as wide as high.
+    expect(await content('image:width')).toBe('1200');
+    expect(await content('image:height')).toBe('630');
+    expect(await content('image:alt')).toBeTruthy();
+    const { pathname, search } = new URL((await content('image')) ?? '');
+    const picture = await page.request.get(pathname + search);
+    expect(picture.headers()['content-type']).toBe('image/jpeg');
+  }
+});
+
+test('NFR-PRIV-01-T05 the search on the landing page says that this is a demo', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(
+    page.getByText('This is a demo: the flights, the seats and the payments are not real.'),
+  ).toBeVisible();
+});
+
 test('NFR-COMP-01-T12 an address that does not exist says so and leads back', async ({ page }) => {
   const response = await page.goto('/nowhere');
   expect(response?.status()).toBe(404);

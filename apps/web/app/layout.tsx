@@ -15,7 +15,11 @@ const FONTS = [inter, story, hand, title, pen].map((font) => font.variable).join
 
 export const metadata: Metadata = {
   title: 'Aeron makes dreams come true',
-  description: 'Flight search, booking and ticketing',
+  description:
+    'John dreamed of thirteen places and flew to every one of them. Walk with him, then find a flight of your own. A demo: the flights are not real.',
+  // What a shared link shows, with the picture in opengraph-image.jpg.
+  openGraph: { siteName: 'Aeron', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
