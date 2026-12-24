@@ -409,86 +409,34 @@ export function paperPlane() {
   return kit.done();
 }
 
-const RED = [228, 24, 32, 26];
-/** The red scarf: a loop at the neck and two ends that the wind keeps. Rebuilt every frame. */
-export function scarf() {
-  const long = 26;
-  const across = 5;
-  const loop = 40;
-  const count = 2 * (long + 1) * (across + 1) + (loop + 1) * 9;
-  const position = new Float32Array(count * 3);
+/** The red of his scarf: deep, so that the eye goes to the places and not to him. */
+const RED = [150, 27, 30, 0];
+const reds = (count: number, shade: (point: number) => number = () => 1) =>
+  new Uint8Array(count * 4).map((_, i) => RED[i % 4] * shade(i >> 2));
+/** The squares of a sheet, row by row. */
+function sheet(rows: number, columns: number) {
   const index: number[] = [];
-  const sheet = (first: number, rows: number, columns: number) => {
-    for (let i = 0; i < rows; i += 1)
-      for (let j = 0; j < columns; j += 1) {
-        const a = first + i * (columns + 1) + j;
-        index.push(a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1);
-      }
-  };
-  const one = (long + 1) * (across + 1);
-  sheet(0, long, across);
-  sheet(one, long, across);
-  sheet(2 * one, loop, 8);
-  const geometry = solid(
-    position,
-    new Uint8Array(count * 4).map((_, i) => RED[i % 4]),
-    index,
-  );
+  for (let i = 0; i < rows; i += 1)
+    for (let j = 0; j < columns; j += 1) {
+      const a = i * (columns + 1) + j;
+      index.push(a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1);
+    }
+  return index;
+}
+
+/** The red scarf where it goes round his neck. Rebuilt every frame. */
+export function scarf() {
+  const loop = 40;
+  const count = (loop + 1) * 9;
+  const position = new Float32Array(count * 3);
+  const geometry = solid(position, reds(count), sheet(loop, 8));
   return {
     geometry,
-    /**
-     * Wound round the neck and knotted behind it. `up` and `front` are the way the neck stands;
-     * `size` is 1 for a grown man; `way` is where the wind goes, -1 to
-     * the left; `wind` is how hard it blows.
-     */
-    blow(
-      neck: T.Vector3,
-      up: T.Vector3,
-      front: T.Vector3,
-      size: number,
-      time: number,
-      way: number,
-      wind: number,
-    ) {
+    /** `up` and `front` are the way the neck stands; `size` is 1 for a grown man. */
+    wind(neck: T.Vector3, up: T.Vector3, front: T.Vector3, size: number) {
       let k = 0;
-      // While the wind turns, the ends blow straight back.
-      const out = Math.min(1, Math.abs(way) * 1.2);
       const side = new T.Vector3().crossVectors(up, front);
-      const knot = neck
-        .clone()
-        .addScaledVector(front, -0.078 * size)
-        .addScaledVector(up, 0.028 * size);
-      const put = (at: T.Vector3) => {
-        at.toArray(position, k);
-        k += 3;
-      };
       const at = new T.Vector3();
-      for (let tail = 0; tail < 2; tail += 1) {
-        const reach = (tail ? 0.66 : 1) * size;
-        const beat = time * (4.4 + tail) + tail * 1.7;
-        for (let i = 0; i <= long; i += 1) {
-          const v = i / long;
-          // Out from the nape to the side, over the shoulder with air under it, and only then up:
-          // it must hide neither the shoulder nor his head.
-          const loose = Math.max(0, v - 0.3) / 0.7;
-          const wave =
-            (Math.sin(v * 7.2 - beat) * 0.085 + Math.sin(v * 13 - beat * 1.6) * 0.026) * loose;
-          const rise =
-            0.075 * Math.min(1, v * 5) + (0.34 * wind - 0.16 * tail) * loose * (1 - 0.35 * loose);
-          const width = (0.05 + 0.13 * Math.min(1, loose * 1.8)) * size;
-          for (let j = 0; j <= across; j += 1) {
-            const u = j / across - 0.5;
-            at.copy(knot).addScaledVector(front, -0.07 * size * Math.min(1, v * 5));
-            at.x += way * reach * v * (1.05 - 0.2 * v) * (0.6 + 0.4 * wind);
-            at.y += rise * size * (0.45 + 0.55 * out) + wave * size * 0.6 + u * width;
-            at.z +=
-              reach * (0.34 + 0.55 * (1 - out)) * v +
-              wave * size +
-              Math.sin(u * 5 + v * 9 - beat) * 0.016 * size * Math.min(1, v * 4);
-            put(at);
-          }
-        }
-      }
       for (let i = 0; i <= loop; i += 1) {
         const a = (i / loop) * Math.PI * 2;
         for (let j = 0; j <= 8; j += 1) {
@@ -498,13 +446,162 @@ export function scarf() {
           at.copy(neck)
             .addScaledVector(side, Math.sin(a) * r * size)
             .addScaledVector(front, (Math.cos(a) * r * 1.1 + 0.008) * size)
-            .addScaledVector(up, (thick * 1.7 * Math.sin(b) + 0.03 - 0.022 * Math.cos(a)) * size);
-          put(at);
+            .addScaledVector(up, (thick * 1.7 * Math.sin(b) + 0.03 - 0.022 * Math.cos(a)) * size)
+            .toArray(position, k);
+          k += 3;
         }
       }
       geometry.attributes.position.needsUpdate = true;
     },
   };
+}
+
+type Flat = [z: number, y: number];
+/** What a cloth laid over these points touches, from his back to his chest; it spans the hollows. */
+function laidOver(points: Flat[]): Flat[] {
+  const chain: Flat[] = [];
+  for (const p of points.sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    for (;;) {
+      const [a, b] = [chain.at(-2), chain.at(-1)];
+      if (!a || !b || (b[0] - a[0]) * (p[1] - a[1]) < (b[1] - a[1]) * (p[0] - a[0])) break;
+      chain.pop();
+    }
+    chain.push(p);
+  }
+  return chain;
+}
+/** The point `far` along that line from its highest one: less than 0 is down his back. */
+function alongCloth(chain: Flat[], far: number): Flat {
+  const way = far < 0 ? -1 : 1;
+  let i = chain.reduce((top, p, k) => (p[1] > chain[top][1] ? k : top), 0);
+  let left = Math.abs(far);
+  for (; chain[i + way]; i += way) {
+    const [a, b] = [chain[i], chain[i + way]];
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (long >= left) return [mix(a[0], b[0], left / long), mix(a[1], b[1], left / long)];
+    left -= long;
+  }
+  // Past his shoulder blade, and past his chest, it hangs.
+  return [chain[i][0], chain[i][1] - left];
+}
+
+/** What the scarf lies on, and how far down it goes; all of it in shares of his height. */
+const TORSO = ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder'];
+const CLOTH = { rows: 48, columns: 8, back: 0.26, front: 0.22, middle: 0.054, wide: 0.06 };
+
+/**
+ * The ends of the scarf: over his left shoulder, one down his back and one down his chest. The cloth
+ * is laid on the body at both of its ages and hangs on the same bones, so it goes where he goes.
+ */
+export function drape({ geometry: body, head }: Person) {
+  const { rows, columns, back, front, middle, wide } = CLOTH;
+  const [joint, weight] = [body.attributes.joint, body.attributes.weight];
+  const index = (body.index as T.BufferAttribute).array;
+  const under = new Set(TORSO.map((name) => head.names.indexOf(name)));
+  const isUnder = Array.from({ length: joint.count }, (_, i) => {
+    let share = 0;
+    for (let c = 0; c < 4; c += 1)
+      if (under.has(joint.getComponent(i, c))) share += weight.getComponent(i, c);
+    return share > 0.6;
+  });
+  const count = (rows + 1) * (columns + 1);
+  const rests = ['position', 'position2'].map((name, age) => {
+    const from = body.attributes[name];
+    const tall = head.shapes[age].height;
+    const laid = new Float32Array(count * 3);
+    for (let j = 0; j <= columns; j += 1) {
+      const u = j / columns - 0.5;
+      const x = (middle + u * wide) * tall;
+      const chain = laidOver(cut(from, index, isUnder, x, 0.66 * tall));
+      // It lies on his coat with a little air under its middle, and in soft folds.
+      const lift = (0.006 + 0.004 * Math.cos(u * Math.PI) + 0.0016 * Math.sin(u * 19)) * tall;
+      for (let i = 0; i <= rows; i += 1) {
+        const far = mix(-back, front, i / rows) * tall;
+        const [z, y] = alongCloth(chain, far);
+        const [z0, y0] = alongCloth(chain, far - 0.012 * tall);
+        const [z1, y1] = alongCloth(chain, far + 0.012 * tall);
+        const long = Math.hypot(z1 - z0, y1 - y0);
+        const k = 3 * (i * (columns + 1) + j);
+        laid[k] = x;
+        laid[k + 1] = y + ((z1 - z0) / long) * lift;
+        laid[k + 2] = z - ((y1 - y0) / long) * lift;
+      }
+    }
+    return laid;
+  });
+  // Darker in the folds, and two woven bands near either end.
+  const shade = (point: number) => {
+    const j = point % (columns + 1);
+    const far = mix(-back, front, (point - j) / (columns + 1) / rows);
+    const left = (far < 0 ? back + far : front - far) * 100;
+    const band = (left > 2.2 && left < 3.6) || (left > 4.8 && left < 5.6);
+    return (band ? 0.62 : 1) * (0.84 + 0.16 * Math.sin((j / columns) * 9.5 + 1.6));
+  };
+  const geometry = solid(rests[0].slice(), reds(count, shade), sheet(rows, columns));
+  const later = new T.BufferAttribute(rests[1].slice(), 3);
+  geometry.setAttribute('position2', later);
+  geometry.setAttribute('tint2', geometry.attributes.tint);
+  // Every point hangs on the bones of the point of the body that is nearest to it.
+  const [joints, weights] = [new Uint8Array(count * 4), new Float32Array(count * 4)];
+  const [p, q] = [new T.Vector3(), new T.Vector3()];
+  for (let k = 0; k < count; k += 1) {
+    p.fromArray(rests[0], 3 * k);
+    let [nearest, least] = [0, Infinity];
+    isUnder.forEach((yes, i) => {
+      if (!yes) return;
+      const far = q.fromBufferAttribute(body.attributes.position, i).distanceToSquared(p);
+      if (far < least) [nearest, least] = [i, far];
+    });
+    for (let c = 0; c < 4; c += 1) {
+      joints[4 * k + c] = joint.getComponent(nearest, c);
+      weights[4 * k + c] = weight.getComponent(nearest, c);
+    }
+  }
+  geometry.setAttribute('joint', new T.BufferAttribute(joints, 4));
+  geometry.setAttribute('weight', new T.BufferAttribute(weights, 4));
+  return {
+    geometry,
+    /** The free ends lift off him a little and fall back; more so while he walks. */
+    sway(time: number, go: number) {
+      rests.forEach((rest, age) => {
+        const attribute = age ? later : (geometry.attributes.position as T.BufferAttribute);
+        const tall = head.shapes[age].height;
+        for (let i = 0; i <= rows; i += 1) {
+          const far = mix(-1, front / back, i / rows);
+          const loose = Math.max(0, Math.abs(far) - 0.35) ** 2 * (0.012 + 0.02 * go) * tall;
+          const beat = time * (1.3 + 1.6 * go) + far * 2.4;
+          for (let j = 0; j <= columns; j += 1) {
+            const k = i * (columns + 1) + j;
+            const off = loose * (1 + Math.sin(beat + j * 0.25));
+            attribute.setX(k, rest[3 * k] + loose * 0.5 * Math.sin(beat * 0.7));
+            attribute.setZ(k, rest[3 * k + 2] + Math.sign(far) * off);
+          }
+        }
+        attribute.needsUpdate = true;
+      });
+    },
+  };
+}
+
+/** Where a body is cut by the plane that stands at `x`, from `low` upwards. */
+function cut(
+  from: T.BufferAttribute | T.InterleavedBufferAttribute,
+  index: ArrayLike<number>,
+  counts: boolean[],
+  x: number,
+  low: number,
+): Flat[] {
+  const points: Flat[] = [];
+  for (let f = 0; f < index.length; f += 3)
+    for (let c = 0; c < 3; c += 1) {
+      const [i, k] = [index[f + c], index[f + ((c + 1) % 3)]];
+      const [a, b] = [from.getX(i) - x, from.getX(k) - x];
+      if (a * b > 0 || a === b || !counts[i] || !counts[k]) continue;
+      const t = a / (a - b);
+      const y = mix(from.getY(i), from.getY(k), t);
+      if (y > low) points.push([mix(from.getZ(i), from.getZ(k), t), y]);
+    }
+  return points;
 }
 
 /** Points scattered evenly over a surface, each one the seat of a brushstroke. */
