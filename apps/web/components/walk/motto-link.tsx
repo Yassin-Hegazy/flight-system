@@ -77,10 +77,21 @@ export function useMotto(scene: RefObject<Stage | null>) {
     setTimeout(() => (taken.current = null));
   };
 
-  // The button under the words says the same to the keyboard and to screen readers.
+  // The button under the words says the same to the keyboard and to screen readers. Only the two
+  // links take the pointer: this lies over the places, and they are pressed through it.
   const node = (
-    <div aria-hidden="true" className="absolute inset-0 z-[1001] overflow-hidden">
-      <a ref={words} hidden tabIndex={-1} href="#search" className="absolute block" {...over} />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[1001] overflow-hidden"
+    >
+      <a
+        ref={words}
+        hidden
+        tabIndex={-1}
+        href="#search"
+        className="pointer-events-auto absolute block"
+        {...over}
+      />
       <a
         ref={plane}
         hidden
@@ -95,7 +106,7 @@ export function useMotto(scene: RefObject<Stage | null>) {
         onClick={(event) => {
           if (taken.current?.moved) event.preventDefault();
         }}
-        className="group absolute block min-h-11 min-w-11 cursor-grab touch-none select-none active:cursor-grabbing"
+        className="group pointer-events-auto absolute block min-h-11 min-w-11 cursor-grab touch-none select-none active:cursor-grabbing"
       >
         <span className="absolute bottom-full left-[calc(50%+var(--slide,0px))] mb-2 -translate-x-1/2 rounded-full bg-[#fff6e6] px-3 py-1 text-[13px] font-semibold whitespace-nowrap text-[#1d2142] shadow-[0_4px_16px_rgb(20_14_50/0.35)] transition-colors group-hover:bg-[#d8281f] group-hover:text-white">
           {flown ? 'Book a ticket' : 'Drag me, or book'}
