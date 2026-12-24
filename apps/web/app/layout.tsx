@@ -13,9 +13,13 @@ const title = Caveat({ variable: '--font-caveat', subsets: ['latin'], weight: '7
 const pen = Kalam({ variable: '--font-kalam', subsets: ['latin'], weight: ['400', '700'] });
 const FONTS = [inter, story, hand, title, pen].map((font) => font.variable).join(' ');
 
+/** Shared links show these words with opengraph-image.jpg; its address must be a full one. */
 export const metadata: Metadata = {
+  metadataBase: new URL('https://aeron-ivory.vercel.app'),
   title: 'Aeron makes dreams come true',
-  description: 'Flight search, booking and ticketing',
+  description:
+    'John drew the whole world before he had seen any of it. Walk through his story, then find a flight.',
+  openGraph: { type: 'website', siteName: 'Aeron' },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
