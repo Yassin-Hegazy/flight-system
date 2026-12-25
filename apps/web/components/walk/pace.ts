@@ -12,15 +12,28 @@ export const LEVELS: Level[] = [
   { ratio: 1, share: 0.6, smooth: false },
   { ratio: 0.75, share: 0.45, smooth: false },
 ];
-/** The same for phones. */
-export const PHONE = LEVELS;
+/**
+ * The same for phones, in smaller steps. Their screens have three pixels to a point, so a picture
+ * with one shows its blocks: brushstrokes go first and sharpness last, and edges are always smoothed.
+ */
+export const PHONE: Level[] = [
+  { ratio: 1.5, share: 1, smooth: true },
+  { ratio: 1.5, share: 0.6, smooth: true },
+  { ratio: 1.25, share: 0.45, smooth: true },
+  { ratio: 1, share: 0.45, smooth: true },
+  { ratio: 0.75, share: 0.45, smooth: true },
+];
 
 /** Slower than this and the walk asks for less; phones that save their battery draw 30 a second. */
 const ENOUGH = 26;
 /** With the least there is, staying slower than this is better told in pictures. */
 const LEAST = 20;
-/** So many times in a row: one hiccup is no reason to take the 3D away. */
+/** So many times in a row: one hiccup is no reason to ask for less, or to take the 3D away. */
+const TWICE = 2;
 const PATIENCE = 3;
+/** This fast for so many times, and there may be room for more. A screen of 90 a second draws 45. */
+const PLENTY = 40;
+const EARNED = 5;
 /** Judged over this long, after this long to settle, in milliseconds. */
 const WINDOW = 900;
 const SETTLE = 500;
@@ -57,12 +70,18 @@ export async function audition(
   return level;
 }
 
-/** Watches how fast the walk is drawn and says when the computer needs less to do. */
+/**
+ * Watches how fast the walk is drawn and says when to ask for less, or for more again. A level that
+ * was tried a second time and was too much is not tried any more: `limit` is the best that is left.
+ * With `Infinity`, as on computers, nothing is given back.
+ */
 export class Pace {
   private spent = -SETTLE;
   private drawn = 0;
   private slow = 0;
+  private good = 0;
   private stuck = 0;
+  private climbed = false;
 
   constructor(
     public level: number,
@@ -70,10 +89,10 @@ export class Pace {
     public limit = Infinity,
   ) {}
 
-  /** After each picture, with the milliseconds since the one before. */
-  after(took: number): 'fine' | 'less' | 'stop' {
+  /** After each picture, with the milliseconds since the one before. At rest fewer are drawn. */
+  after(took: number, resting = false): 'fine' | 'less' | 'more' | 'stop' {
     if (took > AWAY) {
-      this.rest();
+      this.settle();
       this.stuck += 1;
       return this.stuck < CHOKING ? 'fine' : 'stop';
     }
@@ -84,17 +103,37 @@ export class Pace {
     if (this.spent < WINDOW) return 'fine';
     const fps = (this.drawn * 1000) / this.spent;
     this.spent = this.drawn = 0;
-    if (this.level < this.levels.length - 1) {
-      if (fps >= ENOUGH) return 'fine';
-      this.level += 1;
-      this.rest();
-      return 'less';
-    }
-    this.slow = fps < LEAST ? this.slow + 1 : 0;
-    return this.slow < PATIENCE ? 'fine' : 'stop';
+    const last = this.level === this.levels.length - 1;
+    return fps < (last || resting ? LEAST : ENOUGH) ? this.tooSlow(last) : this.fastEnough(fps);
   }
 
-  private rest() {
+  private tooSlow(last: boolean) {
+    this.slow += 1;
+    this.good = 0;
+    if (this.slow < (last ? PATIENCE : TWICE)) return 'fine';
+    if (last) return 'stop';
+    this.go(1);
+    if (this.climbed) this.limit = this.level;
+    this.climbed = false;
+    return 'less';
+  }
+
+  private fastEnough(fps: number) {
+    this.slow = 0;
+    if (fps >= PLENTY) this.good += 1;
+    if (this.good < EARNED || this.level <= this.limit) return 'fine';
+    this.go(-1);
+    this.climbed = true;
+    return 'more';
+  }
+
+  private go(steps: number) {
+    this.level += steps;
+    this.slow = this.good = 0;
+    this.settle();
+  }
+
+  private settle() {
     this.spent = -SETTLE;
     this.drawn = 0;
   }

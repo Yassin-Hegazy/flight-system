@@ -181,6 +181,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   lit.depthTexture = new T.DepthTexture(1, 1, T.FloatType);
   const paint = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const glow = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
+  // Samples cost a phone too much, so there the finished picture is smoothed instead.
+  const drawn = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  let soft = light;
   const shadow = (size: number) => {
     const target = new T.WebGLRenderTarget(size, size);
     target.depthTexture = new T.DepthTexture(size, size, T.FloatType);
@@ -474,6 +477,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
   };
   const bloom = pass(shaders.glowFragment, blur);
   const finish = pass(shaders.finishFragment);
+  const smoothen = pass(shaders.smoothFragment, { drawn: { value: drawn.texture } });
 
   const sea = clouds(light);
   const puffs = new T.InstancedBufferGeometry();
@@ -942,8 +946,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       ...strokes.children.map((child): [T.Object3D, T.WebGLRenderTarget] => [child, paint]),
       [dream, paint],
       [bloom, glow[0]],
-      [finish, null],
+      [finish, light ? drawn : null],
     ];
+    if (light) passes.push([smoothen, null]);
     const compile = ([thing, target]: (typeof passes)[number]) => {
       renderer.setRenderTarget(target);
       return renderer.compileAsync(thing, camera);
@@ -998,7 +1003,8 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       full(bloom, glow[i]);
     });
     shared.glow.value = glow[1].texture;
-    full(finish, null);
+    full(finish, soft ? drawn : null);
+    if (soft) full(smoothen, null);
     return spots(climbed, ending);
   };
 
@@ -1018,6 +1024,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       route.lay(lines.wide, lines.high);
       lit.setSize(w, h);
       paint.setSize(w, h);
+      if (light) drawn.setSize(w, h);
       glow.forEach((target) => target.setSize(Math.ceil(w / 5), Math.ceil(h / 5)));
       shared.size.value.set(w, h);
       shared.px.value.set(1 / w, 1 / h);
@@ -1033,6 +1040,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
             count += 1;
           g.instanceCount = count;
         }
+      soft = smooth && light;
       const samples = smooth && !light ? 4 : 0;
       if (lit.samples === samples) return;
       lit.samples = samples;
@@ -1058,7 +1066,7 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
           (o.geometry as T.BufferGeometry).dispose();
           (o.material as T.Material).dispose();
         });
-      for (const target of [lit, paint, ...glow, ...shades]) target.dispose();
+      for (const target of [lit, paint, drawn, ...glow, ...shades]) target.dispose();
       renderer.dispose();
       // The canvas may be drawn on again, and keeps how the last scene unpacked its pictures.
       const gl = renderer.getContext();
