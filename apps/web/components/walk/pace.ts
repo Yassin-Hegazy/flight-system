@@ -2,11 +2,18 @@
  * How much the walk asks of the graphics card, from the most to the least it can be painted with:
  * pixels for each point of the page, the share of the brushstrokes, and whether edges are smoothed.
  */
-export const LEVELS = [
+export interface Level {
+  ratio: number;
+  share: number;
+  smooth: boolean;
+}
+export const LEVELS: Level[] = [
   { ratio: 1.5, share: 1, smooth: true },
   { ratio: 1, share: 0.6, smooth: false },
   { ratio: 0.75, share: 0.45, smooth: false },
 ];
+/** The same for phones. */
+export const PHONE = LEVELS;
 
 /** Slower than this and the walk asks for less; phones that save their battery draw 30 a second. */
 const ENOUGH = 26;
@@ -32,7 +39,10 @@ const TRIES = 3;
  * that a weak phone is never given more than that. The answer is the best level that runs smoothly,
  * or `null` when even the least is too much.
  */
-export async function audition(draw: (level: number) => Promise<number>): Promise<number | null> {
+export async function audition(
+  draw: (level: number) => Promise<number>,
+  levels = LEVELS,
+): Promise<number | null> {
   const best = async (level: number) => {
     let least = Infinity;
     for (let i = 0; i < TRIES && least > SMOOTH; i += 1) {
@@ -41,7 +51,7 @@ export async function audition(draw: (level: number) => Promise<number>): Promis
     }
     return least;
   };
-  let level = LEVELS.length - 1;
+  let level = levels.length - 1;
   if ((await best(level)) > 1000 / LEAST) return null;
   while (level > 0 && (await best(level - 1)) <= SMOOTH) level -= 1;
   return level;
@@ -54,7 +64,11 @@ export class Pace {
   private slow = 0;
   private stuck = 0;
 
-  constructor(public level: number) {}
+  constructor(
+    public level: number,
+    private readonly levels = LEVELS,
+    public limit = Infinity,
+  ) {}
 
   /** After each picture, with the milliseconds since the one before. */
   after(took: number): 'fine' | 'less' | 'stop' {
@@ -70,7 +84,7 @@ export class Pace {
     if (this.spent < WINDOW) return 'fine';
     const fps = (this.drawn * 1000) / this.spent;
     this.spent = this.drawn = 0;
-    if (this.level < LEVELS.length - 1) {
+    if (this.level < this.levels.length - 1) {
       if (fps >= ENOUGH) return 'fine';
       this.level += 1;
       this.rest();

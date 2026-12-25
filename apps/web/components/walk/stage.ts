@@ -4,6 +4,7 @@ import * as T from 'three';
 import {
   ageAt,
   alongPath,
+  balloonAt,
   BODIES,
   clamp,
   ease,
@@ -645,11 +646,9 @@ export async function createStage(canvas: HTMLCanvasElement, light: boolean): Pr
       uniforms.paint.value = ease(climbed, 0.55, 0.85);
       mesh.visible = climbed > 0.5;
     }
-    const rise = ease(climbed, 0.72, 1);
     const leave = ease(ending, 0, 0.6);
     flyers.forEach(({ mesh, uniforms }, i) => {
-      const way = layout.balloons[i];
-      const [x, y, z] = [0, 1, 2].map((k) => mix(mix(way[k], way[k + 3], rise), way[k + 6], leave));
+      const [x, y, z] = balloonAt(layout.balloons[i], climbed, leave);
       mesh.position.set(
         x + Math.sin(seconds * 0.07 + i * 2) * 3,
         y + Math.sin(seconds * 0.3 + i) * 0.8,

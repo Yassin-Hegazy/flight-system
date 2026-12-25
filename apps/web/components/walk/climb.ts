@@ -291,6 +291,12 @@ export function placeAt(place: Place, climbed: number, here: Vec) {
   };
 }
 
+/** Where a balloon is: up from the first of its places as he climbs, and off to the last as he looks up. */
+export function balloonAt(way: number[], climbed: number, leave: number): Vec {
+  const rise = ease(climbed, 0.72, 1);
+  return [0, 1, 2].map((k) => mix(mix(way[k], way[k + 3], rise), way[k + 6], leave)) as Vec;
+}
+
 /** The same person in two bodies: the second is the first at its oldest, with a coat and a hat. */
 export const BODIES = ['young', 'grown'];
 
