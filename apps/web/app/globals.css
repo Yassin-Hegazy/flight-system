@@ -82,6 +82,16 @@
     background-color: var(--color-scarf);
     color: #ffffff;
   }
+  /* A page is at least one screen high under its header (89px, 107px from xl), so the footer waits
+     below it. While a page loads it is short: the footer used to show first and was then pushed down. */
+  @media screen {
+    main {
+      min-height: calc(100svh - 89px);
+      @variant xl {
+        min-height: calc(100svh - 107px);
+      }
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
