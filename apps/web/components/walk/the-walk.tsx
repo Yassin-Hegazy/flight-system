@@ -7,7 +7,7 @@ import { canDraw } from './can-draw';
 import { captionAt, ENDING, pictureAt } from './climb';
 import { PlaceList, useMarkers } from './markers';
 import { useMotto } from './motto-link';
-import { audition, LEVELS, Pace } from './pace';
+import { audition, LEVELS, Pace, PHONE } from './pace';
 import { PlacePicker } from './place-picker';
 import type { Stage } from './stage';
 import { Stills } from './stills';
@@ -28,7 +28,7 @@ const LONG = 1240;
 const FOLLOW = 10;
 const JUMP = 0.2;
 /** What this device turned out to manage, for when the traveler comes back to the page. */
-let level = 0;
+let known: Pick<Pace, 'level' | 'limit'> = { level: 0, limit: 0 };
 let tooWeak = false;
 /** Phones draw at most 60 pictures a second, and half of that while nobody scrolls: they stay cool. */
 const EVERY = 1000 / 60 - 4;
@@ -62,21 +62,22 @@ export function TheWalk() {
     let stage: Stage | null = null;
     let frame = 0;
     let gone = false;
-    let pace = new Pace(level);
+    const phone = window.innerWidth < 800;
+    const levels = phone ? PHONE : LEVELS;
+    let pace = new Pace(0, levels);
     let before = 0;
     let smooth = -1;
     let moved = 0;
-    const phone = window.innerWidth < 800;
     const aim: [number, number] = [0, 0];
 
     const progress = () =>
       clamp(-box.getBoundingClientRect().top / (box.offsetHeight - surface.clientHeight));
     const fit = (to: Stage, at: number) => {
-      const { ratio, share, smooth: soft } = LEVELS[at];
+      const { ratio, share, smooth: soft } = levels[at];
       to.spare(share, soft);
       // A screen with fewer pixels to a point has that much less to give up.
-      const most = Math.min(window.devicePixelRatio, LEVELS[0].ratio);
-      to.resize(surface.clientWidth, surface.clientHeight, most * (ratio / LEVELS[0].ratio));
+      const most = Math.min(window.devicePixelRatio, levels[0].ratio);
+      to.resize(surface.clientWidth, surface.clientHeight, most * (ratio / levels[0].ratio));
     };
     const resize = () => {
       if (stage) fit(stage, pace.level);
@@ -95,14 +96,14 @@ export function TheWalk() {
       stage = null;
       scene.current = null;
     };
+    const isResting = (now: number) => phone && now - moved > REST_AFTER;
     const paint = (now: number, step: number, took: number) => {
       if (!stage || box.getBoundingClientRect().bottom < 0) return;
       const spots = stage.draw(smooth, calm.matches ? 0 : now / 1000, step, aim);
       update(spots, captionAt(smooth) === 3, surface.clientWidth, surface.clientHeight);
       updateMotto(spots);
-      const word = pace.after(took);
-      level = pace.level;
-      if (word === 'less') resize();
+      const word = pace.after(took, isResting(now));
+      if (word === 'less' || word === 'more') resize();
       if (word === 'stop') {
         tooWeak = true;
         leave();
@@ -110,7 +111,7 @@ export function TheWalk() {
       }
     };
     const isSoon = (took: number, now: number) =>
-      phone && took < (now - moved > REST_AFTER ? AT_REST : EVERY);
+      phone && took < (isResting(now) ? AT_REST : EVERY);
     const follow = (target: number, step: number) => {
       // He walks while the page moves and stops when it stops: nothing is left to catch up with.
       const gap = target - smooth;
@@ -151,17 +152,18 @@ export function TheWalk() {
       const best = await audition((at) => {
         fit(made, at);
         return made.rehearse(progress());
-      });
+      }, levels);
       tooWeak = best === null;
       if (gone || best === null) {
         made.dispose();
         if (gone) return;
         throw new Error('the graphics card is too slow');
       }
-      level = Math.max(level, best);
       stage = made;
       scene.current = made;
-      pace = new Pace(level);
+      // Only phones get back what they gave up: they are the ones that heat up and cool down.
+      const start = Math.min(Math.max(known.level, best), levels.length - 1);
+      known = pace = new Pace(start, levels, phone ? known.limit : Infinity);
       resize();
       setState('ready');
     };

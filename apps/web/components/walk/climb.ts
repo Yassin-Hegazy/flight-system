@@ -252,7 +252,8 @@ const STANDING: Layout = {
   balloons: [
     [-40, 30, -62, -34, 36, -84, -57, 30, -84],
     [32, 46, -62, 32, 46, -62, 32, 46, -62],
-    [24, 26, -84, 2, 42, -110, 8, 25, -84],
+    // In from the right, high over John: straight ahead of him it would sit on his hat.
+    [38, 40, -84, 17, 53, -110, 8, 25, -84],
   ],
 };
 /** Where everything stands on a screen of this shape. */
@@ -289,6 +290,12 @@ export function placeAt(place: Place, climbed: number, here: Vec) {
     paint: clamp((climbed - place.from) / 0.16),
     aloft: 1 - settle,
   };
+}
+
+/** Where a balloon is: up from the first of its places as he climbs, and off to the last as he looks up. */
+export function balloonAt(way: number[], climbed: number, leave: number): Vec {
+  const rise = ease(climbed, 0.72, 1);
+  return [0, 1, 2].map((k) => mix(mix(way[k], way[k + 3], rise), way[k + 6], leave)) as Vec;
 }
 
 /** The same person in two bodies: the second is the first at its oldest, with a coat and a hat. */

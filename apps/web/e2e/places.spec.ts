@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import {
   alongPath,
+  balloonAt,
   ease,
   mix,
   momentAt,
@@ -184,3 +185,37 @@ for (const wide of [0.462, 0.5, 0.5625]) {
     expect(cut).toEqual([]);
   });
 }
+
+/** How far the wind carries a balloon to either side, and up and down, and the size of the largest. */
+const [ASIDE, UP, LARGE] = [3, 0.8, 1.4];
+
+for (const wide of [0.453, 0.5, 0.5625])
+  test(`US-FS-01-T43 no balloon hangs on John's hat on a phone, wherever the wind takes it (${wide})`, () => {
+    const met: string[] = [];
+    // From when the balloons can be seen: the rest of the climb, and the view from the top.
+    for (const story of [...CLIMB.filter((at) => at > 0.33), 0.92, 0.95, 1]) {
+      const camera = cameraAt(story, wide, 0);
+      const seen = (points: Vector3[]) =>
+        outline(
+          points.map((point) => {
+            const { x, y } = point.clone().applyMatrix4(camera.view);
+            return [(x / 2) * wide, y / 2];
+          }),
+        );
+      const corners = (x: number, y: number[]) =>
+        [-x, x].flatMap((right) => y.map((up) => new Vector3(right, up, 0)));
+      const john = seen(
+        corners(0.42, [0, 1.95]).map((corner) => corner.add(new Vector3(...camera.here))),
+      );
+      placesFor(wide).balloons.forEach((way, i) => {
+        const at = balloonAt(way, camera.climbed, 0);
+        const balloon = models.balloon3.flatMap((point) =>
+          corners(ASIDE, [-UP, UP]).map((wind) =>
+            wind.add(new Vector3(...at)).addScaledVector(point, LARGE),
+          ),
+        );
+        if (gap(john, seen(balloon)) < 0.015) met.push(`balloon ${i + 1} at ${story}`);
+      });
+    }
+    expect(met).toEqual([]);
+  });
