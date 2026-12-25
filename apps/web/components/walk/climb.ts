@@ -252,7 +252,8 @@ const STANDING: Layout = {
   balloons: [
     [-40, 30, -62, -34, 36, -84, -57, 30, -84],
     [32, 46, -62, 32, 46, -62, 32, 46, -62],
-    [24, 26, -84, 2, 42, -110, 8, 25, -84],
+    // In from the right, high over John: straight ahead of him it would sit on his hat.
+    [38, 40, -84, 17, 53, -110, 8, 25, -84],
   ],
 };
 /** Where everything stands on a screen of this shape. */
