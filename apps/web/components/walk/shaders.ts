@@ -470,3 +470,24 @@ void main(){
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.10);
   o=vec4(c,1.);
 }`;
+
+/** Smooths the steps of a slanting edge: it looks which way the edge runs, and mixes along it. */
+export const smoothFragment = `${HEAD}
+in vec2 uv; uniform sampler2D drawn; uniform vec2 px; out vec4 o;
+float bright(vec3 c){return dot(c,vec3(.3,.59,.11));}
+vec3 along(vec2 way,float far){return texture(drawn,uv+way*far).rgb+texture(drawn,uv-way*far).rgb;}
+void main(){
+  vec3 c=texture(drawn,uv).rgb;
+  float a=bright(textureOffset(drawn,uv,ivec2(-1,1)).rgb),b=bright(textureOffset(drawn,uv,ivec2(1,1)).rgb),
+    d=bright(textureOffset(drawn,uv,ivec2(-1,-1)).rgb),e=bright(textureOffset(drawn,uv,ivec2(1,-1)).rgb),m=bright(c);
+  float low=min(m,min(min(a,b),min(d,e))),high=max(m,max(max(a,b),max(d,e)));
+  o=vec4(c,1.);
+  // Nothing to smooth, or no edge but a thing of its own, like a star: that keeps its shape.
+  if(high-low<max(.04,high*.1)||abs(m-(a+b+d+e)*.25)>(high-low)*.6)return;
+  vec2 way=vec2(d+e-a-b,b+e-a-d);
+  way=clamp(way/(min(abs(way.x),abs(way.y))+max((a+b+d+e)*.03,.008)),-8.,8.)*px;
+  vec3 near=along(way,1./6.)*.5,wide=near*.5+along(way,.5)*.25;
+  float l=bright(wide);
+  // Too far along, and it has met something else.
+  o.rgb=l<low||l>high?near:wide;
+}`;
