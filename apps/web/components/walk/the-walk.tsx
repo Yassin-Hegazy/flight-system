@@ -96,7 +96,7 @@ export function TheWalk() {
       stage = null;
       scene.current = null;
     };
-    const isResting = (now: number) => phone && now - moved > REST_AFTER;
+    const isResting = (now: number) => phone && now - moved > REST_AFTER && !pace.hopeful;
     const paint = (now: number, step: number, took: number) => {
       if (!stage || box.getBoundingClientRect().bottom < 0) return;
       const spots = stage.draw(smooth, calm.matches ? 0 : now / 1000, step, aim);

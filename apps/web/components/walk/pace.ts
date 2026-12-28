@@ -34,6 +34,8 @@ const PATIENCE = 3;
 /** This fast for so many times, and there may be room for more. A screen of 90 a second draws 45. */
 const PLENTY = 40;
 const EARNED = 5;
+/** Not that fast for so many times, and there is no room for more: the phone may rest. */
+const DOUBTS = 5;
 /** Judged over this long, after this long to settle, in milliseconds. */
 const WINDOW = 900;
 const SETTLE = 500;
@@ -80,6 +82,7 @@ export class Pace {
   private drawn = 0;
   private slow = 0;
   private good = 0;
+  private doubts = 0;
   private stuck = 0;
   private climbed = false;
 
@@ -88,6 +91,14 @@ export class Pace {
     private readonly levels = LEVELS,
     public limit = Infinity,
   ) {}
+
+  /**
+   * Something was given up, and may come back. A phone at rest draws so few pictures that nobody can
+   * tell how many it could: while this is true it goes on at full speed, for some seconds, to show it.
+   */
+  get hopeful() {
+    return this.level > this.limit && this.doubts < DOUBTS;
+  }
 
   /** After each picture, with the milliseconds since the one before. At rest fewer are drawn. */
   after(took: number, resting = false): 'fine' | 'less' | 'more' | 'stop' {
@@ -120,7 +131,10 @@ export class Pace {
 
   private fastEnough(fps: number) {
     this.slow = 0;
-    if (fps >= PLENTY) this.good += 1;
+    if (fps >= PLENTY) {
+      this.good += 1;
+      this.doubts = 0;
+    } else this.doubts += 1;
     if (this.good < EARNED || this.level <= this.limit) return 'fine';
     this.go(-1);
     this.climbed = true;
@@ -129,7 +143,7 @@ export class Pace {
 
   private go(steps: number) {
     this.level += steps;
-    this.slow = this.good = 0;
+    this.slow = this.good = this.doubts = 0;
     this.settle();
   }
 
