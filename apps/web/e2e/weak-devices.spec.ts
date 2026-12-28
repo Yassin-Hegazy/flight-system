@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { drift } from '../components/walk/clouds';
-import { audition, LEVELS, Pace } from '../components/walk/pace';
+import { audition, LEVELS, Pace, PHONE } from '../components/walk/pace';
 
 /** The walk on weak phones and laptops: what they are spared, and how it slows down for them. */
 
@@ -11,6 +11,17 @@ const STEP = 1000 / 60;
 function run(pace: Pace, fps: number, seconds: number) {
   const said = [];
   for (let t = 0; t < seconds * 1000; t += 1000 / fps) said.push(pace.after(1000 / fps));
+  return said.filter((word) => word !== 'fine');
+}
+
+/** The same while nobody scrolls: the page draws 30 a second then, unless the pace hopes for more. */
+function rest(pace: Pace, fps: number, seconds: number) {
+  const said = [];
+  for (let t = 0; t < seconds * 1000;) {
+    const took = 1000 / (pace.hopeful ? fps : Math.min(fps, 30));
+    said.push(pace.after(took, !pace.hopeful));
+    t += took;
+  }
   return said.filter((word) => word !== 'fine');
 }
 
@@ -187,6 +198,84 @@ test.describe('the pace of the walk', () => {
     }
     expect(pace.level).toBe(0);
   });
+
+  test('NFR-COMP-01-T34 a phone gives up brushstrokes before sharpness, and never its smooth edges', () => {
+    const least = Math.min(...PHONE.map(({ share }) => share));
+    PHONE.slice(1).forEach((now, i) => {
+      const before = PHONE[i];
+      expect(now.ratio * now.share, `level ${i + 1}`).toBeLessThan(before.ratio * before.share);
+      // Below this the edges show on a screen with three pixels to a point.
+      if (now.ratio < 1.25) expect(before.share, `level ${i + 1}`).toBe(least);
+    });
+    expect(PHONE[1].ratio).toBe(PHONE[0].ratio);
+    expect(PHONE.every(({ smooth }) => smooth)).toBe(true);
+  });
+
+  test('NFR-COMP-01-T35 one slow second costs nothing', () => {
+    for (const levels of [LEVELS, PHONE]) {
+      const pace = new Pace(0, levels);
+      for (let i = 0; i < 10; i += 1) {
+        expect(run(pace, 16, 1)).toEqual([]);
+        expect(run(pace, 60, 3)).toEqual([]);
+      }
+      expect(pace.level).toBe(0);
+    }
+  });
+
+  test('NFR-COMP-01-T36 a phone that rests, and draws less on purpose, is not taken for a slow one', () => {
+    const pace = new Pace(0, PHONE, 0);
+    for (let t = 0; t < 20_000; t += 1000 / 23) expect(pace.after(1000 / 23, true)).toBe('fine');
+    expect(pace.level).toBe(0);
+  });
+
+  test('NFR-COMP-01-T37 a phone gets back what it gave up, once it runs smoothly again', () => {
+    const pace = new Pace(0, PHONE, 0);
+    expect(run(pace, 16, 3)).toEqual(['less']);
+    // A screen of 90 pictures a second shows every other one.
+    expect(run(pace, 45, 15)).toEqual(['more']);
+    expect(pace.level).toBe(0);
+    // Thirty a second is all right, and no reason to ask for more.
+    const saving = new Pace(2, PHONE, 0);
+    expect(run(saving, 30, 60)).toEqual([]);
+  });
+
+  test('NFR-COMP-01-T38 it tries for more only once, and does not go up and down for ever', () => {
+    // Level 2 runs smoothly on this phone, and everything above it does not.
+    const pace = new Pace(2, PHONE, 0);
+    const said: string[] = [];
+    for (let second = 0; second < 600; second += 1)
+      said.push(...run(pace, pace.level < 2 ? 18 : 60, 1));
+    expect(said).toEqual(['more', 'less']);
+    expect(pace.level).toBe(2);
+    // Whoever comes back to the page is not put through it again.
+    expect(run(new Pace(pace.level, PHONE, pace.limit), 60, 60)).toEqual([]);
+  });
+
+  test('NFR-COMP-01-T39 a computer is left at what it was found to manage', () => {
+    expect(run(new Pace(1), 60, 60)).toEqual([]);
+    expect(new Pace(1).hopeful).toBe(false);
+  });
+
+  test('NFR-COMP-01-T41 whoever stops to look gets the sharpness back without scrolling', () => {
+    const pace = new Pace(3, PHONE, 0);
+    expect(rest(pace, 60, 20)).toEqual(['more', 'more', 'more']);
+    expect(pace.level).toBe(0);
+    // With nothing left to win back, the phone may rest.
+    expect(pace.hopeful).toBe(false);
+  });
+
+  test('NFR-COMP-01-T42 a phone with no speed to spare is soon left to rest', () => {
+    // At rest it draws 30 a second whatever it could do, so that alone says nothing.
+    for (const fps of [30, 36]) {
+      const pace = new Pace(2, PHONE, 0);
+      expect(rest(pace, fps, 6)).toEqual([]);
+      expect(pace.hopeful, `${fps} pictures a second`).toBe(false);
+      expect(rest(pace, fps, 60)).toEqual([]);
+      // Once it has cooled down and is scrolled smoothly, it may hope again.
+      run(pace, 60, 2);
+      expect(pace.hopeful, `${fps} pictures a second, then 60`).toBe(true);
+    }
+  });
 });
 
 test.describe('the audition, before anybody sees the walk move', () => {
@@ -211,6 +300,12 @@ test.describe('the audition, before anybody sees the walk move', () => {
     expect(await audition(card(9, 5, 3).draw)).toBe(0);
     expect(await audition(card(70, 24, 14).draw)).toBe(1);
     expect(await audition(card(160, 80, 38).draw)).toBe(2);
+  });
+
+  test('NFR-COMP-01-T40 a phone has steps in between: too slow for the most is not the least', async () => {
+    expect(await audition(card(60, 26, 18, 12, 8).draw, PHONE)).toBe(1);
+    expect(await audition(card(90, 60, 27, 15, 9).draw, PHONE)).toBe(2);
+    expect(await audition(card(4000, 3000, 2000, 1000, 700).draw, PHONE)).toBeNull();
   });
 
   test('NFR-COMP-01-T30 a card that is slow only until it has woken up is not turned away', async () => {
