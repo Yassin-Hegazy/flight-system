@@ -14,6 +14,17 @@ function run(pace: Pace, fps: number, seconds: number) {
   return said.filter((word) => word !== 'fine');
 }
 
+/** The same while nobody scrolls: the page draws 30 a second then, unless the pace hopes for more. */
+function rest(pace: Pace, fps: number, seconds: number) {
+  const said = [];
+  for (let t = 0; t < seconds * 1000;) {
+    const took = 1000 / (pace.hopeful ? fps : Math.min(fps, 30));
+    said.push(pace.after(took, !pace.hopeful));
+    t += took;
+  }
+  return said.filter((word) => word !== 'fine');
+}
+
 test('NFR-COMP-01-T18 the first picture of the walk comes with the page itself', async ({
   page,
 }) => {
@@ -242,6 +253,28 @@ test.describe('the pace of the walk', () => {
 
   test('NFR-COMP-01-T39 a computer is left at what it was found to manage', () => {
     expect(run(new Pace(1), 60, 60)).toEqual([]);
+    expect(new Pace(1).hopeful).toBe(false);
+  });
+
+  test('NFR-COMP-01-T41 whoever stops to look gets the sharpness back without scrolling', () => {
+    const pace = new Pace(3, PHONE, 0);
+    expect(rest(pace, 60, 20)).toEqual(['more', 'more', 'more']);
+    expect(pace.level).toBe(0);
+    // With nothing left to win back, the phone may rest.
+    expect(pace.hopeful).toBe(false);
+  });
+
+  test('NFR-COMP-01-T42 a phone with no speed to spare is soon left to rest', () => {
+    // At rest it draws 30 a second whatever it could do, so that alone says nothing.
+    for (const fps of [30, 36]) {
+      const pace = new Pace(2, PHONE, 0);
+      expect(rest(pace, fps, 6)).toEqual([]);
+      expect(pace.hopeful, `${fps} pictures a second`).toBe(false);
+      expect(rest(pace, fps, 60)).toEqual([]);
+      // Once it has cooled down and is scrolled smoothly, it may hope again.
+      run(pace, 60, 2);
+      expect(pace.hopeful, `${fps} pictures a second, then 60`).toBe(true);
+    }
   });
 });
 
