@@ -117,6 +117,8 @@ test('NFR-COMP-01-T17 a footer pushed away by what loads is drawn when it is rea
   // While the flights are on their way the page is short: the footer is in view and he starts.
   await page.setViewportSize({ width: 1280, height: 1300 });
   await page.goto('/status?origin=CAI&destination=CDG&date=2027-01-10');
+  // Pages keep their footer below the screen (NFR-COMP-01-T32); without that rule it can still happen.
+  await page.addStyleTag({ content: 'main { min-height: 0 !important }' });
   const drawing = footerDrawing(page);
   await expect(drawing).toHaveAttribute('data-drawn', 'drawing');
 

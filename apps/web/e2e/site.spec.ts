@@ -90,3 +90,26 @@ test('NFR-COMP-01-T12 an address that does not exist says so and leads back', as
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+for (const path of [
+  '/search?origin=CAI&destination=LHR&date=2026-12-10',
+  '/flights/f-1',
+  '/status?origin=CAI&destination=LHR&date=2026-12-10',
+  '/sign-in',
+]) {
+  test(`NFR-COMP-01-T32 ${path.split('?')[0]} never shows its footer first and then pushes it away`, async ({
+    page,
+  }) => {
+    // The API never answers: the page stays as short as it is while it loads.
+    await page.route('**/api/**', () => {});
+    for (const [width, height] of [
+      [375, 812],
+      [1440, 1000],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('contentinfo')).not.toBeInViewport();
+    }
+  });
+}
